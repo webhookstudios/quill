@@ -186,7 +186,9 @@ pub(super) fn page_render_options(app: &WordApp, dim_body: bool) -> wordcraft_re
 /// look semi-bold).
 pub(crate) fn screen_render_options() -> wordcraft_render::RenderOptions {
     wordcraft_render::RenderOptions {
-        text_darkening: cfg!(target_os = "macos"),
+        // Sedge: off by default; stroking each glyph over its fill blends the edges twice and
+        // makes some letters look bold or haloed. `SEDGE_TEXT_DARKENING=1` brings it back.
+        text_darkening: cfg!(target_os = "macos") && std::env::var("SEDGE_TEXT_DARKENING").is_ok_and(|v| v == "1"),
         hinting: cfg!(all(unix, not(target_os = "macos"))),
         ..Default::default()
     }
