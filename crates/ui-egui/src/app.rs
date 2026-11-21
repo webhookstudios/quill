@@ -37,6 +37,22 @@ static APP_SIZES: std::sync::LazyLock<std::sync::Arc<craft::theme::AppSizes>> = 
     std::sync::Arc::new(craft::theme::AppSizes { all, ..Default::default() })
 });
 
+/// Sedge: the family theme, embedded and always applied (spike).
+static SEDGE_THEME: std::sync::LazyLock<Option<std::sync::Arc<craft::theme::ThemeDef>>> = std::sync::LazyLock::new(|| {
+    // `SEDGE_THEME_FILE` (a path) overrides the embedded theme, for trying colours without a rebuild.
+    let from_disk = std::env::var_os("SEDGE_THEME_FILE").and_then(|p| std::fs::read(p).ok());
+    let bytes: &[u8] = from_disk.as_deref().unwrap_or(include_bytes!("../../../assets/themes/sedge.json"));
+    match craft::theme::format::parse(bytes) {
+        Ok(file) => Some(std::sync::Arc::new(file.theme)),
+        Err(errors) => {
+            for e in errors.0.iter() {
+                eprintln!("sedge theme: {e}");
+            }
+            None
+        }
+    }
+});
+
 impl WordApp {
     /// Creates the app: adopts the system locale, then initializes the document session, UI state,
     /// services, printing, canvas, dialogs, previews and font tracking.
@@ -207,6 +223,9 @@ impl WordApp {
             .alt_code_pages(AltCodePages::new(ansi, oem));
         env.motion = self.ui.animations.motion();
         env.sizes = std::sync::Arc::clone(&APP_SIZES);
+        if let Some(theme) = SEDGE_THEME.as_ref() {
+            env = env.library_theme(std::sync::Arc::clone(theme));
+        }
         env
     }
 
