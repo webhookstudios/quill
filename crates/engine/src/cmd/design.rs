@@ -11,6 +11,12 @@ use crate::{CmdError, CmdResult, CommandSpec, Session, p};
 /// Our own themes: (name, heading font, body font, accent colours).
 pub const THEMES: &[(&str, &str, &str, [Rgb; 6])] = &[
     (
+        "Sedge",
+        "Young Serif",
+        "Public Sans",
+        [Rgb(0x24, 0x72, 0x68), Rgb(0xC9, 0x9A, 0x2E), Rgb(0x2E, 0x7D, 0x4F), Rgb(0x52, 0x61, 0x5A), Rgb(0xB4, 0x41, 0x2F), Rgb(0x1D, 0x66, 0x5D)],
+    ),
+    (
         "Craft",
         styles::HEADING_FONT,
         styles::BODY_FONT,

@@ -444,7 +444,7 @@ impl WordApp {
             self.backstage_state.clear_errors();
             self.export_error.clear();
         }
-        let regions = self.paint_window(ui);
+        let regions = if crate::sedge::enabled() { crate::sedge::paint_window(self, ui) } else { self.paint_window(ui) };
         if !moved(self) {
             self.show_overlays(ui, &ctx, &regions);
         }
