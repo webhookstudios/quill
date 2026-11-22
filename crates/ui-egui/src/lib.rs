@@ -67,6 +67,7 @@ mod restrict_pane;
 pub mod ribbon;
 mod save_types;
 pub mod scroll;
+mod sedge;
 pub use scroll::ScrollSpeed;
 pub mod desktop_theme; // owed by ribbon batch 2 (S-L348)
 pub mod system_clipboard;
