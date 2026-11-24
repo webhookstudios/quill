@@ -72,7 +72,7 @@ pub fn about_info() -> AboutInfo {
     // The dialog's own "Version {version}" words the line, so this is the number and the build only.
     let version = crate::i18n::fmt(tl!("{version} ({build})"), &[("version", env!("CARGO_PKG_VERSION")), ("build", build)]);
     AboutInfo::new(
-        tl!("WordCraft").to_string(),
+        tl!("Quill").to_string(),
         tl!("A free, open-source word processor written from scratch in Rust.\nPart of the Crafting Apps from the ArtCraft team.").to_string(),
         version.to_string(),
     )

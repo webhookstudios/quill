@@ -343,8 +343,8 @@ fn main() -> eframe::Result {
     let updates_unsafe = false;
     // First, so the panic hook (set once, by this call; the later one only gives it the crash-log
     // folder) and every start-up warning are recorded.
-    let logger = logs::install(LogNames::new("wordcraft"));
-    crash::install("WordCraft", env!("CARGO_PKG_VERSION"), None);
+    let logger = logs::install(LogNames::new("quill"));
+    crash::install("Quill", env!("CARGO_PKG_VERSION"), None);
     #[cfg(target_os = "linux")]
     if let Some(e) = start_over_failed {
         log::error!("couldn't start again without another program's AppImage variables, so the self-update is off in this window: {e}");
@@ -431,8 +431,8 @@ fn main() -> eframe::Result {
         match settings_dir.as_ref().filter(|_| prefs::enabled()).map(|d| d.join("logs")) {
             Some(dir) => match logger.attach_dir(&dir) {
                 Ok(path) => {
-                    crash::install("WordCraft", env!("CARGO_PKG_VERSION"), Some(dir));
-                    log::info!("WordCraft {} ({}), log file {}", env!("CARGO_PKG_VERSION"), build_sha(), path.display());
+                    crash::install("Quill", env!("CARGO_PKG_VERSION"), Some(dir));
+                    log::info!("Quill {} ({}), log file {}", env!("CARGO_PKG_VERSION"), build_sha(), path.display());
                 }
                 // Standard error only by now (`attach_dir` gave up on the file).
                 Err(e) => log::warn!("no log file: {e}"),
@@ -442,8 +442,8 @@ fn main() -> eframe::Result {
     }
     let mut options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("WordCraft")
-            .with_app_id("ai.storyteller.wordcraft")
+            .with_title("Quill")
+            .with_app_id("io.github.webhookstudios.Quill")
             .with_inner_size([1440.0, 920.0])
             .with_min_inner_size(wordcraft_ui_egui::window_geometry::MIN_SIZE)
             .with_drag_and_drop(true)
@@ -506,7 +506,7 @@ fn main() -> eframe::Result {
     drop(sender);
     let exit_settings = settings.clone();
     let result = eframe::run_native(
-        "WordCraft",
+        "Quill",
         options,
         Box::new(move |cc| {
             let ctx = cc.egui_ctx.clone();
@@ -528,7 +528,7 @@ fn main() -> eframe::Result {
             );
             let shell = ShellInfo::current().backend(if x11 { Backend::X11 } else { Backend::from_env() });
             let spec = InstallSpec::new(shell, Arc::new(SystemWindows))
-                .app_id("ai.storyteller.wordcraft")
+                .app_id("io.github.webhookstudios.Quill")
                 .system(SystemReader::start(wake))
                 .clipboard(Clipboard::new(SystemClipboard::new().decoder(decode_png)))
                 .placement(placement);
@@ -794,7 +794,7 @@ mod smoke {
                     .build(),
             );
             let spec = InstallSpec::new(ShellInfo::current(), Arc::new(SystemWindows))
-                .app_id("ai.storyteller.wordcraft")
+                .app_id("io.github.webhookstudios.Quill")
                 .placement(Arc::new(Mutex::new(Store::in_memory())));
             embed::install(&ctx, spec, &wordcraft_ui_egui::ui_fonts(lang)).map_err(|e| e.to_string()).unwrap();
             let mut frames = Frames::over(ctx.clone());

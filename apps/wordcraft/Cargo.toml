@@ -4,8 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false
-default-run = "wordcraft"
-description = "WordCraft desktop app"
+default-run = "quill"
+description = "Quill, the Sedge word processor (built on WordCraft)"
+
+[[bin]]
+name = "quill"
+path = "src/main.rs"
 
 [lints]
 workspace = true

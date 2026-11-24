@@ -98,12 +98,12 @@ pub(super) fn open(ui: &mut Ui, app: &mut WordApp) {
         let _ = app.run("ui.openFileDialog", json!({}));
     }
     // Linux and the BSDs (#576): the system dialog needs a file chooser portal or zenity; when it
-    // doesn't show up, WordCraft's own browser is always one click away.
+    // doesn't show up, Quill's own browser is always one click away.
     #[cfg(all(unix, not(target_os = "macos"), not(target_arch = "wasm32")))]
     if clicked(
-        &Button::new(label("Browse in WordCraft…"))
+        &Button::new(label("Browse in Quill…"))
             .id_salt("open-browse-own")
-            .tooltip(tl!("Open a file with WordCraft's own browser when the system file dialog doesn't appear.").to_owned())
+            .tooltip(tl!("Open a file with Quill's own browser when the system file dialog doesn't appear.").to_owned())
             .show(ui),
     ) {
         let _ = app.run("ui.fileBrowser", json!({}));
@@ -117,6 +117,28 @@ pub(super) fn open(ui: &mut Ui, app: &mut WordApp) {
     let out = RecentList::new(&recent)
         .max_recent(app.ui.recent_shown())
         .empty(label("Documents you open will show up here."))
+        .thumbnails(&store, &source)
+        .show(ui);
+    run_actions(app, &ctx, out.actions);
+}
+
+/// Quill's start screen body: the templates (with page previews) and the recent documents, without the greeting;
+/// the Sedge start page draws its own title above it (`crate::sedge::start`).
+pub(crate) fn start_body(ui: &mut Ui, app: &mut WordApp, title: &str) {
+    let ctx = ui.ctx().clone();
+    if let Some(error) = app.backstage_state.open_error.clone() {
+        error_line(ui, &error);
+    }
+    let recent = recent_files(app);
+    let cards = template_cards(&TEMPLATES);
+    let store = thumbs::store(&ctx);
+    let source = TemplateThumbs { region: app.session.region() };
+    let (mut view, mut sort) = (RecentView::List, RecentSort::Opened);
+    let out = StartScreen::new(Bind::bound(&mut view), Bind::bound(&mut sort), &recent)
+        .layout(StartLayout::Greeting)
+        .title(label(title))
+        .templates(&cards)
+        .max_recent(app.ui.recent_shown())
         .thumbnails(&store, &source)
         .show(ui);
     run_actions(app, &ctx, out.actions);

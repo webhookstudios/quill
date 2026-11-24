@@ -8,6 +8,7 @@ mod header;
 mod inspector;
 mod library;
 mod rail;
+pub(crate) mod start;
 
 use craft::ui::contract::Bind;
 use craft::ui::runtime::env::ShellRegions;
@@ -181,9 +182,6 @@ pub(crate) fn install_fonts(ctx: &egui::Context) {
     ctx.add_font(egui::epaint::text::FontInsert::new(
         "YoungSerif",
         egui::FontData::from_static(include_bytes!("../../../../assets/fonts/YoungSerif-Regular.ttf")),
-        vec![egui::epaint::text::InsertFontFamily {
-            family: display_family(),
-            priority: egui::epaint::text::FontPriority::Highest,
-        }],
+        vec![egui::epaint::text::InsertFontFamily { family: display_family(), priority: egui::epaint::text::FontPriority::Highest }],
     ));
 }

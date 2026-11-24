@@ -477,7 +477,7 @@ impl WordApp {
     }
 
     /// The request that asks where to save a copy in export format `ext`: the format's name and type,
-    /// so the chooser's type menu shows it. Also what Browse in WordCraft… asks again for a pending export.
+    /// so the chooser's type menu shows it. Also what Browse in Quill… asks again for a pending export.
     pub(crate) fn export_request(&self, ext: &str) -> PickRequest {
         let file_ext = crate::print_page::export_file_ext(ext).to_string();
         let name = format!("{}.{}", self.title_stem(), file_ext);
