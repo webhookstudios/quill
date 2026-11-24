@@ -2302,3 +2302,108 @@ fn a_linked_text_box_shows_and_follows_its_link_from_inside() {
     let (start, _) = wordcraft_engine::cmd::insert::bookmark_range(&s.doc, "Spot").unwrap();
     assert!(s.sel.is_collapsed() && s.sel.focus == start, "the caret went to the bookmark: {:?}", s.sel);
 }
+
+/// The shell with a document long enough to scroll, settled, the caret at the top: returns the harness and the
+/// canvas rect with the first page's top before any drag.
+fn scroll_harness(settle: usize) -> (egui_kittest::Harness<'static, WordApp>, egui::Rect, f32) {
+    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let text = (0..120).map(|i| format!("Para {i}")).collect::<Vec<_>>().join("\r");
+    a.run("text.insert", json!({"text": text})).unwrap();
+    // The caret at the start, so the canvas opens at the document's top: the thumb starts at the top of the track.
+    a.session.sel = wordcraft_engine::Selection { anchor: Pos::body(0, 0), focus: Pos::body(0, 0) };
+    let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).allow_missing_glyphs().build_ui_state(
+        |ui, app: &mut WordApp| {
+            let ctx = ui.ctx().clone();
+            app.logic(&ctx);
+            app.ui(ui);
+        },
+        a,
+    );
+    for _ in 0..settle {
+        h.app_frame();
+    }
+    let rect = h.state().canvas.shown.rect;
+    assert!(rect.is_positive(), "the canvas shows");
+    assert!(h.state().canvas.shown.laid.len() > 1, "the document pages past the window");
+    let before = h.state().canvas.shown.laid[0].top();
+    (h, rect, before)
+}
+
+/// Presses at `grab` and drags down through `moves` (each a point under the pointer), then releases at the last.
+fn thumb_drag(h: &mut egui_kittest::Harness<'_, WordApp>, grab: egui::Pos2, moves: &[egui::Pos2]) {
+    use egui::{Event, PointerButton};
+    let button =
+        |at: egui::Pos2, pressed: bool| Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Default::default() };
+    h.event(Event::PointerMoved(grab));
+    h.app_frame();
+    h.event(button(grab, true));
+    h.app_frame();
+    for at in moves {
+        h.event(Event::PointerMoved(*at));
+        h.app_frame();
+    }
+    h.event(button(*moves.last().unwrap(), false));
+    for _ in 0..3 {
+        h.app_frame();
+    }
+}
+
+/// A drag of the vertical scrollbar's thumb scrolls the document and the view stays where the drag left it
+/// (Sedge shell report: the press on the thin bar was often lost, the view jumping instead).
+#[test]
+fn scrollbar_thumb_drag_scrolls_the_document() {
+    use egui::pos2;
+    let (mut h, rect, before) = scroll_harness(6);
+    let grab = pos2(rect.right() - 4.0, rect.top() + 50.0);
+    let moves: Vec<_> = (1..=6).map(|k| grab + egui::vec2(0.0, 40.0 * k as f32)).collect();
+    thumb_drag(&mut h, grab, &moves);
+    let after = h.state().canvas.shown.laid[0].top();
+    assert!(after < before - 50.0, "the thumb drag scrolled the document: the first page's top went {before} -> {after}");
+}
+
+/// Same drag, but started in the shell's first frames, while its slots still settle: a user who grabs the bar
+/// right as the window opens or a panel moves must not lose the drag.
+#[test]
+fn scrollbar_thumb_drag_during_settle() {
+    use egui::pos2;
+    let (mut h, rect, before) = scroll_harness(6);
+    let grab = pos2(rect.right() - 4.0, rect.top() + 50.0);
+    let moves: Vec<_> = (1..=6).map(|k| grab + egui::vec2(0.0, 40.0 * k as f32)).collect();
+    thumb_drag(&mut h, grab, &moves);
+    let after = h.state().canvas.shown.laid[0].top();
+    assert!(after < before - 50.0, "the drag during settle scrolled the document: {before} -> {after}");
+}
+
+/// A thumb drag whose pointer strays over the inspector (past the canvas's right edge) must not lose the
+/// gesture: the view must end where the drag left it, not snap back to where it started.
+#[test]
+fn scrollbar_thumb_drag_past_the_canvas_edge() {
+    use egui::pos2;
+    let (mut h, rect, before) = scroll_harness(6);
+    let grab = pos2(rect.right() - 4.0, rect.top() + 50.0);
+    let moves = [
+        grab + egui::vec2(0.0, 80.0),
+        // The pointer wanders onto the inspector, then below the canvas, as a hand dragging the bar does.
+        pos2(rect.right() + 60.0, rect.top() + 170.0),
+        pos2(rect.right() - 4.0, rect.bottom() + 40.0),
+    ];
+    thumb_drag(&mut h, grab, &moves);
+    let after = h.state().canvas.shown.laid[0].top();
+    assert!(after < before - 50.0, "the stray drag scrolled the document and it stayed: {before} -> {after}");
+}
+
+/// The bar is a hand's target: a press anywhere on its track grabs it (Quill widens the docked bar past the
+/// suite's 6 pt small handle, beside the inspector a 6 pt target was mostly missed), while a press on the
+/// pasteboard beside it places the caret instead of scrolling.
+#[test]
+fn scrollbar_grab_zone_spans_the_track() {
+    use egui::pos2;
+    for (inset, scrolled) in [(2.0, true), (7.0, true), (11.0, true), (28.0, false)] {
+        let (mut h, rect, before) = scroll_harness(6);
+        let grab = pos2(rect.right() - inset, rect.top() + 50.0);
+        let moves: Vec<_> = (1..=4).map(|k| grab + egui::vec2(0.0, 40.0 * k as f32)).collect();
+        thumb_drag(&mut h, grab, &moves);
+        let after = h.state().canvas.shown.laid[0].top();
+        assert_eq!(after < before - 30.0, scrolled, "a press {inset} pt in from the canvas's right edge");
+    }
+}

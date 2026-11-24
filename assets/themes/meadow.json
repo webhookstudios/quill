@@ -1,0 +1,43 @@
+{
+ "contrast_intent": "standard",
+ "id": "webhookstudios.meadow",
+ "light": {
+  "accent.solid": "#4f7a28",
+  "accent.text": "#3f6420",
+  "line.border": "#d2dac0",
+  "line.control_edge": "#5c654c",
+  "line.divider": "#d2dac0",
+  "surface.background": "#f9fbf3",
+  "surface.canvas": "#d9dcd1",
+  "surface.chrome": "#e6ebd8",
+  "surface.panel": "#f9fbf3",
+  "surface.sunken": "#fcfdf8",
+  "text.muted": "#5c654c",
+  "text.normal": "#22281a",
+  "text.on_accent": "#ffffff"
+ },
+ "name": "Meadow",
+ "schema": "craft-design-theme",
+ "schema_version": 1,
+ "seeds": {
+  "accent": "#4f7a28",
+  "neutral": "#5c654c",
+  "status": {
+   "bad": "#b4412f",
+   "good": "#2e7d4f",
+   "info": "#4f7a28",
+   "warn": "#c99a2e"
+  }
+ },
+ "shape": {
+  "radius": {
+   "button": 8,
+   "control": 8,
+   "panel": 12,
+   "surface": 12,
+   "window": 12
+  }
+ },
+ "variants": "light",
+ "version": 1
+}

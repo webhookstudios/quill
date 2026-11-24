@@ -99,7 +99,7 @@ pub(crate) fn style_tile_image(doc: &Document, id: &str, ppp: f32, dark_page: bo
 
 /// Takes the white paper out of `img`: each pixel becomes the colour that, laid over white, gives
 /// it, so the letters keep their edges over any background and the paper is transparent.
-fn clear_white_paper(img: &mut ColorImage) {
+pub(crate) fn clear_white_paper(img: &mut ColorImage) {
     for px in &mut img.pixels {
         let [r, g, b, _] = px.to_array();
         let alpha = 255 - r.min(g).min(b);

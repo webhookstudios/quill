@@ -1,0 +1,43 @@
+{
+ "contrast_intent": "standard",
+ "id": "webhookstudios.blossom",
+ "light": {
+  "accent.solid": "#b04a75",
+  "accent.text": "#953b61",
+  "line.border": "#e3cfd6",
+  "line.control_edge": "#6e5860",
+  "line.divider": "#e3cfd6",
+  "surface.background": "#fdf7f9",
+  "surface.canvas": "#dfd7da",
+  "surface.chrome": "#f0e2e7",
+  "surface.panel": "#fdf7f9",
+  "surface.sunken": "#fffafc",
+  "text.muted": "#6e5860",
+  "text.normal": "#2e1f25",
+  "text.on_accent": "#ffffff"
+ },
+ "name": "Blossom",
+ "schema": "craft-design-theme",
+ "schema_version": 1,
+ "seeds": {
+  "accent": "#b04a75",
+  "neutral": "#6e5860",
+  "status": {
+   "bad": "#b4412f",
+   "good": "#2e7d4f",
+   "info": "#b04a75",
+   "warn": "#c99a2e"
+  }
+ },
+ "shape": {
+  "radius": {
+   "button": 8,
+   "control": 8,
+   "panel": 12,
+   "surface": 12,
+   "window": 12
+  }
+ },
+ "variants": "light",
+ "version": 1
+}

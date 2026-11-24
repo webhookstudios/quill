@@ -34,6 +34,24 @@ The UI icons are SVG files in `crates/ui-egui/icons/`, one row each below. Gener
 | `assets/fonts/OFL-JetBrainsMono.txt` | (licence text) | upstream project | — |  |
 | `assets/fonts/OFL-SourceSans3.txt` | (licence text) | upstream project | — |  |
 | `assets/fonts/OFL-SourceSerif4.txt` | (licence text) | upstream project | — |  |
+| `assets/fonts/OFL-PublicSans.txt` | (licence text) | upstream project | — |  |
+| `assets/fonts/OFL-YoungSerif.txt` | (licence text) | upstream project | — |  |
+| `assets/fonts/PublicSans-Medium.ttf` | U.S. Web Design System (based on Libre Franklin by Impallari Type) | https://github.com/uswds/public-sans | OFL-1.1 (`assets/fonts/OFL-PublicSans.txt`) | Open-source typeface (Sedge body/document font) |
+| `assets/fonts/PublicSans-Regular.ttf` | U.S. Web Design System (based on Libre Franklin by Impallari Type) | https://github.com/uswds/public-sans | OFL-1.1 (`assets/fonts/OFL-PublicSans.txt`) | Open-source typeface (Sedge body/document font) |
+| `assets/fonts/PublicSans-SemiBold.ttf` | U.S. Web Design System (based on Libre Franklin by Impallari Type) | https://github.com/uswds/public-sans | OFL-1.1 (`assets/fonts/OFL-PublicSans.txt`) | Open-source typeface (Sedge body/document font) |
+| `assets/fonts/YoungSerif-Regular.ttf` | Bastien Sozeau / Noir Blanc Rouge | https://github.com/noirblancrouge/YoungSerif | OFL-1.1 (`assets/fonts/OFL-YoungSerif.txt`) | Open-source typeface (Sedge display/heading font) |
+| `assets/themes/sedge.json` | Sedge (project's own work) | this repository | MIT OR Apache-2.0 | Quill's Sedge UI theme (craft-design-theme schema) |
+| `assets/themes/birch.json` | Sedge (project's own work) | generated from the Sedge design kit's `themes.json` | MIT OR Apache-2.0 | Quill UI theme (craft-design-theme schema) |
+| `assets/themes/blossom.json` | Sedge (project's own work) | generated from the Sedge design kit's `themes.json` | MIT OR Apache-2.0 | Quill UI theme (craft-design-theme schema) |
+| `assets/themes/driftwood.json` | Sedge (project's own work) | generated from the Sedge design kit's `themes.json` | MIT OR Apache-2.0 | Quill UI theme (craft-design-theme schema) |
+| `assets/themes/dusk.json` | Sedge (project's own work) | generated from the Sedge design kit's `themes.json` | MIT OR Apache-2.0 | Quill UI theme (craft-design-theme schema) |
+| `assets/themes/ember.json` | Sedge (project's own work) | generated from the Sedge design kit's `themes.json` | MIT OR Apache-2.0 | Quill UI theme (craft-design-theme schema) |
+| `assets/themes/lantern.json` | Sedge (project's own work) | generated from the Sedge design kit's `themes.json` | MIT OR Apache-2.0 | Quill UI theme (craft-design-theme schema) |
+| `assets/themes/meadow.json` | Sedge (project's own work) | generated from the Sedge design kit's `themes.json` | MIT OR Apache-2.0 | Quill UI theme (craft-design-theme schema) |
+| `assets/themes/midnight.json` | Sedge (project's own work) | generated from the Sedge design kit's `themes.json` | MIT OR Apache-2.0 | Quill UI theme (craft-design-theme schema) |
+| `assets/themes/moss.json` | Sedge (project's own work) | generated from the Sedge design kit's `themes.json` | MIT OR Apache-2.0 | Quill UI theme (craft-design-theme schema) |
+| `assets/themes/sky.json` | Sedge (project's own work) | generated from the Sedge design kit's `themes.json` | MIT OR Apache-2.0 | Quill UI theme (craft-design-theme schema) |
+| `assets/themes/slate.json` | Sedge (project's own work) | generated from the Sedge design kit's `themes.json` | MIT OR Apache-2.0 | Quill UI theme (craft-design-theme schema) |
 | `assets/fonts/SourceSans3-Bold.ttf` | Paul D. Hunt / Frank Grießhammer, Adobe (released as open source) | https://github.com/adobe-fonts/source-sans · https://github.com/adobe-fonts/source-serif | OFL-1.1 (`assets/fonts/OFL-SourceSans3.txt`, `OFL-SourceSerif4.txt`) | Open-source typeface (Latin UI/document font, carried over from DesignCraft) |
 | `assets/fonts/SourceSans3-It.ttf` | Paul D. Hunt / Frank Grießhammer, Adobe (released as open source) | https://github.com/adobe-fonts/source-sans · https://github.com/adobe-fonts/source-serif | OFL-1.1 (`assets/fonts/OFL-SourceSans3.txt`, `OFL-SourceSerif4.txt`) | Open-source typeface (Latin UI/document font, carried over from DesignCraft) |
 | `assets/fonts/SourceSans3-Regular.ttf` | Paul D. Hunt / Frank Grießhammer, Adobe (released as open source) | https://github.com/adobe-fonts/source-sans · https://github.com/adobe-fonts/source-serif | OFL-1.1 (`assets/fonts/OFL-SourceSans3.txt`, `OFL-SourceSerif4.txt`) | Open-source typeface (Latin UI/document font, carried over from DesignCraft) |

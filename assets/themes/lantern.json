@@ -1,0 +1,43 @@
+{
+ "contrast_intent": "standard",
+ "dark": {
+  "accent.solid": "#d4951c",
+  "accent.text": "#f2c15a",
+  "line.border": "#2b2720",
+  "line.control_edge": "#b9ae96",
+  "line.divider": "#2b2720",
+  "surface.background": "#070605",
+  "surface.canvas": "#000000",
+  "surface.chrome": "#0b0a08",
+  "surface.panel": "#070605",
+  "surface.sunken": "#15130f",
+  "text.muted": "#b9ae96",
+  "text.normal": "#f7f2e6",
+  "text.on_accent": "#ffffff"
+ },
+ "id": "webhookstudios.lantern",
+ "name": "Lantern",
+ "schema": "craft-design-theme",
+ "schema_version": 1,
+ "seeds": {
+  "accent": "#d4951c",
+  "neutral": "#b9ae96",
+  "status": {
+   "bad": "#b4412f",
+   "good": "#2e7d4f",
+   "info": "#d4951c",
+   "warn": "#c99a2e"
+  }
+ },
+ "shape": {
+  "radius": {
+   "button": 8,
+   "control": 8,
+   "panel": 12,
+   "surface": 12,
+   "window": 12
+  }
+ },
+ "variants": "dark",
+ "version": 1
+}
