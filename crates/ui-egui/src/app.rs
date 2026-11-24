@@ -30,19 +30,58 @@ pub(crate) use commands::works_without_document;
 /// start screen's brand title, which WordCraft does not show.
 static APP_SIZES: std::sync::LazyLock<std::sync::Arc<craft::theme::AppSizes>> = std::sync::LazyLock::new(|| {
     use craft::theme::SizeValue;
-    let all = [("typography.display.size", 26.0), ("typography.display.line_height", 32.0)]
-        .into_iter()
-        .map(|(path, value)| (path.to_owned(), SizeValue::Number(value)))
-        .collect();
+    let all = [
+        ("typography.display.size", 26.0),
+        ("typography.display.line_height", 32.0),
+        // The docked canvas scroll bar takes its thickness from the small handle: 6 pt is too thin a drag
+        // target beside the inspector, so Quill widens it.
+        ("size.handle.sm", 12.0),
+    ]
+    .into_iter()
+    .map(|(path, value)| (path.to_owned(), SizeValue::Number(value)))
+    .collect();
     std::sync::Arc::new(craft::theme::AppSizes { all, ..Default::default() })
 });
 
-/// Sedge: the family theme, embedded and always applied (spike).
-static SEDGE_THEME: std::sync::LazyLock<Option<std::sync::Arc<craft::theme::ThemeDef>>> = std::sync::LazyLock::new(|| {
-    // `SEDGE_THEME_FILE` (a path) overrides the embedded theme, for trying colours without a rebuild.
-    let from_disk = std::env::var_os("SEDGE_THEME_FILE").and_then(|p| std::fs::read(p).ok());
-    let bytes: &[u8] = from_disk.as_deref().unwrap_or(include_bytes!("../../../assets/themes/sedge.json"));
-    match craft::theme::format::parse(bytes) {
+/// The Sedge family themes Quill's main menu offers: (id, label, embedded file). Ids are saved in
+/// the preferences, so they must stay stable.
+pub(crate) const SEDGE_THEMES: &[(&str, &str, &[u8])] = &[
+    ("sedge", "Sedge", include_bytes!("../../../assets/themes/sedge.json")),
+    ("birch", "Birch", include_bytes!("../../../assets/themes/birch.json")),
+    ("blossom", "Blossom", include_bytes!("../../../assets/themes/blossom.json")),
+    ("driftwood", "Driftwood", include_bytes!("../../../assets/themes/driftwood.json")),
+    ("dusk", "Dusk", include_bytes!("../../../assets/themes/dusk.json")),
+    ("ember", "Ember", include_bytes!("../../../assets/themes/ember.json")),
+    ("lantern", "Lantern", include_bytes!("../../../assets/themes/lantern.json")),
+    ("meadow", "Meadow", include_bytes!("../../../assets/themes/meadow.json")),
+    ("midnight", "Midnight", include_bytes!("../../../assets/themes/midnight.json")),
+    ("moss", "Moss", include_bytes!("../../../assets/themes/moss.json")),
+    ("sky", "Sky", include_bytes!("../../../assets/themes/sky.json")),
+    ("slate", "Slate", include_bytes!("../../../assets/themes/slate.json")),
+];
+
+/// Every embedded theme, parsed once. A file that does not parse is skipped (a test parses them
+/// all), and an unknown or missing id falls back to Sedge, then to no library theme.
+static SEDGE_THEME_DEFS: std::sync::LazyLock<std::collections::HashMap<&'static str, std::sync::Arc<craft::theme::ThemeDef>>> =
+    std::sync::LazyLock::new(|| {
+        SEDGE_THEMES
+            .iter()
+            .filter_map(|(id, _, bytes)| match craft::theme::format::parse(bytes) {
+                Ok(file) => Some((*id, std::sync::Arc::new(file.theme))),
+                Err(errors) => {
+                    for e in errors.0.iter() {
+                        eprintln!("sedge theme {id}: {e}");
+                    }
+                    None
+                }
+            })
+            .collect()
+    });
+
+/// `SEDGE_THEME_FILE` (a path) overrides the embedded themes, for trying colours without a rebuild.
+static SEDGE_THEME_FILE: std::sync::LazyLock<Option<std::sync::Arc<craft::theme::ThemeDef>>> = std::sync::LazyLock::new(|| {
+    let bytes = std::env::var_os("SEDGE_THEME_FILE").and_then(|p| std::fs::read(p).ok())?;
+    match craft::theme::format::parse(&bytes) {
         Ok(file) => Some(std::sync::Arc::new(file.theme)),
         Err(errors) => {
             for e in errors.0.iter() {
@@ -52,6 +91,14 @@ static SEDGE_THEME: std::sync::LazyLock<Option<std::sync::Arc<craft::theme::Them
         }
     }
 });
+
+/// The theme the palette id `id` resolves to; an unknown id falls back to Sedge.
+pub(crate) fn sedge_theme(id: &str) -> Option<std::sync::Arc<craft::theme::ThemeDef>> {
+    if let Some(t) = SEDGE_THEME_FILE.as_ref() {
+        return Some(std::sync::Arc::clone(t));
+    }
+    SEDGE_THEME_DEFS.get(id).or_else(|| SEDGE_THEME_DEFS.get("sedge")).cloned()
+}
 
 impl WordApp {
     /// Creates the app: adopts the system locale, then initializes the document session, UI state,
@@ -223,8 +270,8 @@ impl WordApp {
             .alt_code_pages(AltCodePages::new(ansi, oem));
         env.motion = self.ui.animations.motion();
         env.sizes = std::sync::Arc::clone(&APP_SIZES);
-        if let Some(theme) = SEDGE_THEME.as_ref() {
-            env = env.library_theme(std::sync::Arc::clone(theme));
+        if let Some(theme) = sedge_theme(&self.ui.palette) {
+            env = env.library_theme(theme);
         }
         env
     }
@@ -459,5 +506,17 @@ impl WordApp {
         }
         // The synthetic step this frame took is done even when drawing ended early.
         self.control_ui(&ctx);
+    }
+}
+
+#[cfg(test)]
+mod theme_tests {
+    /// Every embedded Sedge theme parses, so the main menu's Theme rows never fall back silently.
+    #[test]
+    fn every_embedded_sedge_theme_parses() {
+        assert_eq!(super::SEDGE_THEME_DEFS.len(), super::SEDGE_THEMES.len());
+        for (id, ..) in super::SEDGE_THEMES {
+            assert!(super::sedge_theme(id).is_some(), "{id}");
+        }
     }
 }

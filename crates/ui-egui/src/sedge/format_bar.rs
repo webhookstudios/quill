@@ -20,11 +20,21 @@ fn sep(ui: &mut Ui) {
 }
 
 fn toggle(ui: &mut Ui, icon: &'static str, tip: &str, id: &str, on: bool) {
-    ToggleButton::command(CommandRef::new(id)).icon(crate::icons::id(icon)).icon_only().selected(on).tooltip(tl!(tip).to_string()).show(ui);
+    ToggleButton::command(CommandRef::new(id))
+        .icon(crate::icons::id(icon))
+        .icon_only()
+        .selected(on)
+        .size(craft::theme::ControlSize::Md)
+        .tooltip(tl!(tip).to_string())
+        .show(ui);
 }
 
 fn button(ui: &mut Ui, icon: &'static str, tip: &str, cmd: CommandRef) {
-    IconButton::command(crate::icons::id(icon), cmd).label(tl!(tip).to_string()).tooltip(tl!(tip).to_string()).show(ui);
+    IconButton::command(crate::icons::id(icon), cmd)
+        .label(tl!(tip).to_string())
+        .size(craft::theme::ControlSize::Md)
+        .tooltip(tl!(tip).to_string())
+        .show(ui);
 }
 
 pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
@@ -53,8 +63,13 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
         }
         let fmt = |s: f64| if s.fract() == 0.0 { format!("{s:.0}") } else { format!("{s}") };
         let mut size = st.get("size").and_then(Value::as_f64).map(fmt).unwrap_or_default();
-        let sizes: Vec<Entry<String>> =
-            wordcraft_engine::cmd::format::SIZES.iter().map(|s| Entry::new(fmt(f64::from(*s)), fmt(f64::from(*s)))).collect();
+        // The ladder the grow/shrink steps follow, plus the large sizes the titles of papers and posters use.
+        let mut ladder = wordcraft_engine::cmd::format::SIZES.to_vec();
+        ladder.extend([32.0, 40.0, 44.0, 54.0, 60.0, 66.0, 80.0, 88.0, 96.0]);
+        ladder.sort_by(|a, b| a.total_cmp(b));
+        ladder.dedup();
+        let sizes: Vec<Entry<String>> = ladder.iter().map(|s| Entry::new(fmt(f64::from(*s)), fmt(f64::from(*s)))).collect();
+        button(ui, "minus", "Decrease Font Size", CommandRef::new("format.shrinkFont"));
         let out =
             super::capped(ui, 64.0, |ui| craft::ui::pickers::ComboBox::new(tl!("Font Size").to_string(), Bind::bound(&mut size), &sizes).show(ui));
         if let Some(v) = out.edit.events.committed()
@@ -62,6 +77,7 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
         {
             let _ = app.run("format.size", json!({"size": x}));
         }
+        button(ui, "plus", "Increase Font Size", CommandRef::new("format.growFont"));
         sep(ui);
         toggle(ui, "bold", "Bold", "format.bold", flag("bold"));
         toggle(ui, "italic", "Italic", "format.italic", flag("italic"));
@@ -82,12 +98,14 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
             .icon(IconId::new("bullets"))
             .icon_only()
             .selected(lists.bullets)
+            .size(craft::theme::ControlSize::Md)
             .tooltip(tl!("Bullets").to_string())
             .show(ui);
         ToggleButton::command(CommandRef::with_params("para.numbering", json!({})))
             .icon(IconId::new("numbering"))
             .icon_only()
             .selected(lists.numbering)
+            .size(craft::theme::ControlSize::Md)
             .tooltip(tl!("Numbering").to_string())
             .show(ui);
         button(ui, "outdent", "Decrease Indent", CommandRef::new("para.outdent"));

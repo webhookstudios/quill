@@ -665,6 +665,18 @@ impl WordApp {
                 }
                 json!({"theme": self.ui.theme.code(), "dark": self.ui_is_dark()})
             }
+            "ui.palette" => {
+                // The Sedge family palette the interface wears (an id of `crate::app::SEDGE_THEMES`);
+                // no value reads it.
+                if let Some(v) = s("value") {
+                    if crate::app::SEDGE_THEMES.iter().any(|(id, ..)| *id == v) {
+                        self.ui.palette = v.to_string();
+                    } else {
+                        return Some(Err(format!("unknown palette {v:?}")));
+                    }
+                }
+                json!({"palette": self.ui.palette})
+            }
             // The chord Mod+Shift+0 is this command's default; the keymap decides a user's binding.
             "ui.resetInterfaceSize" => return self.ui_command("ui.interfaceSize", &json!({"value": "auto"})),
             "ui.interfaceSize" => {
@@ -1238,6 +1250,7 @@ pub(crate) fn works_without_document(id: &str) -> bool {
             | "ui.keytips"
             | "ui.dark"
             | "ui.theme"
+            | "ui.palette"
             | "ui.interfaceSize"
             | "ui.resetInterfaceSize"
             | "ui.animations"

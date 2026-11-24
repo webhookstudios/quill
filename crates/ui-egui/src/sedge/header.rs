@@ -77,10 +77,10 @@ fn trailing(app: &mut WordApp, ui: &mut Ui) {
             .show(ui);
         let mut st = super::state(ui.ctx(), app);
         let mut on = st.inspector;
-        ToggleButton::new(tl!("Inspector").to_string(), Bind::bound(&mut on))
-            .icon(IconId::new("properties"))
+        ToggleButton::new(tl!("Format").to_string(), Bind::bound(&mut on))
+            .icon(IconId::new("options"))
             .icon_only()
-            .tooltip(tl!("Show or hide the inspector").to_string())
+            .tooltip(tl!("Show or hide the Format panel").to_string())
             .show(ui);
         if on != st.inspector {
             st.inspector = on;
@@ -97,10 +97,20 @@ fn trailing(app: &mut WordApp, ui: &mut Ui) {
         });
     }
     let opener = IconButton::new(IconId::new("more")).label(tl!("Main menu").to_string()).tooltip(tl!("Main menu").to_string()).show(ui);
+    let palette = app.ui.palette.clone();
     Menu::new(tl!("Main menu").to_string()).opened_by(&opener.response, Trigger::Click).show(ui, |ui, _| {
         for (label, value) in [("Follow the system", "system"), ("Light", "light"), ("Dark", "dark")] {
             MenuItem::command(CommandRef::with_params("ui.theme", json!({"value": value}))).label(tl!(label).to_string()).show(ui);
         }
+        Divider::horizontal().show(ui);
+        Menu::submenu_row(ui, tl!("Theme").to_string(), |ui, _| {
+            for (id, label, _) in crate::app::SEDGE_THEMES {
+                MenuItem::command(CommandRef::with_params("ui.palette", json!({"value": id})))
+                    .label((*label).to_string())
+                    .radio_mark(palette == *id)
+                    .show(ui);
+            }
+        });
         Divider::horizontal().show(ui);
         for (label, id) in [("New", "file.new"), ("Open…", "file.open"), ("Save", "file.save"), ("Save As…", "file.saveAs"), ("Print…", "file.print")]
         {

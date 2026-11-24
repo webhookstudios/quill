@@ -26,6 +26,12 @@ pub(crate) enum Panel {
     Brand,
 }
 
+/// A block card's drag out of the library: which card, and whether it has left the panel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct BlockDrag {
+    pub(crate) index: usize,
+}
+
 impl Panel {
     pub(crate) const ALL: [Panel; 5] = [Panel::Templates, Panel::Blocks, Panel::Styles, Panel::Insert, Panel::Brand];
 
@@ -35,7 +41,7 @@ impl Panel {
             Panel::Blocks => tl!("Blocks"),
             Panel::Styles => tl!("Styles"),
             Panel::Insert => tl!("Insert"),
-            Panel::Brand => tl!("Brand kit"),
+            Panel::Brand => tl!("Design"),
         }
     }
 
@@ -55,11 +61,13 @@ impl Panel {
 pub(crate) struct ShellState {
     pub(crate) panel: Option<Panel>,
     pub(crate) inspector: bool,
+    /// A block card being dragged toward the page, if any.
+    pub(crate) block_drag: Option<BlockDrag>,
 }
 
 impl Default for ShellState {
     fn default() -> Self {
-        Self { panel: Some(Panel::Blocks), inspector: true }
+        Self { panel: Some(Panel::Blocks), inspector: true, block_drag: None }
     }
 }
 
@@ -84,6 +92,8 @@ pub(crate) fn enabled() -> bool {
 /// mid-draw returns no regions.
 pub(crate) fn paint_window(app: &mut WordApp, ui: &mut egui::Ui) -> ShellRegions {
     crate::announce::expose(app, ui.ctx());
+    // The shell's tooltips come up quickly.
+    ui.ctx().all_styles_mut(|style| style.interaction.tooltip_delay = 0.15);
     let window = app.windows.shown();
     let stale = move |app: &WordApp| app.windows.shown() != window;
     let mode = app.screen_mode();

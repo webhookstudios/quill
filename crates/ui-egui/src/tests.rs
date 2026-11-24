@@ -3494,6 +3494,17 @@ fn dark_page_leaves_the_interface_theme_alone() {
     }
 }
 
+/// The palette the main menu's Theme rows run: a known id sticks, an unknown one fails and keeps the old.
+#[test]
+fn ui_palette_sets_reads_and_rejects() {
+    let mut a = app();
+    assert_eq!(a.run("ui.palette", json!({})).unwrap()["palette"], "sedge");
+    a.run("ui.palette", json!({"value": "ember"})).unwrap();
+    assert_eq!(a.run("ui.palette", json!({})).unwrap()["palette"], "ember");
+    assert!(a.run("ui.palette", json!({"value": "bogus"})).is_err());
+    assert_eq!(a.run("ui.palette", json!({})).unwrap()["palette"], "ember");
+}
+
 fn png_bytes(c: [u8; 4]) -> Vec<u8> {
     let img = image::RgbaImage::from_fn(20, 10, |_, _| image::Rgba(c));
 
