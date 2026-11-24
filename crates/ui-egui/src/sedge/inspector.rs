@@ -62,13 +62,7 @@ fn paragraph(app: &mut WordApp, ui: &mut Ui) {
         ],
     );
     label(ui, tl!("Space between paragraphs"));
-    choices(
-        ui,
-        &[
-            ("Add before", "para.addSpaceBefore", json!({})),
-            ("Remove after", "para.removeSpaceAfter", json!({})),
-        ],
-    );
+    choices(ui, &[("Add before", "para.addSpaceBefore", json!({})), ("Remove after", "para.removeSpaceAfter", json!({}))]);
     label(ui, tl!("Keep together"));
     let (next, lines) = rp.as_ref().map_or((false, false), |r| (r.keep_next, r.keep_lines));
     ui.horizontal_wrapped(|ui| {
@@ -84,10 +78,7 @@ fn page(ui: &mut Ui) {
     label(ui, tl!("Orientation"));
     choices(
         ui,
-        &[
-            ("Portrait", "layout.orientation", json!({"value": "portrait"})),
-            ("Landscape", "layout.orientation", json!({"value": "landscape"})),
-        ],
+        &[("Portrait", "layout.orientation", json!({"value": "portrait"})), ("Landscape", "layout.orientation", json!({"value": "landscape"}))],
     );
     label(ui, tl!("Margins"));
     choices(

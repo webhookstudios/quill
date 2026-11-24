@@ -89,7 +89,9 @@ fn trailing(app: &mut WordApp, ui: &mut Ui) {
         let face = Button::new(tl!("Export").to_string()).icon(IconId::new("export")).variant(Variant::PRIMARY);
         let opener = face.show(ui);
         Menu::new(tl!("Export").to_string()).opened_by(&opener.response, Trigger::Click).show(ui, |ui, _| {
-            for (label, id) in [("PDF…", "file.exportPdf"), ("Picture (PNG)…", "file.exportPng"), ("Save a copy as…", "file.saveAs"), ("Print…", "file.print")] {
+            for (label, id) in
+                [("PDF…", "file.exportPdf"), ("Picture (PNG)…", "file.exportPng"), ("Save a copy as…", "file.saveAs"), ("Print…", "file.print")]
+            {
                 MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
             }
         });
@@ -100,13 +102,8 @@ fn trailing(app: &mut WordApp, ui: &mut Ui) {
             MenuItem::command(CommandRef::with_params("ui.theme", json!({"value": value}))).label(tl!(label).to_string()).show(ui);
         }
         Divider::horizontal().show(ui);
-        for (label, id) in [
-            ("New", "file.new"),
-            ("Open…", "file.open"),
-            ("Save", "file.save"),
-            ("Save As…", "file.saveAs"),
-            ("Print…", "file.print"),
-        ] {
+        for (label, id) in [("New", "file.new"), ("Open…", "file.open"), ("Save", "file.save"), ("Save As…", "file.saveAs"), ("Print…", "file.print")]
+        {
             MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
         }
         Divider::horizontal().show(ui);

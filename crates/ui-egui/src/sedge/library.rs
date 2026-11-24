@@ -141,7 +141,7 @@ fn styles(app: &mut WordApp, ui: &mut Ui) {
         .styles
         .styles
         .iter()
-        .filter(|s| s.quick && matches!(serde_json::to_value(&s.kind).ok().as_ref().and_then(Value::as_str), Some("paragraph")))
+        .filter(|s| s.quick && matches!(serde_json::to_value(s.kind).ok().as_ref().and_then(Value::as_str), Some("paragraph")))
         .map(|s| s.name.clone())
         .collect();
     for name in names {

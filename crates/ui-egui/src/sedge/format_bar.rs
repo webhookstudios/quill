@@ -38,16 +38,10 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
         // Paragraph style.
         let style_id = rp.as_ref().map(|r| r.style.clone()).unwrap_or_default();
         let mut style = app.session.doc.styles.styles.iter().find(|s| s.id == style_id).map_or(style_id, |s| s.name.clone());
-        let names: Vec<Entry<String>> = app
-            .session
-            .doc
-            .styles
-            .styles
-            .iter()
-            .filter(|s| s.quick)
-            .map(|s| Entry::new(s.name.clone(), s.name.clone()))
-            .collect();
-        let out = super::capped(ui, 150.0, |ui| craft::ui::pickers::ComboBox::new(tl!("Style").to_string(), Bind::bound(&mut style), &names).show(ui));
+        let names: Vec<Entry<String>> =
+            app.session.doc.styles.styles.iter().filter(|s| s.quick).map(|s| Entry::new(s.name.clone(), s.name.clone())).collect();
+        let out =
+            super::capped(ui, 150.0, |ui| craft::ui::pickers::ComboBox::new(tl!("Style").to_string(), Bind::bound(&mut style), &names).show(ui));
         if let Some(v) = out.edit.events.committed() {
             let _ = app.run("para.style", json!({"style": v.trim()}));
         }
@@ -61,7 +55,8 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
         let mut size = st.get("size").and_then(Value::as_f64).map(fmt).unwrap_or_default();
         let sizes: Vec<Entry<String>> =
             wordcraft_engine::cmd::format::SIZES.iter().map(|s| Entry::new(fmt(f64::from(*s)), fmt(f64::from(*s)))).collect();
-        let out = super::capped(ui, 64.0, |ui| craft::ui::pickers::ComboBox::new(tl!("Font Size").to_string(), Bind::bound(&mut size), &sizes).show(ui));
+        let out =
+            super::capped(ui, 64.0, |ui| craft::ui::pickers::ComboBox::new(tl!("Font Size").to_string(), Bind::bound(&mut size), &sizes).show(ui));
         if let Some(v) = out.edit.events.committed()
             && let Ok(x) = v.trim().parse::<f64>()
         {

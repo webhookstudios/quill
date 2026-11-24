@@ -5,18 +5,20 @@
 //! the menus, ribbon, shortcuts, control channel and MCP all reach the same behaviour.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-/// WordCraft as craft-update knows it, with its 128 px icon and accent colour: the update
-/// prompt shows both, and an AppImage's menu entry gets the icon.
+/// Quill as craft-update knows it. Releases come only from webhookstudios/quill, never from the upstream
+/// WordCraft repository. No icon yet: the upstream one is another project's brand.
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.wordcraft.png")),
-    accent: Some([0x3f, 0x5f, 0xe0]),
-    ..craft::update::suite::WORDCRAFT
+    icon_png: None,
+    accent: Some([0x24, 0x72, 0x68]),
+    developer: "Webhook Studios",
+    bundle_id_override: Some("io.github.webhookstudios.Quill"),
+    ..craft::update::app::App::new("quill", "Quill", "Writing and documents", "webhookstudios/quill")
 };
 
-/// WordCraft as the host and the theme pins know it. [`UPDATE_APP`] stays beside it: the updater
+/// Quill as the host and the theme pins know it. [`UPDATE_APP`] stays beside it: the updater
 /// takes that type, which carries the icon and accent this one has no place for.
-pub const APP: craft::host::AppInfo = craft::host::AppInfo { id: "wordcraft", name: "WordCraft", version: env!("CARGO_PKG_VERSION") };
+pub const APP: craft::host::AppInfo = craft::host::AppInfo { id: "quill", name: "Quill", version: env!("CARGO_PKG_VERSION") };
 
 /// An English UI string in the current interface language ([`i18n::t`]).
 #[macro_export]

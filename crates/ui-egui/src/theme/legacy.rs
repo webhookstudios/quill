@@ -554,8 +554,12 @@ pub fn font_definitions() -> FontDefinitions {
         m.insert(0, "Mono".into());
     }
     fonts.families.insert(FontFamily::Name("display".into()), vec!["YoungSerif".into(), "Inter".into()]);
-    fonts.families.insert(FontFamily::Name("medium".into()), vec!["PublicSansMedium".into(), "InterMedium".into(), "Inter".into(), "SourceSans".into()]);
-    fonts.families.insert(FontFamily::Name("semibold".into()), vec!["PublicSansSemiBold".into(), "InterSemiBold".into(), "Inter".into(), "SourceSans".into()]);
+    fonts
+        .families
+        .insert(FontFamily::Name("medium".into()), vec!["PublicSansMedium".into(), "InterMedium".into(), "Inter".into(), "SourceSans".into()]);
+    fonts
+        .families
+        .insert(FontFamily::Name("semibold".into()), vec!["PublicSansSemiBold".into(), "InterSemiBold".into(), "Inter".into(), "SourceSans".into()]);
     // Symbols and emoji fall back to egui's defaults (kept in the families).
     fonts
 }
