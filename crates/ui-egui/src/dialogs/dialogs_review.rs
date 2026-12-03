@@ -23,9 +23,9 @@ use craft::ui::table::Table;
 use craft::ui::tabs::{Tab, TabKind, TabStrip};
 use craft::ui::text::TextField;
 use egui::Ui;
+use quill_engine::cmd::tools::AutoCorrectPrefs;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use wordcraft_engine::cmd::tools::AutoCorrectPrefs;
 
 use crate::WordApp;
 use crate::dialogs::host::{Asks, DialogHooks, Filed, FormHost, Settle, WordForm, open_form, open_form_with};
@@ -533,7 +533,7 @@ impl AutoCorrectForm {
             TextField::new(Label::from(tl!("Replace:").to_string()), Bind::bound(&mut self.math_filter)).show(ui);
         });
         let filter = self.math_filter.trim().trim_start_matches('\\').to_string();
-        let rows: Vec<(String, String)> = wordcraft_doc::math_symbols::SYMBOLS
+        let rows: Vec<(String, String)> = quill_doc::math_symbols::SYMBOLS
             .iter()
             .filter(|(n, _)| filter.is_empty() || n.starts_with(filter.as_str()))
             .map(|(name, c)| (format!("\\{name}"), c.to_string()))
@@ -586,14 +586,14 @@ impl WordForm for AutoCorrectForm {
 #[cfg(test)]
 mod tests {
     use egui::vec2;
+    use quill_engine::Session;
     use serde_json::json;
-    use wordcraft_engine::Session;
 
     use super::*;
     use crate::{Services, WordApp};
 
     fn app(text: &str) -> WordApp {
-        WordApp::new(Session::new(wordcraft_doc::Document::from_text(text)), Services::default())
+        WordApp::new(Session::new(quill_doc::Document::from_text(text)), Services::default())
     }
 
     #[test]
@@ -608,7 +608,7 @@ mod tests {
         for c in "brb ".chars() {
             b.session.run("text.insert", &json!({"text": c.to_string()})).unwrap();
         }
-        assert_eq!(b.session.doc.plain_text(wordcraft_doc::StoryRef::Body), "Be right back ");
+        assert_eq!(b.session.doc.plain_text(quill_doc::StoryRef::Body), "Be right back ");
         // A damaged AutoCorrect section reads as the defaults; the rest of the file still loads.
         let mut v: Value = serde_json::from_str(&saved).unwrap();
         v["editing"]["autocorrect"] = json!({"entries": 7, "capDays": "x"});
@@ -663,6 +663,6 @@ mod tests {
             h.event(egui::Event::Text(t.to_string()));
             h.step();
         }
-        assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body), "Hello. world");
+        assert_eq!(h.state().session.doc.plain_text(quill_doc::StoryRef::Body), "Hello. world");
     }
 }

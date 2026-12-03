@@ -13,14 +13,14 @@
 
 use std::sync::Arc;
 
+use quill_doc::freeform::{FreePath, Freeform, InkTool, MAX_INK_PER_PAGE, MAX_POINTS};
+use quill_doc::para::{Anchor, Float, InlineObject, OBJ, ShapeKind, Wrap};
+use quill_doc::props::Rgb;
+use quill_doc::{CharProps, Pos, StoryRef};
+use quill_geom::Rect;
+use quill_layout::{DocLayout, Placed};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value, json};
-use wordcraft_doc::freeform::{FreePath, Freeform, InkTool, MAX_INK_PER_PAGE, MAX_POINTS};
-use wordcraft_doc::para::{Anchor, Float, InlineObject, OBJ, ShapeKind, Wrap};
-use wordcraft_doc::props::Rgb;
-use wordcraft_doc::{CharProps, Pos, StoryRef};
-use wordcraft_geom::Rect;
-use wordcraft_layout::{DocLayout, Placed};
 
 use super::ink_shape::{ArrowParts, InkShape, arrow_parts, pair_parts, recognise};
 use super::pos_json;
@@ -305,7 +305,7 @@ pub struct PlacedInk {
     /// Its unturned frame on the page.
     pub rect: Rect,
     /// Its turn about the frame's centre.
-    pub spin: wordcraft_geom::Spin,
+    pub spin: quill_geom::Spin,
     pub freeform: Arc<Freeform>,
     pub color: Option<Rgb>,
     pub width: f32,
@@ -507,7 +507,7 @@ fn place(s: &mut Session, layout: &DocLayout, obj: InlineObject, page: usize, (x
         }
     }
     let (rel, origin) = if on_page {
-        (Anchor::Page, wordcraft_geom::Point::new(0.0, 0.0))
+        (Anchor::Page, quill_geom::Point::new(0.0, 0.0))
     } else {
         s.touch(); // lay out the new object to find where its paragraph puts it
         let origin = s.layout().object(&at, page).ok_or_else(|| CmdError::Failed("the stroke isn't laid out".into()))?.origin;
@@ -700,7 +700,7 @@ fn lasso_color(s: &mut Session, v: &Value) -> CmdResult {
         }
     }
     if changed == 0 {
-        return Err(CmdError::Failed("nothing selected has an outline to recolour".into()));
+        return Err(CmdError::Failed("nothing selected has an outline to recolor".into()));
     }
     keep_lasso(s, sel);
     Ok(json!({"recolored": changed, "color": color.hex()}))

@@ -3,12 +3,12 @@
 //! The selected object is the first picture/shape inside the selection (or right before the
 //! caret). Picture adjustments re-encode the bitmap (originals are kept for Reset Picture).
 
+use quill_doc::graphic::GraphicKind;
+use quill_doc::para::{Float, InlineObject, Wrap, WrapText};
+use quill_doc::props::{Rgb, TextVert, VAlign};
+use quill_doc::{Pos, StoryRef, TextBody};
+use quill_geom::Spin;
 use serde_json::{Value, json};
-use wordcraft_doc::graphic::GraphicKind;
-use wordcraft_doc::para::{Float, InlineObject, Wrap, WrapText};
-use wordcraft_doc::props::{Rgb, TextVert, VAlign};
-use wordcraft_doc::{Pos, StoryRef, TextBody};
-use wordcraft_geom::Spin;
 
 use super::sel_result;
 use crate::{CmdError, CmdResult, CommandSpec, Selection, Session, p};
@@ -24,7 +24,7 @@ pub use arrange::moves_with_text;
 pub(crate) use arrange::{anchor_paragraph, nearest_line};
 #[cfg(test)]
 use group::ungroup;
-pub use picture::{OriginalSize, PictureLook, cropped_original_size, fit_size, original_size};
+pub use picture::{OriginalSize, PictureLook, crop_source, cropped_original_size, fit_size, original_size};
 #[cfg(test)]
 use picture::{clear_background, grown, picture_style};
 #[cfg(test)]

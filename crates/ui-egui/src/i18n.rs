@@ -21,7 +21,7 @@
 //!
 //! # Adding a language
 //! 1. craft-i18n gets `locales/<code>/wordcraft.tsv` and the language's `@id language.name` row.
-//! 2. Add one row to [`LANGUAGES`]. Set its `editing_lang` only when `wordcraft-proof` can proof
+//! 2. Add one row to [`LANGUAGES`]. Set its `editing_lang` only when `quill-proof` can proof
 //!    the language (Polish: `pl-PL`): new documents are then written in it.
 //!
 //! The Options dropdown and the system-language match pick it up from there.
@@ -111,7 +111,7 @@ pub static LANGUAGES: [LangInfo; 29] = [
     LangInfo { code: "ru", prefer_hans: false, editing_lang: None },
     LangInfo { code: "tr", prefer_hans: false, editing_lang: Some("tr-TR") },
     // Italian; `it-IT`, `it-CH` and `it-*` resolve here. New documents are written in
-    // Italian: `wordcraft-proof` checks it (`ProofLang::It`).
+    // Italian: `quill-proof` checks it (`ProofLang::It`).
     LangInfo { code: "it", prefer_hans: false, editing_lang: Some("it-IT") },
     // Hungarian; `hu`, `hu-HU` and `hu_HU.UTF-8` resolve here.
     LangInfo { code: "hu", prefer_hans: false, editing_lang: None },
@@ -309,7 +309,7 @@ pub fn system_lang() -> Lang {
 fn detect_system_lang() -> Lang {
     // An explicit override, then the platform's preferred UI languages (Windows display language,
     // macOS preferred languages, `LC_ALL`/`LC_MESSAGES`/`LANG` on Unix, the browser on the web).
-    if let Some(l) = std::env::var("WORDCRAFT_LANGUAGE").ok().and_then(|v| lang_from_tag(&v)) {
+    if let Some(l) = std::env::var("QUILL_LANGUAGE").ok().and_then(|v| lang_from_tag(&v)) {
         return l;
     }
     let tags: Vec<String> = sys_locale::get_locales().take(16).collect();
@@ -319,14 +319,14 @@ fn detect_system_lang() -> Lang {
 /// The system region (#838): it picks the paper File › New starts on, the default measurement
 /// unit and the decimal separator, independently of the interface language (an English
 /// interface in Germany still gets A4 and centimetres). `en-US` in tests.
-pub fn system_region() -> wordcraft_engine::Region {
+pub fn system_region() -> quill_engine::Region {
     if cfg!(test) {
-        return wordcraft_engine::Region::default();
+        return quill_engine::Region::default();
     }
     // craft-i18n reads the platform's own settings (locale variables, the OS's region and
     // paper); the engine's region carries the same answers.
     let system = craft::i18n::Region::system();
-    let mut region = wordcraft_engine::Region::from_tag(&system.numbers);
+    let mut region = quill_engine::Region::from_tag(&system.numbers);
     region.letter = Some(system.paper == craft::i18n::Paper::Letter);
     region.inches = Some(system.measurement == craft::i18n::Measurement::Us);
     region
@@ -403,13 +403,60 @@ pub fn get<'a>(context: &str, s: &'a str) -> Option<&'a str> {
 /// `s` in `lang`; strings without a translation come back unchanged.
 pub fn tr(lang: Lang, s: &str) -> &str {
     let s = display_source(s);
+    if let Some(t) = lang.i18n().get(lang.lang, "", s) {
+        return t;
+    }
+    if let Some(b) = british(s)
+        && let Some(t) = lang.i18n().get(lang.lang, "", b)
+    {
+        return t;
+    }
     lang.i18n().t(lang.lang, s)
+}
+
+/// The interface's English is American ("color", "center"); catalogs made from the older British wording
+/// ("colour", "centre") still translate it: `s` in British spelling, when that differs.
+fn british(s: &str) -> Option<&'static str> {
+    const PAIRS: [(&str, &str); 16] = [
+        ("License", "Licence"),
+        ("license", "licence"),
+        ("Color", "Colour"),
+        ("color", "colour"),
+        ("Center", "Centre"),
+        ("center", "centre"),
+        ("Gray", "Grey"),
+        ("gray", "grey"),
+        ("ize", "ise"),
+        ("izing", "ising"),
+        ("ization", "isation"),
+        ("anceled", "ancelled"),
+        ("abeled", "abelled"),
+        ("avorite", "avourite"),
+        ("ehavior", "ehaviour"),
+        ("eighbor", "eighbour"),
+    ];
+    static CACHE: LazyLock<std::sync::Mutex<std::collections::HashMap<String, Option<&'static str>>>> = LazyLock::new(Default::default);
+    if !PAIRS.iter().any(|(us, _)| s.contains(us)) {
+        return None;
+    }
+    let mut cache = CACHE.lock().ok()?;
+    *cache.entry(s.to_string()).or_insert_with(|| {
+        let mut b = s.to_string();
+        for (us, uk) in PAIRS {
+            b = b.replace(us, uk);
+        }
+        // Words that end in "ize" in both spellings.
+        for (wrong, right) in [("sise", "size"), ("Sise", "Size"), ("prise", "prize"), ("sising", "sizing"), ("Sising", "Sizing")] {
+            b = b.replace(wrong, right);
+        }
+        (b != s).then(|| &*Box::leak(b.into_boxed_str()))
+    })
 }
 
 /// A style's name as the interface shows it: built-in styles (`Normal`, `Heading 2`, `TOC 3`) in
 /// the current language, styles the author made exactly as named. Display only: the document,
 /// commands and saved files keep the English name.
-pub fn style_name(style: &wordcraft_doc::Style) -> String {
+pub fn style_name(style: &quill_doc::Style) -> String {
     if style.builtin { builtin_style_name(&style.name) } else { style.name.clone() }
 }
 

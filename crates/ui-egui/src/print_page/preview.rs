@@ -11,7 +11,7 @@ use craft::ui::layout_components::{Row, Stack};
 use craft::ui::patterns::form_dialogs::{PreviewPane, PreviewState, PreviewZoom};
 use craft::ui::primitives::textures::{Priority, Revision, TextureState, ThumbRender, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails};
 use egui::{Color32, ColorImage, Ui};
-use wordcraft_layout::DocLayout;
+use quill_layout::DocLayout;
 
 use super::{PrintPage, layout_key};
 use crate::WordApp;
@@ -36,13 +36,13 @@ pub(super) fn inputs(app: &WordApp) -> Revision {
 pub(super) struct SheetSource<'a> {
     app: &'a WordApp,
     lay: &'a Arc<DocLayout>,
-    sheets: &'a [wordcraft_engine::print::Sheet],
+    sheets: &'a [quill_engine::print::Sheet],
     inputs: Revision,
 }
 
 impl<'a> SheetSource<'a> {
     /// A source over `sheets` of `lay`.
-    pub(super) fn new(app: &'a WordApp, lay: &'a Arc<DocLayout>, sheets: &'a [wordcraft_engine::print::Sheet]) -> Self {
+    pub(super) fn new(app: &'a WordApp, lay: &'a Arc<DocLayout>, sheets: &'a [quill_engine::print::Sheet]) -> Self {
         SheetSource { app, lay, sheets, inputs: inputs(app) }
     }
 }
@@ -68,7 +68,7 @@ impl ThumbSource<usize> for SheetSource<'_> {
             }
             let x0 = ((slot.x + (slot.width - pg.w * k) / 2.0) * scale).round() as i64;
             let y0 = ((slot.y + (slot.height - pg.h * k) / 2.0) * scale).round() as i64;
-            let page = wordcraft_render::render_page(&self.app.session.doc, pg, page_scale, &Default::default());
+            let page = quill_render::render_page(&self.app.session.doc, pg, page_scale, &Default::default());
             let straight = page.to_straight();
             let row_len = (page.width as usize).max(1) * 4;
             for (row, line) in straight.chunks_exact(row_len).enumerate() {
@@ -96,7 +96,7 @@ impl ThumbSource<usize> for SheetSource<'_> {
 /// the sheet pans.
 pub(super) fn show(app: &mut WordApp, ui: &mut Ui, lay: &Arc<DocLayout>) {
     let params = app.print.settings.params();
-    let sheets = match wordcraft_engine::print::sheets(&params, lay, app.session.current_pages(lay)) {
+    let sheets = match quill_engine::print::sheets(&params, lay, app.session.current_pages(lay)) {
         Ok(sheets) => sheets,
         Err(error) => {
             Text::new(error.to_string()).show(ui);

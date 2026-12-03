@@ -1,37 +1,43 @@
 //! WordArt: Insert › WordArt, Home › Font › Text Effects, and Shape Format › WordArt Styles (our
 //! own styles in theme colours, text fill, text outline, Transform).
 //!
-//! Text effects are run properties ([`wordcraft_doc::wordart::TextEffects`]); a Transform is the
-//! text warp of a shape ([`wordcraft_doc::wordart::TextWarp`]). With a shape selected, or the
+//! Text effects are run properties ([`quill_doc::wordart::TextEffects`]); a Transform is the
+//! text warp of a shape ([`quill_doc::wordart::TextWarp`]). With a shape selected, or the
 //! caret in a text box, the effects apply to the whole box's text, as WordArt is formatted.
 
+use quill_doc::effects::{Glow, Shadow};
+use quill_doc::para::{Anchor, Float, FloatAlign, InlineObject, OBJ, ShapeKind, Wrap};
+use quill_doc::props::{CharProps, Rgb};
+use quill_doc::wordart::{GradStop, Reflection, TextEffects, TextFill, TextOutline, TextWarp, art_style};
+use quill_doc::{Paragraph, PartKind, Pos, StoryRef, para_block};
 use serde_json::{Value, json};
-use wordcraft_doc::effects::{Glow, Shadow};
-use wordcraft_doc::para::{Anchor, Float, FloatAlign, InlineObject, OBJ, ShapeKind, Wrap};
-use wordcraft_doc::props::{CharProps, Rgb};
-use wordcraft_doc::wordart::{GradStop, Reflection, TextEffects, TextFill, TextOutline, TextWarp, art_style};
-use wordcraft_doc::{Paragraph, PartKind, Pos, StoryRef, para_block};
 
 use super::sel_result;
 use crate::{CmdError, CmdResult, CommandSpec, Selection, Session, p};
 
-const EFFECT_PARAMS: &str = r#"{"style"?: "solid"|"outlined"|"hollow"|"gradient"|"shadowed"|"glowing"|"reflected"|"sunset", "clear"?: bool, "fill"?: "RRGGBB"|"none" (hollow)|{"color": "RRGGBB", "transparency"?: %}|{"gradient": ["RRGGBB", …], "angle"?: deg}|null (the run's colour), "outline"?: "RRGGBB"|"none"|{"color"?: "RRGGBB"|null, "width"?: pt, "transparency"?: %}|null, "shadow"?: preset|{"color"?, "transparency"?, "blur"?, "distance"?, "angle"?}|null, "glow"?: pt|{"color"?, "size"?, "transparency"?}|null, "reflection"?: bool|"none"|{"transparency"?: %, "size"?: %, "distance"?: pt}|null}  (an omitted key is left as it is; with a shape selected or the caret in a text box, the box's whole text)"#;
+const EFFECT_PARAMS: &str = r#"{"style"?: "solid"|"outlined"|"hollow"|"gradient"|"shadowed"|"glowing"|"reflected"|"sunset"|"sticker"|"pop"|"neon"|"chrome", "clear"?: bool, "fill"?: "RRGGBB"|"none" (hollow)|{"color": "RRGGBB", "transparency"?: %}|{"gradient": ["RRGGBB", …], "angle"?: deg}|null (the run's color), "outline"?: "RRGGBB"|"none"|{"color"?: "RRGGBB"|null, "width"?: pt, "transparency"?: %}|null, "shadow"?: preset|{"color"?, "transparency"?, "blur"?, "distance"?, "angle"?}|null, "glow"?: pt|{"color"?, "size"?, "transparency"?}|null, "reflection"?: bool|"none"|{"transparency"?: %, "size"?: %, "distance"?: pt}|null}  (an omitted key is left as it is; with a shape selected or the caret in a text box, the box's whole text)"#;
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("insert.wordArt", "Decorative Text", "Insert › Text", insert).params(
-            r#"{"text"?: string, "style"?: Decorative Text style id (see format.textEffects), "transform"?: "textArchUp"|"textArchDown"|"textCircle"|"textWave1"|… (a DrawingML preset text warp)}"#,
+            r#"{"text"?: string, "style"?: Decorative Text style id (see format.textEffects), "transform"?: "textArchUp"|"textArchDown"|"textCircle"|"textWave1"|… (a DrawingML preset text warp), "wrap"?: "topAndBottom"|"square"|"inFrontOfText"|… (default inFrontOfText)}"#,
         ),
         CommandSpec::new("format.textEffects", "Text Effects", "Home › Font", text_effects).params(EFFECT_PARAMS),
         CommandSpec::new("wordArt.style", "Decorative Text Styles", "Shape Format › Decorative Text Styles", |s, v| {
             let id = p::req_str(v, "style")?;
             text_effects(s, &json!({"style": id}))
         })
-        .params(r#"{"style": "solid"|"outlined"|"hollow"|"gradient"|"shadowed"|"glowing"|"reflected"|"sunset"}"#),
+        .params(r#"{"style": "solid"|"outlined"|"hollow"|"gradient"|"shadowed"|"glowing"|"reflected"|"sunset"|"sticker"|"pop"|"neon"|"chrome"}"#),
         CommandSpec::new("wordArt.textFill", "Text Fill", "Shape Format › Decorative Text Styles", |s, v| {
-            text_effects(s, &json!({"fill": v.get("fill").or_else(|| v.get("color")).cloned().unwrap_or(Value::Null)}))
+            let fill = v.get("fill").or_else(|| v.get("color")).cloned().unwrap_or(Value::Null);
+            if p::bool(v, "keep") == Some(true)
+                && let Some(c) = fill.as_str().and_then(Rgb::parse)
+            {
+                return recolor(s, c);
+            }
+            text_effects(s, &json!({ "fill": fill }))
         })
-        .params(r#"{"fill": "RRGGBB"|"none"|{"gradient": ["RRGGBB", …], "angle"?: deg}|null}"#),
+        .params(r#"{"fill": "RRGGBB"|"none"|{"gradient": ["RRGGBB", …], "angle"?: deg}|null, "keep"?: bool (with a color: keep the letters' effect, a gradient shaded in the new color and hollow letters outlined in it)}"#),
         CommandSpec::new("wordArt.textOutline", "Text Outline", "Shape Format › Decorative Text Styles", |s, v| {
             text_effects(s, &json!({"outline": v.get("outline").cloned().unwrap_or_else(|| v.clone())}))
         })
@@ -76,7 +82,7 @@ fn color(v: &Value, k: &str) -> Option<Rgb> {
 type Change<T> = Option<Option<T>>;
 
 fn parse_fill(v: Option<&Value>) -> Result<Change<TextFill>, CmdError> {
-    let bad = || CmdError::Params("`fill`: a colour, \"none\", an object or null".into());
+    let bad = || CmdError::Params("`fill`: a color, \"none\", an object or null".into());
     Ok(match v {
         None => None,
         Some(Value::Null) => Some(None),
@@ -84,7 +90,7 @@ fn parse_fill(v: Option<&Value>) -> Result<Change<TextFill>, CmdError> {
         Some(Value::String(x)) => Some(Some(TextFill::Solid { color: Rgb::parse(x).ok_or_else(bad)?, transparency: 0.0 })),
         Some(o @ Value::Object(_)) => match o.get("gradient").and_then(Value::as_array) {
             Some(cols) => {
-                let cols: Vec<Rgb> = cols.iter().filter_map(Value::as_str).filter_map(Rgb::parse).take(wordcraft_doc::wordart::MAX_STOPS).collect();
+                let cols: Vec<Rgb> = cols.iter().filter_map(Value::as_str).filter_map(Rgb::parse).take(quill_doc::wordart::MAX_STOPS).collect();
                 let n = cols.len().max(2) as f32 - 1.0;
                 let stops = cols.iter().enumerate().map(|(i, c)| GradStop { pos: 100.0 * i as f32 / n, color: *c, transparency: 0.0 }).collect();
                 Some(TextFill::Gradient { stops, angle: p::f32(o, "angle").unwrap_or(90.0) }.sanitized())
@@ -102,7 +108,7 @@ fn parse_outline(v: Option<&Value>) -> Result<Change<TextOutline>, CmdError> {
         Some(Value::Null) => Some(None),
         Some(Value::String(x)) if x.eq_ignore_ascii_case("none") => Some(Some(TextOutline { color: None, ..d })),
         Some(Value::String(x)) => {
-            Some(Some(TextOutline { color: Some(Rgb::parse(x).ok_or_else(|| CmdError::Params("`outline`: a colour".into()))?), ..d }))
+            Some(Some(TextOutline { color: Some(Rgb::parse(x).ok_or_else(|| CmdError::Params("`outline`: a color".into()))?), ..d }))
         }
         Some(o @ Value::Object(_)) => Some(Some(TextOutline {
             color: match o.get("color") {
@@ -114,7 +120,7 @@ fn parse_outline(v: Option<&Value>) -> Result<Change<TextOutline>, CmdError> {
             width: p::f32(o, "width").unwrap_or(d.width),
             transparency: p::f32(o, "transparency").unwrap_or(0.0),
         })),
-        Some(_) => return Err(CmdError::Params("`outline`: a colour, \"none\", an object or null".into())),
+        Some(_) => return Err(CmdError::Params("`outline`: a color, \"none\", an object or null".into())),
     })
 }
 
@@ -257,9 +263,9 @@ fn transform(s: &mut Session, v: &Value) -> CmdResult {
 /// How wide `text` is at `size` points in the document's body font, points.
 fn text_width(s: &Session, text: &str, size: f32, bold: bool) -> f32 {
     let family = s.doc.styles.default_chr.font.clone().unwrap_or_else(|| s.doc.settings.minor_font.clone());
-    let face = wordcraft_fonts::word::resolve(&family, bold, false).face;
+    let face = quill_fonts::word::resolve(&family, bold, false).face;
     let k = size / face.upem.max(1.0) as f32;
-    wordcraft_fonts::shape(&face, text, &[], |c| c).iter().map(|g| g.x_advance as f32 * k).sum::<f32>()
+    quill_fonts::shape(&face, text, &[], |c| c).iter().map(|g| g.x_advance as f32 * k).sum::<f32>()
 }
 
 /// `insert.wordArt`: a floating text box without fill or line, its text in a WordArt style (and
@@ -269,6 +275,11 @@ fn insert(s: &mut Session, v: &Value) -> CmdResult {
     let text: String = p::str(v, "text").unwrap_or("Your text here").chars().filter(|c| !c.is_control()).take(1000).collect();
     let text = if text.trim().is_empty() { "Your text here".to_string() } else { text };
     let style = p::str(v, "style").unwrap_or("solid");
+    // In front of the text unless asked otherwise: `topAndBottom` keeps it on its own lines.
+    let wrap: Wrap = match v.get("wrap") {
+        Some(w) => serde_json::from_value(w.clone()).map_err(|e| CmdError::Params(format!("`wrap`: {e}")))?,
+        None => Wrap::InFrontOfText,
+    };
     let fx = art_style(style, &theme(s)).ok_or_else(|| CmdError::Params(format!("unknown decorative text style `{style}`")))?;
     let warp = match p::str(v, "transform") {
         None | Some("none") => None,
@@ -290,9 +301,9 @@ fn insert(s: &mut Session, v: &Value) -> CmdResult {
     let id = s.doc.try_add_part(PartKind::TextBox, vec![para_block(Paragraph::with_text(&text, props))])?;
     if let Some(p) = s.doc.parts.get_mut(&id)
         && let Some(b) = p.blocks.first_mut()
-        && let wordcraft_doc::Block::Para(para) = std::sync::Arc::make_mut(b)
+        && let quill_doc::Block::Para(para) = std::sync::Arc::make_mut(b)
     {
-        para.props.align = Some(wordcraft_doc::props::Align::Center);
+        para.props.align = Some(quill_doc::props::Align::Center);
     }
     let obj = InlineObject::Shape {
         kind: ShapeKind::TextBox,
@@ -301,21 +312,52 @@ fn insert(s: &mut Session, v: &Value) -> CmdResult {
         fill: None,
         stroke: None,
         stroke_width: 0.0,
-        float: Float {
-            wrap: Wrap::InFrontOfText,
-            h_rel: Anchor::Margin,
-            h_align: Some(FloatAlign::Center),
-            v_rel: Anchor::Paragraph,
-            ..Default::default()
-        },
+        float: Float { wrap, h_rel: Anchor::Margin, h_align: Some(FloatAlign::Center), v_rel: Anchor::Paragraph, ..Default::default() },
         story: Some(id),
         freeform: None,
         effects: Default::default(),
-        extra: wordcraft_doc::connector::ShapeExtra { warp, ..Default::default() },
+        extra: quill_doc::connector::ShapeExtra { warp, ..Default::default() },
     };
     let typing = s.typing_props();
     let at = super::delete_selection(s)?;
     s.doc.insert_object(&at, obj, &typing)?;
     s.sel = Selection { anchor: s.doc.start_of(StoryRef::Part(id)), focus: s.doc.end_of(StoryRef::Part(id)) };
     Ok(json!({"story": id}))
+}
+
+/// The text effects where the selection starts: the box's first letter for a whole text box.
+fn current_effects(s: &Session) -> Option<TextEffects> {
+    let at = match box_story(s) {
+        Some(id) => s.doc.start_of(StoryRef::Part(id)),
+        None => s.sel.anchor.clone().min(s.sel.focus.clone()),
+    };
+    let para = s.doc.para_at(&at)?;
+    let off = if para.is_empty() { 0 } else { at.off.min(para.len() - 1) };
+    para.props_at(off).text_effects.as_deref().cloned()
+}
+
+/// `c` mixed toward white (`t` > 0) or black (`t` < 0).
+fn shade(c: Rgb, t: f32) -> Rgb {
+    let mix = |v: u8| {
+        let v = f32::from(v);
+        let to = if t >= 0.0 { 255.0 } else { 0.0 };
+        (v + (to - v) * t.abs()).round().clamp(0.0, 255.0) as u8
+    };
+    Rgb(mix(c.0), mix(c.1), mix(c.2))
+}
+
+/// The letters in colour `c`, keeping their effect: a gradient keeps its stops and angle, shaded from a light to a
+/// dark tone of `c`; hollow letters stay hollow, their outline in `c`; solid letters become `c`. Shadows, glows and
+/// reflections stay as they are.
+fn recolor(s: &mut Session, c: Rgb) -> CmdResult {
+    let hex = |c: Rgb| format!("{:02X}{:02X}{:02X}", c.0, c.1, c.2);
+    match current_effects(s).and_then(|fx| fx.fill) {
+        Some(TextFill::Gradient { stops, angle }) => {
+            let n = stops.len().max(2);
+            let colors: Vec<String> = (0..n).map(|k| hex(shade(c, 0.45 - 0.7 * k as f32 / (n - 1) as f32))).collect();
+            text_effects(s, &json!({"fill": {"gradient": colors, "angle": angle}}))
+        }
+        Some(TextFill::None) => text_effects(s, &json!({"outline": {"color": hex(c)}})),
+        _ => text_effects(s, &json!({"fill": hex(c)})),
+    }
 }

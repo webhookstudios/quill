@@ -1,6 +1,6 @@
 use super::{
-    Align, Block, Border, Borders, CharProps, CmdError, CmdResult, InlineObject, Paragraph, PartKind, Selection, Session, StoryRef, Table, Value,
-    json, p, para_block,
+    Align, Block, Border, Borders, CharProps, CmdError, CmdResult, InlineObject, Paragraph, PartKind, Rgb, Selection, Session, StoryRef, Table,
+    TextColor, Value, json, p, para_block,
 };
 
 /// The header (or footer) of the caret's section in the slot the caret's page uses (first page,
@@ -11,11 +11,11 @@ pub(super) fn hf_part(s: &mut Session, header: bool) -> u32 {
     let layout = s.layout();
     let page = if s.sel.focus.story == StoryRef::Body { layout.page_of(&s.sel.focus) } else { Some(s.page_hint) };
     let slot = page.and_then(|pg| layout.pages.get(pg)).map(|pg| pg.hf_slot).unwrap_or_default();
-    fn slot_of(slot: wordcraft_layout::HfSlot, set: &mut wordcraft_doc::section::HeaderSet) -> &mut Option<u32> {
+    fn slot_of(slot: quill_layout::HfSlot, set: &mut quill_doc::section::HeaderSet) -> &mut Option<u32> {
         match slot {
-            wordcraft_layout::HfSlot::First => &mut set.first,
-            wordcraft_layout::HfSlot::Even => &mut set.even,
-            wordcraft_layout::HfSlot::Default => &mut set.default,
+            quill_layout::HfSlot::First => &mut set.first,
+            quill_layout::HfSlot::Even => &mut set.even,
+            quill_layout::HfSlot::Default => &mut set.default,
         }
     }
     let mut sect = s.doc.section_mut(block).clone();
@@ -31,7 +31,7 @@ pub(super) fn hf_part(s: &mut Session, header: bool) -> u32 {
 }
 
 /// Three independently editable cells spanning the section's text width.
-fn three_column_hf(s: &Session, style: &str) -> wordcraft_doc::Blocks {
+fn three_column_hf(s: &Session, style: &str) -> quill_doc::Blocks {
     let block = s.sel.focus.path.0.first().copied().unwrap_or(0) as usize;
     // The section `section_mut` would pick, read without making anything unique.
     let sections = s.doc.sections();
@@ -62,6 +62,8 @@ pub(super) fn header_footer(s: &mut Session, v: &Value, header: bool) -> CmdResu
         s.doc.set_story(StoryRef::Part(id), blocks)?;
     } else if p::str(v, "preset") == Some("blankThree") {
         let blocks = three_column_hf(s, style);
+        s.doc.set_story(StoryRef::Part(id), blocks)?;
+    } else if let Some(blocks) = p::str(v, "preset").and_then(|preset| styled_hf(s, style, preset)).transpose()? {
         s.doc.set_story(StoryRef::Part(id), blocks)?;
     } else if let Some(preset) = p::str(v, "preset") {
         let mut para = Paragraph::new().styled(style);
@@ -169,9 +171,9 @@ fn page_hf_part(s: &mut Session, page: usize, header: bool) -> Result<u32, CmdEr
     let sect = s.doc.section_mut(block);
     let set = if header { &mut sect.headers } else { &mut sect.footers };
     match slot {
-        wordcraft_layout::HfSlot::First => set.first = Some(id),
-        wordcraft_layout::HfSlot::Even => set.even = Some(id),
-        wordcraft_layout::HfSlot::Default => set.default = Some(id),
+        quill_layout::HfSlot::First => set.first = Some(id),
+        quill_layout::HfSlot::Even => set.even = Some(id),
+        quill_layout::HfSlot::Default => set.default = Some(id),
     }
     s.new_header_parts.push(id);
     Ok(id)
@@ -196,7 +198,7 @@ pub(super) fn new_empty_headers(s: &Session) -> Vec<u32> {
 
 /// The document as saved: without the headers/footers just made and still empty, so an unwritten
 /// one is never saved (`None` when there are none, to save the document as it is).
-pub(crate) fn saved_copy(s: &Session) -> Option<wordcraft_doc::Document> {
+pub(crate) fn saved_copy(s: &Session) -> Option<quill_doc::Document> {
     let ids = new_empty_headers(s);
     if ids.is_empty() {
         return None;
@@ -207,11 +209,11 @@ pub(crate) fn saved_copy(s: &Session) -> Option<wordcraft_doc::Document> {
 
 /// Takes headers/footers `ids` out of the document and every section that refers to them;
 /// whether anything was taken away.
-pub(super) fn strip_headers(doc: &mut wordcraft_doc::Document, ids: &[u32]) -> bool {
+pub(super) fn strip_headers(doc: &mut quill_doc::Document, ids: &[u32]) -> bool {
     if ids.is_empty() {
         return false;
     }
-    let clear = |set: &mut wordcraft_doc::section::HeaderSet| {
+    let clear = |set: &mut quill_doc::section::HeaderSet| {
         for slot in [&mut set.default, &mut set.first, &mut set.even] {
             if slot.is_some_and(|id| ids.contains(&id)) {
                 *slot = None;
@@ -234,4 +236,91 @@ pub(super) fn strip_headers(doc: &mut wordcraft_doc::Document, ids: &[u32]) -> b
         any |= doc.parts.remove(id).is_some();
     }
     any
+}
+
+/// A field as a header or footer shows it: `instr` with `result` until fields update.
+fn field_obj(instr: &str, result: &str) -> InlineObject {
+    InlineObject::Field { instr: instr.into(), result: result.into(), locked: false, dirty: false, code: false, form: String::new() }
+}
+
+/// A rule along one edge of a paragraph.
+fn rule(color: Rgb, width: f32) -> Border {
+    Border { style: quill_doc::props::BorderStyle::Single, width, color: Some(color), space: 4.0 }
+}
+
+/// The ready-made looks beyond blank, three-column, title and page number: their blocks, or `None` for another preset.
+/// Headers: `titleRule` (the title over a rule), `titleDate` (title at the start, today's date at the end), `band` (the
+/// title in a shaded band). Footers: `pageOfTotal` (Page 1 of 3), `rulePage` (a rule over the page number at the
+/// end), `authorPage` (the author at the start, the page at the end).
+fn styled_hf(s: &Session, style: &str, preset: &str) -> Option<Result<quill_doc::Blocks, CmdError>> {
+    let title = if s.doc.core.title.is_empty() { "[Document title]".to_string() } else { s.doc.core.title.clone() };
+    let rule_color = Rgb(0x8C, 0x8C, 0x8C);
+    let build = || -> Result<quill_doc::Blocks, CmdError> {
+        let plain = CharProps::default();
+        Ok(match preset {
+            "titleRule" => {
+                let mut para = Paragraph::new().styled(style);
+                para.insert_text(0, &title, &plain)?;
+                para.props.borders = Some(Borders { bottom: Some(rule(rule_color, 0.75)), ..Default::default() });
+                vec![para_block(para)]
+            }
+            "band" => {
+                let mut para = Paragraph::new().styled(style);
+                let white = CharProps { bold: Some(true), color: Some(TextColor::Rgb(Rgb::WHITE)), ..CharProps::default() };
+                para.insert_text(0, &title, &white)?;
+                para.props.align = Some(Align::Center);
+                para.props.shading = Some(Rgb(0x2F, 0x3E, 0x46));
+                vec![para_block(para)]
+            }
+            "titleDate" | "authorPage" => {
+                let mut blocks = three_column_hf(s, style);
+                if let Some(Block::Table(table)) = blocks.first_mut().map(std::sync::Arc::make_mut)
+                    && let Some(row) = table.rows.first_mut()
+                {
+                    let (start, end) = if preset == "titleDate" {
+                        (Paragraph::with_text(&title, plain.clone()), {
+                            let mut p = Paragraph::new();
+                            p.insert_object(0, field_obj("DATE \\@ \"MMMM d, yyyy\"", "[Date]"), &plain)?;
+                            p
+                        })
+                    } else {
+                        let author = if s.doc.core.creator.is_empty() { s.author.clone() } else { s.doc.core.creator.clone() };
+                        (Paragraph::with_text(&author, plain.clone()), {
+                            let mut p = Paragraph::with_text("Page ", plain.clone());
+                            p.insert_object(5, field_obj("PAGE", "1"), &plain)?;
+                            p
+                        })
+                    };
+                    for (at, (mut para, align)) in [(0, (start, Align::Left)), (2, (end, Align::Right))] {
+                        para = para.styled(style);
+                        para.props.align = Some(align);
+                        if let Some(cell) = row.cells.get_mut(at) {
+                            cell.blocks = vec![para_block(para)];
+                        }
+                    }
+                }
+                blocks
+            }
+            "pageOfTotal" => {
+                let mut para = Paragraph::with_text("Page ", plain.clone()).styled(style);
+                para.insert_object(5, field_obj("PAGE", "1"), &plain)?;
+                let at = para.len();
+                para.insert_text(at, " of ", &plain)?;
+                let at = para.len();
+                para.insert_object(at, field_obj("NUMPAGES", "1"), &plain)?;
+                para.props.align = Some(Align::Center);
+                vec![para_block(para)]
+            }
+            "rulePage" => {
+                let mut para = Paragraph::new().styled(style);
+                para.insert_object(0, field_obj("PAGE", "1"), &plain)?;
+                para.props.align = Some(Align::Right);
+                para.props.borders = Some(Borders { top: Some(rule(rule_color, 0.75)), ..Default::default() });
+                vec![para_block(para)]
+            }
+            // Only the presets matched below reach here.
+            _ => Vec::new(),
+        })
+    };
+    matches!(preset, "titleRule" | "band" | "titleDate" | "authorPage" | "pageOfTotal" | "rulePage").then(build)
 }

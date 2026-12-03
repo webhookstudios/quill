@@ -39,11 +39,11 @@ pub(crate) fn apply_edits<T: Value>(app: &mut WordApp, events: EditEvents<T>, ap
 mod tests {
     use super::*;
     use craft::behavior::{CancelReason, EditEvent, GestureId, Mixed};
+    use quill_engine::Session;
     use serde_json::json;
-    use wordcraft_engine::Session;
 
     fn app() -> WordApp {
-        WordApp::new(Session::new(wordcraft_doc::Document::from_text("Text")), crate::Services::default())
+        WordApp::new(Session::new(quill_doc::Document::from_text("Text")), crate::Services::default())
     }
 
     fn set_margin(app: &mut WordApp, v: Option<f64>) {

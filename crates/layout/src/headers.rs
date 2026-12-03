@@ -226,7 +226,7 @@ pub(crate) fn header_table_areas(ctx: &mut Ctx, pb: &PageBuilder) -> Vec<Rect> {
 /// Whether a header, a footer or a text box shows a `PAGEREF` field, which they resolve from the
 /// paginated body (see [`bookmark_pages`]).
 pub(crate) fn headers_footers_refer_to_pages(doc: &Document) -> bool {
-    use wordcraft_doc::PartKind;
+    use quill_doc::PartKind;
     doc.parts.iter().filter(|(_, part)| matches!(part.kind, PartKind::Header | PartKind::Footer | PartKind::TextBox)).any(|(id, _)| {
         let story = StoryRef::Part(*id);
         doc.para_paths(story)
@@ -241,7 +241,7 @@ pub(crate) fn headers_footers_refer_to_pages(doc: &Document) -> bool {
 /// ([`crate::LayoutOptions::output_page_refs`]); a locked one keeps its result, so it needs no
 /// extra pass. Headers and footers are filled in after pagination and need none either.
 pub(crate) fn flow_refers_to_pages(doc: &Document) -> bool {
-    use wordcraft_doc::PartKind;
+    use quill_doc::PartKind;
     let refers = |story: StoryRef| {
         doc.para_paths(story).iter().filter_map(|path| doc.para(story, path)).any(|p| {
             p.objects.iter().any(|o| matches!(o, InlineObject::Field { instr, locked, .. } if !*locked && fields::field_name(instr) == "PAGEREF"))
@@ -278,7 +278,7 @@ pub(crate) fn bookmark_names(doc: &Document) -> HashSet<String> {
 /// name, the first found). A bookmark in a text box is on the page of the box's anchor (measured
 /// in Word for Windows); one in a note, on the page that shows that part of the note.
 pub(crate) fn bookmark_pages(doc: &Document, pages: &[Page], sections: &[(usize, &SectionProps)]) -> fields::BookmarkPages {
-    use wordcraft_doc::PartKind;
+    use quill_doc::PartKind;
     // Each paragraph's bookmarks: name, offset, and its line in the paragraph layout last looked
     // up (the pieces of a paragraph usually share one).
     let mut wanted: Wanted = HashMap::new();
@@ -310,7 +310,7 @@ pub(crate) fn bookmark_pages(doc: &Document, pages: &[Page], sections: &[(usize,
                 let Some(p) = doc.para(story, &path) else { continue };
                 for (off, o) in p.object_offsets().into_iter().zip(&p.objects) {
                     for id in o.text_boxes() {
-                        box_bookmarks(doc, id, (story, &path, off), &mut boxes, &mut wordcraft_doc::BoxBudget::default(), &mut seen, &mut wanted);
+                        box_bookmarks(doc, id, (story, &path, off), &mut boxes, &mut quill_doc::BoxBudget::default(), &mut seen, &mut wanted);
                     }
                 }
             }
@@ -359,14 +359,14 @@ type Wanted = HashMap<StoryRef, HashMap<Path, Vec<(String, usize, Option<(usize,
 
 /// Add the bookmarks of text box `id`, and of the boxes inside it, to `wanted` at `anchor` (the
 /// story, paragraph and offset of the outermost box). A box shown twice, or inside itself, counts
-/// once, and the boxes inside one go as deep as layout shows them ([`wordcraft_doc::BoxBudget`]): a
+/// once, and the boxes inside one go as deep as layout shows them ([`quill_doc::BoxBudget`]): a
 /// bookmark in a box nested deeper has no page.
 fn box_bookmarks<'d>(
     doc: &'d Document,
     id: u32,
     anchor: (StoryRef, &Path, usize),
     boxes: &mut HashSet<u32>,
-    budget: &mut wordcraft_doc::BoxBudget,
+    budget: &mut quill_doc::BoxBudget,
     seen: &mut HashSet<&'d str>,
     wanted: &mut Wanted,
 ) {
@@ -400,10 +400,15 @@ pub(crate) fn marks_key(marks: Option<&fields::BookmarkPages>) -> u64 {
     hash_of(&v).max(1)
 }
 
+/// The custom document property that asks for blank filler pages without headers or footers (saved with the
+/// document, so a book keeps its plain blank pages when opened again).
+pub const PLAIN_BLANKS: &str = "QuillBlankPages";
+
 pub(crate) fn headers_footers(ctx: &mut Ctx, pages: &mut [Page], sections: &[(usize, &SectionProps)], totals: &Totals) {
     let total = pages.len() as u32;
     let hf = Arc::clone(&ctx.hf);
     let even_odd = ctx.doc.settings.even_odd_headers;
+    let plain_blanks = ctx.doc.custom_props.iter().any(|c| c.name == PLAIN_BLANKS && c.value.eq_ignore_ascii_case("plain"));
     let styles = styleref::headers_use_styleref(ctx.doc).then(|| ctx.cache.style_index(ctx.doc));
     let mut first_of_section: HashSet<usize> = HashSet::new();
     let mut seen = HashSet::new();
@@ -425,8 +430,11 @@ pub(crate) fn headers_footers(ctx: &mut Ctx, pages: &mut [Page], sections: &[(us
             }
             set.default
         };
-        let hid = pick(&hf.heads);
-        let fid = pick(&hf.feet);
+        // A page left blank so the next section opens on the right side shows no header or footer when the document
+        // asks for it (Quill's book layout: `QuillBlankPages` = `plain`), as printed books leave that page empty.
+        let filler = plain_blanks && first_of_section.contains(&(i + 1)) && !page.items.iter().any(|it| matches!(it, Placed::Lines { .. }));
+        let hid = if filler { None } else { pick(&hf.heads) };
+        let fid = if filler { None } else { pick(&hf.feet) };
         page.hf_slot = if sect.title_page && first_of_section.contains(&i) {
             HfSlot::First
         } else if even_odd && page.number % 2 == 0 {

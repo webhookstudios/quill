@@ -4,7 +4,7 @@
 //! to install the download. "Don't show this again" turns the box off (File › Options › General
 //! turns it back on); the status bar's missing-fonts menu opens it by hand.
 //!
-//! The list is `font.missing`'s ([`wordcraft_engine::cmd::font::missing_fonts`]), so agents read
+//! The list is `font.missing`'s ([`quill_engine::cmd::font::missing_fonts`]), so agents read
 //! the same fonts and pages without the box. WordCraft only links to the page: it never
 //! downloads or bundles the fonts.
 
@@ -278,7 +278,7 @@ impl StackDialog for FontBox {
                             crate::i18n::fmt(tl!("Shown as {fonts} · {publisher}"), &[("fonts", &g.shown_as.join(", ")), ("publisher", g.publisher)]);
                         Text::new(shown_as).shade(Shade::Faint).show(ui);
                         if g.restricted {
-                            Text::new(tl!("Its licence limits who may use it: read the terms first.")).shade(Shade::Faint).show(ui);
+                            Text::new(tl!("Its license limits who may use it: read the terms first.")).shade(Shade::Faint).show(ui);
                         }
                         Line::new().show(ui, |ui, _| {
                             if clicked(&Button::new(tl!("Download")).variant(Variant::PRIMARY).id_salt(("download_button", at)).show(ui)) {
@@ -288,7 +288,7 @@ impl StackDialog for FontBox {
                     });
                 }
                 // Whose part the licence is: WordCraft only points at the publisher's page.
-                Text::new(tl!("Fonts come with licence terms. Read the publisher's terms on the download page: following them is up to you."))
+                Text::new(tl!("Fonts come with license terms. Read the publisher's terms on the download page: following them is up to you."))
                     .shade(Shade::Faint)
                     .show(ui);
                 Text::new(tl!("Then add it to Quill")).show(ui);

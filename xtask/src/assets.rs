@@ -46,7 +46,7 @@ pub fn run(root: &Path) -> Result<(), String> {
         println!("assets: all {} asset files attributed in ATTRIBUTION.md", files.iter().filter(|f| is_asset(f)).count());
         Ok(())
     } else {
-        Err(format!("{} asset file(s) lack an ATTRIBUTION.md entry (author, source, licence):\n  {}", miss.len(), miss.join("\n  ")))
+        Err(format!("{} asset file(s) lack an ATTRIBUTION.md entry (author, source, license):\n  {}", miss.len(), miss.join("\n  ")))
     }
 }
 

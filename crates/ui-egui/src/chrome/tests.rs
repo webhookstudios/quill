@@ -73,7 +73,7 @@ fn drag_moves_the_window(h: &mut egui_kittest::Harness<'static, WordApp>, at: eg
 }
 
 fn new_app() -> WordApp {
-    WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default())
+    WordApp::new(quill_engine::Session::new(quill_doc::Document::new()), crate::Services::default())
 }
 
 /// #701: the arrow beside Undo lists the session's undo steps, newest first; clicking the third
@@ -99,7 +99,7 @@ fn undo_list_matches_the_session_and_undoes_up_to_the_clicked_row() {
     h.get_by_role_and_label(Role::ListBoxOption, "Bold").click();
     crate::test_harness::frames(&mut h, 3);
     assert_eq!(h.state().session.undo_history(), ["Typing"], "three steps undone in one go");
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body), "Hello");
+    assert_eq!(h.state().session.doc.plain_text(quill_doc::StoryRef::Body), "Hello");
     assert_eq!(h.query_all_by_role(Role::ListBoxOption).count(), 0, "the list closes");
 }
 
@@ -305,10 +305,10 @@ fn the_east_asian_font_box_names_the_face_its_text_is_drawn_in() {
     // MS Mincho is roman in many font tables; the run's font is drawn in Cambria then, but CJK
     // text never is: it goes to the run's font or a fallback face.
     let mincho = "Wordcraft Mincho Gone";
-    let mut doc = wordcraft_doc::Document::new();
+    let mut doc = quill_doc::Document::new();
     doc.settings.roman_fonts = vec![mincho.into()];
-    let mut a = WordApp::new(wordcraft_engine::Session::new(doc), crate::Services::default());
-    let want = wordcraft_engine::cmd::font::east_asian_shown_as(&a.session.doc, mincho, "JetBrains Mono");
+    let mut a = WordApp::new(quill_engine::Session::new(doc), crate::Services::default());
+    let want = quill_engine::cmd::font::east_asian_shown_as(&a.session.doc, mincho, "JetBrains Mono");
     assert!(want.is_some(), "not installed");
     assert_eq!(a.east_asian_font_box_warning(mincho, "JetBrains Mono"), want, "an empty paragraph warns");
 }
@@ -338,7 +338,7 @@ fn the_asian_box_names_the_face_cjk_text_gets_even_for_a_font_latin_text_uses() 
     a.session.run("select.all", &json!({})).unwrap();
     a.session.run("format.font", &json!({"name": gone})).unwrap();
     assert!(a.font_box_warning(gone).is_some(), "listed for its Latin text");
-    let want = wordcraft_engine::cmd::font::east_asian_shown_as(&a.session.doc, gone, "JetBrains Mono");
+    let want = quill_engine::cmd::font::east_asian_shown_as(&a.session.doc, gone, "JetBrains Mono");
     assert!(want.is_some());
     assert_eq!(a.east_asian_font_box_warning(gone, "JetBrains Mono"), want);
 }
@@ -346,7 +346,7 @@ fn the_asian_box_names_the_face_cjk_text_gets_even_for_a_font_latin_text_uses() 
 /// The whole app at `width` × 700 with the interface at `percent`, Discord shown, a selection over a document with
 /// Track Changes on, past the frames the fonts need.
 fn narrow_harness(width: f32, percent: u16) -> egui_kittest::Harness<'static, WordApp> {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Several words here")), crate::Services::default());
+    let mut a = WordApp::new(quill_engine::Session::new(quill_doc::Document::from_text("Several words here")), crate::Services::default());
     a.ui.show_discord = true;
     a.run("ui.interfaceSize", json!({"percent": percent})).unwrap();
     a.run("review.trackChanges", json!({"value": true})).unwrap();

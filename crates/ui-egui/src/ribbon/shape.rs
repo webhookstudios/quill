@@ -19,17 +19,17 @@ const VARIATION_GRID: [ColumnWidth; 5] = [ColumnWidth::Content; 5];
 
 /// Shape Fill › Gradient: No Gradient, Light and Dark Variations of the shape's colour, More
 /// Gradients… (the Format Shape pane). A pick closes the menus, as a colour pick does.
-pub(crate) fn gradient_menu(ui: &mut Ui, app: &mut WordApp, fill: Option<&wordcraft_doc::fill::Fill>) {
-    use wordcraft_engine::cmd::shape_fill;
-    let pos = wordcraft_engine::cmd::objects::selected(&app.session).map(|(p, _)| p);
+pub(crate) fn gradient_menu(ui: &mut Ui, app: &mut WordApp, fill: Option<&quill_doc::fill::Fill>) {
+    use quill_engine::cmd::shape_fill;
+    let pos = quill_engine::cmd::objects::selected(&app.session).map(|(p, _)| p);
     let main = match (fill, &pos) {
         (Some(f), Some(p)) => crate::format_shape::variation_base(app, p, f),
         (Some(f), None) => f.main_color(),
-        _ => app.session.doc.settings.theme_colors.get(4).copied().unwrap_or(wordcraft_doc::Rgb(68, 114, 196)),
+        _ => app.session.doc.settings.theme_colors.get(4).copied().unwrap_or(quill_doc::Rgb(68, 114, 196)),
     };
     // No Gradient: the shape's colour, solid.
     MenuItem::heading(tl!("No Gradient")).show(ui);
-    let solid = wordcraft_doc::fill::Fill::solid(main);
+    let solid = quill_doc::fill::Fill::solid(main);
     let (stops, tile) = crate::format_shape::fill_tile(&solid);
     if GradientSwatch::new(tl!("No Gradient"), &stops).tile(tile).show(ui).clicked {
         let _ = app.run("shape.fill", json!({"color": main.hex()}));
@@ -56,9 +56,9 @@ pub(crate) fn gradient_menu(ui: &mut Ui, app: &mut WordApp, fill: Option<&wordcr
 
 /// The outline (colour, width) Shape Outline changes: the selected shape's, or the selected
 /// drawing canvas's border.
-pub(super) fn selected_outline(s: &wordcraft_engine::Session) -> Option<(wordcraft_doc::Rgb, f32)> {
-    match wordcraft_engine::cmd::objects::selected(s)?.1 {
-        wordcraft_doc::para::InlineObject::Shape { stroke, stroke_width, .. } => stroke.map(|c| (c, stroke_width)),
+pub(super) fn selected_outline(s: &quill_engine::Session) -> Option<(quill_doc::Rgb, f32)> {
+    match quill_engine::cmd::objects::selected(s)?.1 {
+        quill_doc::para::InlineObject::Shape { stroke, stroke_width, .. } => stroke.map(|c| (c, stroke_width)),
         o => o.canvas_style().and_then(|c| c.stroke.map(|stroke| (stroke, c.stroke_width))),
     }
 }
@@ -66,14 +66,14 @@ pub(super) fn selected_outline(s: &wordcraft_engine::Session) -> Option<(wordcra
 /// Shape Outline › Weight: a new weight keeps the outline's colour (black when it has none).
 pub(super) fn shape_weight_menu(ui: &mut Ui, app: &mut WordApp) {
     let outline = selected_outline(&app.session);
-    let color = outline.map_or(wordcraft_doc::Rgb::BLACK, |o| o.0).hex();
+    let color = outline.map_or(quill_doc::Rgb::BLACK, |o| o.0).hex();
     weight_menu(ui, app, "shape.outline", outline.map(|o| o.1), |w| json!({"color": color, "width": w}));
 }
 
 /// Shape Format: fill, outline and effects of the selected shape, and its arrangement.
 pub(super) fn shape_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    let (glow_size, fill) = match wordcraft_engine::cmd::objects::selected(&app.session) {
-        Some((_, wordcraft_doc::para::InlineObject::Shape { effects, fill, .. })) => (effects.glow.map(|g| g.size), fill),
+    let (glow_size, fill) = match quill_engine::cmd::objects::selected(&app.session) {
+        Some((_, quill_doc::para::InlineObject::Shape { effects, fill, .. })) => (effects.glow.map(|g| g.size), fill),
         Some((_, o)) => (None, o.canvas_style().and_then(|c| c.fill.clone())),
         _ => (None, None),
     };
@@ -97,7 +97,7 @@ pub(super) fn shape_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
     });
     alt_text_group(row);
-    if wordcraft_engine::cmd::canvas::selected_canvas(&app.session).is_some() {
+    if quill_engine::cmd::canvas::selected_canvas(&app.session).is_some() {
         row.group(RibbonGroup::new("shape.canvas", tl!("Drawing Canvas"), IconId::new("wordcraft.more").into()), |ui| {
             let face =
                 Button::new(tl!("Drawing\nCanvas")).icon(IconId::new("canvas")).tooltip(tl!("Drawing Canvas")).arrangement(Arrangement::Stacked);
@@ -141,8 +141,7 @@ pub(super) fn shape_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
     });
     row.group(RibbonGroup::new("shape.size", tl!("Size"), IconId::new("wordcraft.more").into()), |ui| {
-        let (w0, h0) =
-            wordcraft_engine::cmd::objects::selected(&app.session).and_then(|(_, o)| o.frame().map(|(w, h, _)| (w, h))).unwrap_or((0.0, 0.0));
+        let (w0, h0) = quill_engine::cmd::objects::selected(&app.session).and_then(|(_, o)| o.frame().map(|(w, h, _)| (w, h))).unwrap_or((0.0, 0.0));
         // As Picture Format › Size, each side on its own.
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             Row::new().show(ui, |ui, _| {
@@ -157,8 +156,8 @@ pub(super) fn shape_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
 /// Shape Format › Text: the text box's Text Direction and Align Text, and Create Link (Break Link
 /// once it is linked to another box).
 fn shape_text_group(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    use wordcraft_doc::props::{TextVert, VAlign};
-    let target = wordcraft_engine::cmd::objects::text_box_target(&app.session);
+    use quill_doc::props::{TextVert, VAlign};
+    let target = quill_engine::cmd::objects::text_box_target(&app.session);
     let body = target.and_then(|(_, id)| app.session.doc.parts.get(&id).map(|p| p.body)).unwrap_or_default();
     row.group(RibbonGroup::new("shape.text", tl!("Text"), IconId::new("wordcraft.more").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
@@ -177,7 +176,7 @@ fn shape_text_group(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             });
             menu_button(ui, Button::new(tl!("Align Text")).icon(IconId::new("alignText")), tl!("Align Text"), None, |ui, _| {
                 for (label, anchor) in [("Top", VAlign::Top), ("Middle", VAlign::Center), ("Bottom", VAlign::Bottom)] {
-                    MenuItem::command(CommandRef::with_params("shape.alignText", json!({"anchor": wordcraft_doc::props::anchor_ooxml(anchor)})))
+                    MenuItem::command(CommandRef::with_params("shape.alignText", json!({"anchor": quill_doc::props::anchor_ooxml(anchor)})))
                         .label(tl!(label))
                         .radio_mark(body.anchor == anchor)
                         .show(ui);
@@ -212,7 +211,7 @@ fn shape_effects_menu(ui: &mut Ui, app: &mut WordApp, glow_size: Option<f32>) {
     Menu::submenu_row(ui, tl!("Shadow"), |ui, _| {
         MenuItem::command(CommandRef::with_params("shape.effects", json!({"shadow": null}))).label(tl!("No Shadow")).show(ui);
         Divider::horizontal().show(ui);
-        for (id, label) in wordcraft_doc::effects::SHADOW_PRESETS {
+        for (id, label) in quill_doc::effects::SHADOW_PRESETS {
             MenuItem::command(CommandRef::with_params("shape.effects", json!({"shadow": id}))).label(tl!(label)).show(ui);
         }
     });

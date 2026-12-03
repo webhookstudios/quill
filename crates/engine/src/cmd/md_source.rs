@@ -15,8 +15,8 @@
 use std::cell::RefCell;
 use std::sync::Arc;
 
+use quill_doc::{Document, Path, Pos, StoryRef};
 use serde_json::{Value, json};
-use wordcraft_doc::{Document, Path, Pos, StoryRef};
 
 use crate::doc_state::Selection;
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
@@ -220,7 +220,7 @@ fn enter(s: &mut Session) -> Result<(), CmdError> {
             (text, false, lines)
         }
         None => {
-            let text = wordcraft_formats::markdown::export(&s.doc);
+            let text = quill_formats::markdown::export(&s.doc);
             if text.len() > MAX_SOURCE_BYTES {
                 return Err(CmdError::Failed(too_long()));
             }
@@ -314,7 +314,7 @@ pub fn apply(s: &mut Session) {
 /// `text` as a document and block lines, with what isn't in Markdown from `current`: its page, settings,
 /// properties and language, as opening the file gave it.
 fn parse_with_lines(current: &Document, text: &str) -> (Document, Vec<usize>) {
-    let (mut doc, lines) = wordcraft_formats::markdown::import_on_with_lines(text, &current.last_section);
+    let (mut doc, lines) = quill_formats::markdown::import_on_with_lines(text, &current.last_section);
     doc.ensure_nonempty();
     doc.settings = current.settings.clone();
     doc.core = current.core.clone();
@@ -393,8 +393,8 @@ pub(crate) fn before_command(s: &mut Session, id: &str, mutates: bool) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+    use quill_layout::ViewMode;
     use std::path::PathBuf;
-    use wordcraft_layout::ViewMode;
 
     const SAMPLE: &str = "# Title\n\nFirst paragraph.\n\n## Second\n\n- one\n- two\n\nLast **bold** paragraph.\n";
 

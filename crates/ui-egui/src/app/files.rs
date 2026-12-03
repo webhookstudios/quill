@@ -393,7 +393,7 @@ impl WordApp {
                 // No picker could be shown, or the answer is not one a save gets: nothing was written.
                 Picked::Cancelled | Picked::Unavailable(_) | Picked::Contents(_) => {
                     let name = self.prompt_name();
-                    let message = i18n::fmt(tl!("Saving {name} was cancelled, so it is still open and nothing was lost."), &[("name", &name)]);
+                    let message = i18n::fmt(tl!("Saving {name} was canceled, so it is still open and nothing was lost."), &[("name", &name)]);
                     self.prompt_again(message);
                     Ok(Value::Null)
                 }
@@ -532,9 +532,9 @@ impl WordApp {
         let unnamed = self.session.path.is_none() && self.session.file_name.is_none() && self.session.doc.core.title.trim().is_empty();
         let first = || self.session.doc.body.iter().filter_map(|b| b.as_para()).map(|p| p.plain_text()).find_map(|t| suggested_stem(&t));
         let stem = unnamed.then(first).flatten().unwrap_or_else(|| self.title_stem());
-        let markdown = !self.browser_saves() && self.session.path.as_deref().is_some_and(wordcraft_engine::cmd::md_source::is_markdown_file);
+        let markdown = !self.browser_saves() && self.session.path.as_deref().is_some_and(quill_engine::cmd::md_source::is_markdown_file);
         match ext {
-            Some(e) if markdown || wordcraft_engine::io::is_word_package(&e) => format!("{stem}.{e}"),
+            Some(e) if markdown || quill_engine::io::is_word_package(&e) => format!("{stem}.{e}"),
             _ => format!("{stem}.docx"),
         }
     }
@@ -673,12 +673,12 @@ impl WordApp {
     fn open_dropped_file(&mut self, file: &DroppedFile, placed_picture: &mut bool) -> Result<Value, String> {
         let name = file.path.as_ref().map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| file.name.clone());
         let lower = name.to_ascii_lowercase();
-        let data = file.bytes.as_ref().map(|b| wordcraft_engine::cmd::insert::base64_encode(b.as_ref()));
+        let data = file.bytes.as_ref().map(|b| quill_engine::cmd::insert::base64_encode(b.as_ref()));
         let img = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".wmf", ".emf"].iter().any(|e| lower.ends_with(e));
         // Any recipient file ends the pending picker request, so a later .txt drop opens normally.
         let asked = std::mem::take(&mut self.recipient_list_pending);
         let list = lower.ends_with(".csv") || lower.ends_with(".tsv") || (lower.ends_with(".txt") && asked);
-        let sheet = wordcraft_engine::cmd::mailings::is_spreadsheet_name(&lower);
+        let sheet = quill_engine::cmd::mailings::is_spreadsheet_name(&lower);
         self.recipient_list_pending = asked && !list && !sheet;
         let with_data = |mut p: Value| {
             if let Some(d) = &data {
@@ -688,14 +688,14 @@ impl WordApp {
         };
         let r = if sheet {
             self.load_recipients(with_data(json!({"path": name})))
-        } else if wordcraft_fonts::is_font_file_name(&lower) {
+        } else if quill_fonts::is_font_file_name(&lower) {
             match &data {
                 Some(d) => self.run("font.add", json!({"name": name, "data": d})),
                 None => self.run("font.add", json!({"path": name})),
             }
         } else if list {
             match &file.bytes {
-                Some(b) => self.load_recipients(json!({"csv": wordcraft_engine::io::decode_text(b)})),
+                Some(b) => self.load_recipients(json!({"csv": quill_engine::io::decode_text(b)})),
                 None => self.load_recipients(json!({"path": name})),
             }
         } else if img {

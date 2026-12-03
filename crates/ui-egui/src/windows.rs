@@ -35,9 +35,9 @@ use craft::ui::shell::DocumentWindow;
 use craft::ui::style::StyleCx;
 use craft::window::{Document, WindowId, WindowList, WindowMenu};
 use egui::ViewportId;
+use quill_engine::WindowView;
+use quill_engine::cmd::view::OtherWindow;
 use serde_json::{Value, json};
-use wordcraft_engine::WindowView;
-use wordcraft_engine::cmd::view::OtherWindow;
 
 use crate::{WordApp, documents, window_geometry::MIN_SIZE, window_ui::WindowUi};
 

@@ -1,0 +1,207 @@
+# Quill's own interface words (the Sedge shell), translated. Merged at build time into each language's
+# catalog from craft-i18n (CRAFT_I18N_DIR), after WordCraft's own rows: a word WordCraft's catalog
+# already has keeps WordCraft's translation.
+# Columns, separated by a TAB: English <TAB> de <TAB> es <TAB> fr <TAB> it <TAB> pt-br
+# Escapes as in craft-i18n: \n for a new line. {placeholders} stay as they are.
+A finished example to explore	Ein fertiges Beispiel zum Erkunden	Un ejemplo terminado para explorar	Un exemple terminé à explorer	Un esempio finito da esplorare	Um exemplo pronto para explorar
+A line worth repeating.	Ein Satz, der es wert ist, wiederholt zu werden.	Una frase que vale la pena repetir.	Une phrase qui mérite d'être répétée.	Una frase che vale la pena ripetere.	Uma frase que vale a pena repetir.
+A page left blank so a chapter opens on the right shows no running head or page number.	Eine Seite, die leer bleibt, damit ein Kapitel rechts beginnt, zeigt weder Kolumnentitel noch Seitenzahl.	Una página que queda en blanco para que un capítulo empiece a la derecha no muestra encabezado ni número de página.	Une page laissée blanche pour qu'un chapitre commence à droite n'affiche ni titre courant ni numéro de page.	Una pagina lasciata bianca perché un capitolo inizi a destra non mostra testatina né numero di pagina.	Uma página deixada em branco para que um capítulo comece à direita não mostra cabeçalho nem número de página.
+A short line about this document	Eine kurze Zeile zu diesem Dokument	Una línea breve sobre este documento	Une courte ligne sur ce document	Una breve riga su questo documento	Uma linha curta sobre este documento
+AI service	KI-Dienst	Servicio de IA	Service d'IA	Servizio IA	Serviço de IA
+AI service and key	KI-Dienst und Schlüssel	Servicio de IA y clave	Service d'IA et clé	Servizio IA e chiave	Serviço de IA e chave
+API key	API-Schlüssel	Clave de API	Clé API	Chiave API	Chave de API
+API key (if the service asks for one)	API-Schlüssel (falls der Dienst einen verlangt)	Clave de API (si el servicio la pide)	Clé API (si le service en demande une)	Chiave API (se il servizio la richiede)	Chave de API (se o serviço pedir)
+Accent color	Akzentfarbe	Color de acento	Couleur d'accent	Colore di accento	Cor de destaque
+Accept all changes	Alle Änderungen annehmen	Aceptar todos los cambios	Accepter toutes les modifications	Accetta tutte le modifiche	Aceitar todas as alterações
+Add a copyright page	Impressumseite hinzufügen	Añadir una página de derechos de autor	Ajouter une page de copyright	Aggiungi una pagina del copyright	Adicionar uma página de direitos autorais
+Add a dedication	Widmung hinzufügen	Añadir una dedicatoria	Ajouter une dédicace	Aggiungi una dedica	Adicionar uma dedicatória
+Add a new source…	Neue Quelle hinzufügen…	Añadir una fuente nueva…	Ajouter une nouvelle source…	Aggiungi una nuova fonte…	Adicionar uma nova fonte…
+Add a pen	Stift hinzufügen	Añadir un bolígrafo	Ajouter un stylo	Aggiungi una penna	Adicionar uma caneta
+Add a table of contents	Inhaltsverzeichnis hinzufügen	Añadir una tabla de contenido	Ajouter une table des matières	Aggiungi un sommario	Adicionar um sumário
+Add a title page	Titelseite hinzufügen	Añadir una portada	Ajouter une page de titre	Aggiungi un frontespizio	Adicionar uma folha de rosto
+Add all four	Alle vier hinzufügen	Añadir las cuatro	Ajouter les quatre	Aggiungi tutte e quattro	Adicionar as quatro
+Add an item	Element hinzufügen	Añadir un elemento	Ajouter un élément	Aggiungi un elemento	Adicionar um item
+Add note	Notiz hinzufügen	Añadir nota	Ajouter une note	Aggiungi nota	Adicionar nota
+Add or edit bibliography	Literaturverzeichnis hinzufügen oder bearbeiten	Añadir o editar bibliografía	Ajouter ou modifier la bibliographie	Aggiungi o modifica bibliografia	Adicionar ou editar bibliografia
+Add or edit citation	Zitat hinzufügen oder bearbeiten	Añadir o editar cita	Ajouter ou modifier une citation	Aggiungi o modifica citazione	Adicionar ou editar citação
+Add space before	Abstand davor hinzufügen	Añadir espacio antes	Ajouter un espace avant	Aggiungi spazio prima	Adicionar espaço antes
+Add this paragraph to the table	Diesen Absatz ins Verzeichnis aufnehmen	Añadir este párrafo a la tabla	Ajouter ce paragraphe à la table	Aggiungi questo paragrafo al sommario	Adicionar este parágrafo ao sumário
+Address block	Adressblock	Bloque de dirección	Bloc d'adresse	Blocco indirizzo	Bloco de endereço
+Address, date, greeting and signature	Adresse, Datum, Anrede und Unterschrift	Dirección, fecha, saludo y firma	Adresse, date, formule d'appel et signature	Indirizzo, data, saluto e firma	Endereço, data, saudação e assinatura
+Align text	Text ausrichten	Alinear texto	Aligner le texte	Allinea testo	Alinhar texto
+All equations to built-up	Alle Formeln zweidimensional	Todas las ecuaciones a profesional	Toutes les équations en mode professionnel	Tutte le equazioni in formato professionale	Todas as equações para profissional
+All equations to linear	Alle Formeln linear	Todas las ecuaciones a lineal	Toutes les équations en mode linéaire	Tutte le equazioni in formato lineare	Todas as equações para linear
+All markup	Alle Markups	Todas las marcas	Toutes les marques	Tutti i commenti e le revisioni	Todas as marcações
+All styles…	Alle Formatvorlagen…	Todos los estilos…	Tous les styles…	Tutti gli stili…	Todos os estilos…
+Alt text…	Alternativtext…	Texto alternativo…	Texte de remplacement…	Testo alternativo…	Texto alternativo…
+An empty page	Eine leere Seite	Una página vacía	Une page vide	Una pagina vuota	Uma página vazia
+Another AI service	Anderer KI-Dienst	Otro servicio de IA	Un autre service d'IA	Un altro servizio IA	Outro serviço de IA
+Another model…	Anderes Modell…	Otro modelo…	Un autre modèle…	Un altro modello…	Outro modelo…
+Any service or app that offers the common chat-completions API: a hosted model, or a model running on this computer.	Jeder Dienst und jede App mit der üblichen Chat-Completions-API: ein gehostetes Modell oder ein Modell auf diesem Computer.	Cualquier servicio o aplicación que ofrezca la API habitual de chat completions: un modelo alojado o uno que se ejecute en este equipo.	Tout service ou toute appli offrant l'API courante de chat completions : un modèle hébergé ou un modèle qui tourne sur cet ordinateur.	Qualsiasi servizio o app che offra la comune API di chat completions: un modello ospitato o uno in esecuzione su questo computer.	Qualquer serviço ou app que ofereça a API comum de chat completions: um modelo hospedado ou um modelo rodando neste computador.
+Applied. Undo takes them back in one step.	Angewendet. Rückgängig nimmt sie in einem Schritt zurück.	Aplicados. Deshacer los revierte en un solo paso.	Appliquées. Annuler les retire en une seule étape.	Applicate. Annulla le toglie in un solo passaggio.	Aplicadas. Desfazer as reverte em uma etapa.
+Applies the next time Quill starts.	Gilt ab dem nächsten Start von Quill.	Se aplica la próxima vez que se inicie Quill.	S'applique au prochain démarrage de Quill.	Si applica al prossimo avvio di Quill.	Vale a partir da próxima vez que o Quill abrir.
+Applies to the paragraph with the cursor.	Gilt für den Absatz mit dem Cursor.	Se aplica al párrafo del cursor.	S'applique au paragraphe où se trouve le curseur.	Si applica al paragrafo con il cursore.	Vale para o parágrafo com o cursor.
+Apply book layout	Buchlayout anwenden	Aplicar diseño de libro	Appliquer la mise en page de livre	Applica impaginazione libro	Aplicar layout de livro
+Apply changes without asking	Änderungen ohne Nachfrage anwenden	Aplicar cambios sin preguntar	Appliquer les modifications sans demander	Applica le modifiche senza chiedere	Aplicar alterações sem perguntar
+Arrange all	Alle anordnen	Organizar todo	Réorganiser tout	Disponi tutto	Organizar tudo
+Article / Section / (a)	Artikel / Abschnitt / (a)	Artículo / Sección / (a)	Article / Section / (a)	Articolo / Sezione / (a)	Artigo / Seção / (a)
+As the document	Wie das Dokument	Como el documento	Comme le document	Come il documento	Como o documento
+Ask for drafts, reviews and changes to this document, with your own AI account or a model on this computer.	Bitten Sie um Entwürfe, Prüfungen und Änderungen an diesem Dokument – mit Ihrem eigenen KI-Konto oder einem Modell auf diesem Computer.	Pide borradores, revisiones y cambios en este documento, con tu propia cuenta de IA o un modelo en este equipo.	Demandez des brouillons, des relectures et des modifications de ce document, avec votre propre compte d'IA ou un modèle sur cet ordinateur.	Chiedi bozze, revisioni e modifiche a questo documento, con il tuo account IA o un modello su questo computer.	Peça rascunhos, revisões e alterações neste documento, com sua própria conta de IA ou um modelo neste computador.
+Ask the Assistant	Den Assistenten fragen	Preguntar al Asistente	Demander à l'Assistant	Chiedi all'Assistente	Perguntar ao Assistente
+Ask the Assistant…	Den Assistenten fragen…	Preguntar al Asistente…	Demander à l'Assistant…	Chiedi all'Assistente…	Perguntar ao Assistente…
+Asking the service for its models…	Der Dienst wird nach seinen Modellen gefragt…	Pidiendo al servicio sus modelos…	Demande des modèles au service…	Richiesta dei modelli al servizio…	Pedindo ao serviço seus modelos…
+At least {pt} pt	Mindestens {pt} pt	Al menos {pt} pt	Au moins {pt} pt	Almeno {pt} pt	Pelo menos {pt} pt
+Attendees, agenda, decisions and actions	Teilnehmende, Tagesordnung, Beschlüsse und Aufgaben	Asistentes, orden del día, decisiones y tareas	Participants, ordre du jour, décisions et actions	Partecipanti, ordine del giorno, decisioni e azioni	Participantes, pauta, decisões e ações
+AutoSave documents you have saved in Quill	Dokumente, die Sie in Quill gespeichert haben, automatisch speichern	Guardar automáticamente los documentos que ya guardaste en Quill	Enregistrer automatiquement les documents déjà enregistrés dans Quill	Salva automaticamente i documenti già salvati in Quill	Salvar automaticamente os documentos já salvos no Quill
+Automatic table (2 levels)	Automatisches Verzeichnis (2 Ebenen)	Tabla automática (2 niveles)	Table automatique (2 niveaux)	Sommario automatico (2 livelli)	Sumário automático (2 níveis)
+Automatic table (3 levels)	Automatisches Verzeichnis (3 Ebenen)	Tabla automática (3 niveles)	Table automatique (3 niveaux)	Sommario automatico (3 livelli)	Sumário automático (3 níveis)
+Back to the document	Zurück zum Dokument	Volver al documento	Retour au document	Torna al documento	Voltar ao documento
+Back to the usual book settings	Zurück zu den üblichen Bucheinstellungen	Volver a los ajustes habituales de libro	Revenir aux réglages de livre habituels	Torna alle impostazioni libro abituali	Voltar às configurações de livro habituais
+Back to the usual order	Zurück zur üblichen Reihenfolge	Volver al orden habitual	Revenir à l'ordre habituel	Torna all'ordine abituale	Voltar à ordem habitual
+Blank page	Leere Seite	Página en blanco	Page vierge	Pagina vuota	Página em branco
+Blank paragraph between each	Leeren Absatz dazwischen einfügen	Párrafo en blanco entre cada uno	Paragraphe vide entre chacun	Paragrafo vuoto tra ciascuno	Parágrafo em branco entre cada um
+Body	Text	Cuerpo	Corps	Corpo	Corpo
+Body font	Schriftart für Text	Fuente del cuerpo	Police du corps	Carattere del corpo	Fonte do corpo
+Book layout	Buchlayout	Diseño de libro	Mise en page de livre	Impaginazione libro	Layout de livro
+Book layout applied: {n} chapters. Undo takes it all back.	Buchlayout angewendet: {n} Kapitel. Rückgängig nimmt alles zurück.	Diseño de libro aplicado: {n} capítulos. Deshacer lo revierte todo.	Mise en page de livre appliquée : {n} chapitres. Annuler retire tout.	Impaginazione libro applicata: {n} capitoli. Annulla toglie tutto.	Layout de livro aplicado: {n} capítulos. Desfazer reverte tudo.
+Borders and fill	Rahmen und Füllung	Bordes y relleno	Bordures et remplissage	Bordi e riempimento	Bordas e preenchimento
+Borders and shading…	Rahmen und Schattierung…	Bordes y sombreado…	Bordures et trame…	Bordi e sfondo…	Bordas e sombreamento…
+Borders…	Rahmen…	Bordes…	Bordures…	Bordi…	Bordas…
+Border…	Rahmen…	Borde…	Bordure…	Bordo…	Borda…
+Break the text box link	Textfeldverknüpfung aufheben	Romper el vínculo del cuadro de texto	Rompre le lien de la zone de texte	Interrompi il collegamento della casella di testo	Quebrar o vínculo da caixa de texto
+Breaks and flow	Umbrüche und Textfluss	Saltos y flujo	Sauts et enchaînements	Interruzioni e flusso	Quebras e fluxo
+Brighter +20%	Heller +20 %	Más brillo +20 %	Plus clair +20 %	Più luminoso +20%	Mais claro +20%
+Brightness and contrast…	Helligkeit und Kontrast…	Brillo y contraste…	Luminosité et contraste…	Luminosità e contrasto…	Brilho e contraste…
+Cell fill	Zellfüllung	Relleno de celda	Remplissage de cellule	Riempimento cella	Preenchimento da célula
+Centered as a group	Als Gruppe zentriert	Centrado como grupo	Centré en groupe	Centrato come gruppo	Centralizado como grupo
+Change case	Groß-/Kleinschreibung ändern	Cambiar mayúsculas y minúsculas	Modifier la casse	Maiuscole/minuscole	Maiúsculas e minúsculas
+Change chart type…	Diagrammtyp ändern…	Cambiar tipo de gráfico…	Modifier le type de graphique…	Cambia tipo di grafico…	Alterar tipo de gráfico…
+Change defaults…	Standardwerte ändern…	Cambiar valores predeterminados…	Modifier les valeurs par défaut…	Cambia impostazioni predefinite…	Alterar padrões…
+Change layout	Layout ändern	Cambiar diseño	Modifier la disposition	Cambia layout	Alterar layout
+Change picture…	Bild ändern…	Cambiar imagen…	Changer l'image…	Cambia immagine…	Alterar imagem…
+Change shape	Form ändern	Cambiar forma	Modifier la forme	Cambia forma	Alterar forma
+Changes apply as you pick them.	Änderungen gelten sofort bei der Auswahl.	Los cambios se aplican al elegirlos.	Les modifications s'appliquent dès que vous les choisissez.	Le modifiche si applicano mentre le scegli.	As alterações se aplicam ao escolher.
+Chapter 1, 2, 3	Kapitel 1, 2, 3	Capítulo 1, 2, 3	Chapitre 1, 2, 3	Capitolo 1, 2, 3	Capítulo 1, 2, 3
+Chapter title	Kapiteltitel	Título del capítulo	Titre du chapitre	Titolo del capitolo	Título do capítulo
+Chapter titles are the paragraphs in the Heading 1 style.	Kapiteltitel sind die Absätze mit der Formatvorlage „Überschrift 1“.	Los títulos de capítulo son los párrafos con el estilo Título 1.	Les titres de chapitre sont les paragraphes au style Titre 1.	I titoli dei capitoli sono i paragrafi con lo stile Titolo 1.	Os títulos de capítulo são os parágrafos no estilo Título 1.
+Chapters	Kapitel	Capítulos	Chapitres	Capitoli	Capítulos
+Chart data from a spreadsheet	Diagrammdaten aus einer Tabelle	Datos del gráfico desde una hoja de cálculo	Données du graphique depuis un tableur	Dati del grafico da un foglio di calcolo	Dados do gráfico de uma planilha
+Chart parts	Diagrammteile	Partes del gráfico	Éléments du graphique	Parti del grafico	Partes do gráfico
+Check for errors…	Auf Fehler prüfen…	Buscar errores…	Rechercher les erreurs…	Controlla errori…	Verificar erros…
+Check spelling and grammar	Rechtschreibung und Grammatik prüfen	Revisar ortografía y gramática	Vérifier l'orthographe et la grammaire	Controlla ortografia e grammatica	Verificar ortografia e gramática
+Choose from the service's models	Aus den Modellen des Dienstes wählen	Elegir entre los modelos del servicio	Choisir parmi les modèles du service	Scegli tra i modelli del servizio	Escolher entre os modelos do serviço
+Choose recipients…	Empfänger auswählen…	Elegir destinatarios…	Choisir les destinataires…	Scegli destinatari…	Escolher destinatários…
+Citation provider: Zotero	Zitierquelle: Zotero	Proveedor de citas: Zotero	Fournisseur de citations : Zotero	Fornitore di citazioni: Zotero	Provedor de citações: Zotero
+Citation style: {style}	Zitierstil: {style}	Estilo de cita: {style}	Style de citation : {style}	Stile di citazione: {style}	Estilo de citação: {style}
+Citations and bibliography	Zitate und Literaturverzeichnis	Citas y bibliografía	Citations et bibliographie	Citazioni e bibliografia	Citações e bibliografia
+Cite from your Zotero library instead of the document's sources. Keep the Zotero desktop app open: it asks in its own window.	Zitieren Sie aus Ihrer Zotero-Bibliothek statt aus den Quellen des Dokuments. Lassen Sie die Zotero-App geöffnet: Sie fragt in einem eigenen Fenster.	Cita desde tu biblioteca de Zotero en lugar de las fuentes del documento. Mantén abierta la app de Zotero: pregunta en su propia ventana.	Citez depuis votre bibliothèque Zotero plutôt que depuis les sources du document. Gardez l'appli Zotero ouverte : elle pose ses questions dans sa propre fenêtre.	Cita dalla tua libreria Zotero invece che dalle fonti del documento. Tieni aperta l'app Zotero: chiede nella sua finestra.	Cite da sua biblioteca do Zotero em vez das fontes do documento. Mantenha o app Zotero aberto: ele pergunta em sua própria janela.
+Claude	Claude	Claude	Claude	Claude	Claude
+Clean up text	Text bereinigen	Limpiar texto	Nettoyer le texte	Pulisci testo	Limpar texto
+Click a look to add it at the cursor, then type your words.	Klicken Sie auf eine Gestaltung, um sie am Cursor einzufügen, und tippen Sie dann Ihren Text.	Haz clic en un estilo para añadirlo en el cursor y luego escribe tu texto.	Cliquez sur un style pour l'ajouter au curseur, puis tapez votre texte.	Fai clic su uno stile per aggiungerlo al cursore, poi scrivi il tuo testo.	Clique em um estilo para adicioná-lo no cursor e depois digite seu texto.
+Click a look to restyle the selected text.	Klicken Sie auf eine Gestaltung, um den markierten Text neu zu gestalten.	Haz clic en un estilo para cambiar el texto seleccionado.	Cliquez sur un style pour remettre en forme le texte sélectionné.	Fai clic su uno stile per cambiare il testo selezionato.	Clique em um estilo para mudar o texto selecionado.
+Click to add after the cursor's paragraph, or drag onto the page.	Klicken, um nach dem Absatz mit dem Cursor einzufügen, oder auf die Seite ziehen.	Haz clic para añadir tras el párrafo del cursor, o arrastra a la página.	Cliquez pour ajouter après le paragraphe du curseur, ou faites glisser sur la page.	Fai clic per aggiungere dopo il paragrafo del cursore, o trascina sulla pagina.	Clique para adicionar após o parágrafo do cursor ou arraste para a página.
+Click to add where the cursor is, or drag a tile onto the page.	Klicken, um am Cursor einzufügen, oder eine Kachel auf die Seite ziehen.	Haz clic para añadir en el cursor, o arrastra un mosaico a la página.	Cliquez pour ajouter au curseur, ou faites glisser une vignette sur la page.	Fai clic per aggiungere al cursore, o trascina un riquadro sulla pagina.	Clique para adicionar no cursor ou arraste um bloco para a página.
+Close (0.3 in)	Nah (0,3 Zoll)	Cerca (0,3 pulg.)	Proche (0,3 po)	Vicino (0,3 pollici)	Perto (0,3 pol.)
+Close comments	Kommentare schließen	Cerrar comentarios	Fermer les commentaires	Chiudi commenti	Fechar comentários
+Close header and footer	Kopf- und Fußzeile schließen	Cerrar encabezado y pie de página	Fermer l'en-tête et le pied de page	Chiudi intestazione e piè di pagina	Fechar cabeçalho e rodapé
+Close help	Hilfe schließen	Cerrar ayuda	Fermer l'aide	Chiudi guida	Fechar ajuda
+Colors the headings, quotes and accents.	Färbt Überschriften, Zitate und Akzente.	Colorea los títulos, las citas y los acentos.	Colore les titres, les citations et les accents.	Colora titoli, citazioni e accenti.	Colore os títulos, as citações e os destaques.
+Column break	Spaltenumbruch	Salto de columna	Saut de colonne	Interruzione di colonna	Quebra de coluna
+Column left	Spalte links	Columna a la izquierda	Colonne à gauche	Colonna a sinistra	Coluna à esquerda
+Column right	Spalte rechts	Columna a la derecha	Colonne à droite	Colonna a destra	Coluna à direita
+Combine changes from others…	Änderungen anderer zusammenführen…	Combinar cambios de otros…	Combiner les modifications d'autres personnes…	Combina modifiche di altri…	Combinar alterações de outras pessoas…
+Compare two versions…	Zwei Versionen vergleichen…	Comparar dos versiones…	Comparer deux versions…	Confronta due versioni…	Comparar duas versões…
+Confidential	Vertraulich	Confidencial	Confidentiel	Riservato	Confidencial
+Contents	Inhalt	Contenido	Sommaire	Sommario	Sumário
+Convert to text…	In Text umwandeln…	Convertir en texto…	Convertir en texte…	Converti in testo…	Converter em texto…
+Copyright ©	Copyright ©	Copyright ©	Copyright ©	Copyright ©	Copyright ©
+Couldn't get the list of languages: {error}	Die Sprachliste konnte nicht abgerufen werden: {error}	No se pudo obtener la lista de idiomas: {error}	Impossible d'obtenir la liste des langues : {error}	Impossibile ottenere l'elenco delle lingue: {error}	Não foi possível obter a lista de idiomas: {error}
+Couldn't install: {error}	Installation fehlgeschlagen: {error}	No se pudo instalar: {error}	Installation impossible : {error}	Installazione non riuscita: {error}	Não foi possível instalar: {error}
+Couldn't reach {name}: {error}	{name} nicht erreichbar: {error}	No se pudo conectar con {name}: {error}	Impossible de joindre {name} : {error}	Impossibile raggiungere {name}: {error}	Não foi possível conectar a {name}: {error}
+Couldn't remove: {error}	Entfernen fehlgeschlagen: {error}	No se pudo quitar: {error}	Suppression impossible : {error}	Rimozione non riuscita: {error}	Não foi possível remover: {error}
+Couldn't turn on downloading: {error}	Downloads konnten nicht aktiviert werden: {error}	No se pudieron activar las descargas: {error}	Impossible d'activer les téléchargements : {error}	Impossibile attivare i download: {error}	Não foi possível ativar os downloads: {error}
+Cover page	Deckblatt	Portada	Page de garde	Copertina	Capa
+Cream	Creme	Crema	Crème	Crema	Creme
+Cross-reference…	Querverweis…	Referencia cruzada…	Renvoi…	Riferimento incrociato…	Referência cruzada…
+Custom table of contents…	Benutzerdefiniertes Inhaltsverzeichnis…	Tabla de contenido personalizada…	Table des matières personnalisée…	Sommario personalizzato…	Sumário personalizado…
+Custom watermark…	Benutzerdefiniertes Wasserzeichen…	Marca de agua personalizada…	Filigrane personnalisé…	Filigrana personalizzata…	Marca-d'água personalizada…
+Darker −20%	Dunkler −20 %	Más oscuro −20 %	Plus sombre −20 %	Più scuro −20%	Mais escuro −20%
+Data from a spreadsheet…	Daten aus einer Tabelle…	Datos desde una hoja de cálculo…	Données depuis un tableur…	Dati da un foglio di calcolo…	Dados de uma planilha…
+Data labels on or off	Datenbeschriftungen ein oder aus	Etiquetas de datos sí o no	Étiquettes de données activées ou non	Etichette dati sì o no	Rótulos de dados ligados ou desligados
+Date and time	Datum und Uhrzeit	Fecha y hora	Date et heure	Data e ora	Data e hora
+Decorative text	Dekorativer Text	Texto decorativo	Texte décoratif	Testo decorativo	Texto decorativo
+Default font	Standardschriftart	Fuente predeterminada	Police par défaut	Carattere predefinito	Fonte padrão
+Default paper	Standardpapier	Papel predeterminado	Papier par défaut	Carta predefinita	Papel padrão
+Default size	Standardgröße	Tamaño predeterminado	Taille par défaut	Dimensione predefinita	Tamanho padrão
+Define a new bullet…	Neues Aufzählungszeichen definieren…	Definir una viñeta nueva…	Définir une nouvelle puce…	Definisci un nuovo punto elenco…	Definir um novo marcador…
+Define a new multilevel list…	Neue Liste mit mehreren Ebenen definieren…	Definir una lista multinivel nueva…	Définir une nouvelle liste à plusieurs niveaux…	Definisci un nuovo elenco a più livelli…	Definir uma nova lista de vários níveis…
+Delete blank paragraphs	Leere Absätze löschen	Eliminar párrafos en blanco	Supprimer les paragraphes vides	Elimina paragrafi vuoti	Excluir parágrafos em branco
+Delete…	Löschen…	Eliminar…	Supprimer…	Elimina…	Excluir…
+Different first page	Erste Seite anders	Primera página diferente	Première page différente	Prima pagina diversa	Primeira página diferente
+Different odd and even pages	Gerade und ungerade Seiten anders	Páginas pares e impares diferentes	Pages paires et impaires différentes	Pagine pari e dispari diverse	Páginas pares e ímpares diferentes
+Display server:	Anzeigeserver:	Servidor de pantalla:	Serveur d'affichage :	Server grafico:	Servidor de exibição:
+Distance from the page edge	Abstand vom Seitenrand	Distancia desde el borde de la página	Distance du bord de la page	Distanza dal bordo della pagina	Distância da borda da página
+Do not copy	Nicht kopieren	No copiar	Ne pas copier	Non copiare	Não copiar
+Do not show in the table	Nicht im Verzeichnis anzeigen	No mostrar en la tabla	Ne pas afficher dans la table	Non mostrare nel sommario	Não mostrar no sumário
+Document details	Dokumentdetails	Detalles del documento	Détails du document	Dettagli del documento	Detalhes do documento
+Document formatting	Dokumentformatierung	Formato del documento	Mise en forme du document	Formattazione del documento	Formatação do documento
+Document preferences	Dokumenteinstellungen	Preferencias del documento	Préférences du document	Preferenze del documento	Preferências do documento
+Document title	Dokumenttitel	Título del documento	Titre du document	Titolo del documento	Título do documento
+Done editing	Bearbeitung fertig	Edición terminada	Modification terminée	Modifica completata	Edição concluída
+Double line	Doppelte Linie	Línea doble	Double trait	Linea doppia	Linha dupla
+Double underline	Doppelt unterstrichen	Subrayado doble	Double soulignement	Sottolineatura doppia	Sublinhado duplo
+Downloading is off. Clicking Add a language… or Install turns it on: Quill then downloads language packs and fonts from GitHub.	Downloads sind aus. „Sprache hinzufügen…“ oder „Installieren“ schaltet sie ein: Quill lädt dann Sprachpakete und Schriftarten von GitHub.	Las descargas están desactivadas. Al hacer clic en Añadir un idioma… o Instalar se activan: Quill descarga entonces paquetes de idioma y fuentes desde GitHub.	Les téléchargements sont désactivés. Cliquer sur Ajouter une langue… ou Installer les active : Quill télécharge alors les modules de langue et les polices depuis GitHub.	I download sono disattivati. Fare clic su Aggiungi una lingua… o Installa li attiva: Quill scarica allora pacchetti di lingua e caratteri da GitHub.	Os downloads estão desativados. Clicar em Adicionar um idioma… ou Instalar os ativa: o Quill então baixa pacotes de idioma e fontes do GitHub.
+Drag across the cells to chart. The first row of the range names the series and the first column names the categories.	Ziehen Sie über die Zellen für das Diagramm. Die erste Zeile des Bereichs benennt die Reihen, die erste Spalte die Kategorien.	Arrastra sobre las celdas que quieres representar. La primera fila del rango nombra las series y la primera columna, las categorías.	Faites glisser sur les cellules à représenter. La première ligne de la plage nomme les séries et la première colonne, les catégories.	Trascina sulle celle da rappresentare. La prima riga dell'intervallo dà il nome alle serie e la prima colonna alle categorie.	Arraste sobre as células do gráfico. A primeira linha do intervalo nomeia as séries e a primeira coluna, as categorias.
+Drawing canvas	Zeichenbereich	Lienzo de dibujo	Zone de dessin	Area di disegno	Tela de desenho
+Each chapter	Jedes Kapitel	Cada capítulo	Chaque chapitre	Ogni capitolo	Cada capítulo
+East Asian line breaking…	Ostasiatischer Zeilenumbruch…	Saltos de línea de Asia oriental…	Coupure de ligne d'Asie orientale…	Interruzione di riga dell'Asia orientale…	Quebra de linha do Leste Asiático…
+Edit the data…	Daten bearbeiten…	Editar los datos…	Modifier les données…	Modifica i dati…	Editar os dados…
+Edit the recipient list…	Empfängerliste bearbeiten…	Editar la lista de destinatarios…	Modifier la liste de destinataires…	Modifica l'elenco destinatari…	Editar a lista de destinatários…
+Edit the text	Text bearbeiten	Editar el texto	Modifier le texte	Modifica il testo	Editar o texto
+Editor suggestions	Vorschläge des Editors	Sugerencias del editor	Suggestions de l'éditeur	Suggerimenti dell'editor	Sugestões do editor
+Ellipsis …	Auslassungspunkte …	Puntos suspensivos …	Points de suspension …	Puntini di sospensione …	Reticências …
+Em dash —	Geviertstrich —	Raya —	Tiret cadratin —	Lineetta —	Travessão —
+Enclose characters…	Zeichen umschließen…	Encerrar caracteres…	Encadrer les caractères…	Racchiudi caratteri…	Delimitar caracteres…
+Envelopes and labels	Umschläge und Etiketten	Sobres y etiquetas	Enveloppes et étiquettes	Buste ed etichette	Envelopes e etiquetas
+Envelopes…	Umschläge…	Sobres…	Enveloppes…	Buste…	Envelopes…
+Essay	Aufsatz	Ensayo	Essai	Saggio	Ensaio
+Even out column widths	Spaltenbreiten angleichen	Igualar el ancho de las columnas	Uniformiser la largeur des colonnes	Uniforma larghezza colonne	Igualar a largura das colunas
+Even out row heights	Zeilenhöhen angleichen	Igualar el alto de las filas	Uniformiser la hauteur des lignes	Uniforma altezza righe	Igualar a altura das linhas
+Exactly {pt} pt	Genau {pt} pt	Exactamente {pt} pt	Exactement {pt} pt	Esattamente {pt} pt	Exatamente {pt} pt
+Field codes	Feldfunktionen	Códigos de campo	Codes de champ	Codici di campo	Códigos de campo
+Figure 1: Describe the picture here.	Abbildung 1: Beschreiben Sie hier das Bild.	Figura 1: Describe aquí la imagen.	Figure 1 : décrivez l'image ici.	Figura 1: descrivi qui l'immagine.	Figura 1: descreva a imagem aqui.
+File details…	Dateidetails…	Detalles del archivo…	Détails du fichier…	Dettagli del file…	Detalhes do arquivo…
+Find a recipient…	Empfänger suchen…	Buscar un destinatario…	Rechercher un destinataire…	Trova un destinatario…	Localizar um destinatário…
+Finish and merge…	Fertig stellen und zusammenführen…	Finalizar y combinar…	Terminer et fusionner…	Completa e unisci…	Concluir e mesclar…
+First item	Erster Eintrag	Primer elemento	Premier élément	Primo elemento	Primeiro item
+First step	Erster Schritt	Primer paso	Première étape	Primo passaggio	Primeiro passo
+Fit the canvas to its drawing	Zeichenbereich an die Zeichnung anpassen	Ajustar el lienzo al dibujo	Ajuster la zone de dessin au dessin	Adatta l'area al disegno	Ajustar a tela ao desenho
+Fit…	Anpassen…	Ajustar…	Ajuster…	Adatta…	Ajustar…
+Fix accessibility problems	Barrierefreiheitsprobleme beheben	Corregir problemas de accesibilidad	Corriger les problèmes d'accessibilité	Correggi problemi di accessibilità	Corrigir problemas de acessibilidade
+Flip horizontal	Horizontal spiegeln	Voltear horizontalmente	Retourner horizontalement	Capovolgi orizzontalmente	Inverter horizontalmente
+Flip vertical	Vertikal spiegeln	Voltear verticalmente	Retourner verticalement	Capovolgi verticalmente	Inverter verticalmente
+Follow my region	Meiner Region folgen	Seguir mi región	Suivre ma région	Segui la mia area geografica	Seguir minha região
+Follow the system	Dem System folgen	Seguir el sistema	Suivre le système	Segui il sistema	Seguir o sistema
+Font settings…	Schriftart-Einstellungen…	Opciones de fuente…	Réglages de police…	Impostazioni carattere…	Configurações de fonte…
+Footer looks	Fußzeilen-Gestaltungen	Estilos de pie de página	Styles de pied de page	Stili del piè di pagina	Estilos de rodapé
+Footnote	Fußnote	Nota al pie	Note de bas de page	Nota a piè di pagina	Nota de rodapé
+Format panel	Formatbereich	Panel Formato	Volet Format	Pannello Formato	Painel Formatar
+Front matter	Titelei	Páginas preliminares	Pages liminaires	Pagine preliminari	Elementos pré-textuais
+Front matter added at the start. Apply book layout numbers it and starts chapter 1 on page 1.	Titelei am Anfang eingefügt. „Buchlayout anwenden“ nummeriert sie und beginnt Kapitel 1 auf Seite 1.	Páginas preliminares añadidas al principio. Aplicar diseño de libro las numera y empieza el capítulo 1 en la página 1.	Pages liminaires ajoutées au début. Appliquer la mise en page de livre les numérote et fait commencer le chapitre 1 à la page 1.	Pagine preliminari aggiunte all'inizio. Applica impaginazione libro le numera e fa iniziare il capitolo 1 a pagina 1.	Elementos pré-textuais adicionados no início. Aplicar layout de livro os numera e começa o capítulo 1 na página 1.
+Full Saturation 100%	Volle Sättigung 100 %	Saturación completa 100 %	Saturation complète 100 %	Saturazione piena 100%	Saturação total 100%
+Full screen	Vollbild	Pantalla completa	Plein écran	Schermo intero	Tela inteira
+Getting the list of languages…	Sprachliste wird abgerufen…	Obteniendo la lista de idiomas…	Récupération de la liste des langues…	Recupero dell'elenco delle lingue…	Obtendo a lista de idiomas…
+Goals, materials, steps and checks	Ziele, Materialien, Schritte und Kontrollen	Objetivos, materiales, pasos y comprobaciones	Objectifs, matériel, étapes et vérifications	Obiettivi, materiali, passaggi e verifiche	Objetivos, materiais, passos e verificações
+Greeting line	Grußzeile	Línea de saludo	Formule d'appel	Formula di saluto	Linha de saudação
+Hairline	Haarlinie	Línea fina	Filet	Linea sottile	Linha fina
+Handbook	Handbuch	Manual	Manuel	Manuale	Manual
+Hanging indent	Hängender Einzug	Sangría francesa	Retrait négatif	Rientro sporgente	Recuo deslocado
+Header and footer	Kopf- und Fußzeile	Encabezado y pie de página	En-tête et pied de page	Intestazione e piè di pagina	Cabeçalho e rodapé
+Header looks	Kopfzeilen-Gestaltungen	Estilos de encabezado	Styles d'en-tête	Stili dell'intestazione	Estilos de cabeçalho
+Heading font	Schriftart für Überschriften	Fuente de los títulos	Police des titres	Carattere dei titoli	Fonte dos títulos
+Help and guides	Hilfe und Anleitungen	Ayuda y guías	Aide et guides	Guida e istruzioni	Ajuda e guias
+Hide or show ink	Freihand ein- oder ausblenden	Ocultar o mostrar la tinta	Masquer ou afficher l'encre	Nascondi o mostra l'inchiostro	Ocultar ou mostrar a tinta
+Hide or show white space	Leerraum aus- oder einblenden	Ocultar o mostrar el espacio en blanco	Masquer ou afficher l'espace blanc	Nascondi o mostra lo spazio bianco	Ocultar ou mostrar o espaço em branco
+Hide the Format panel	Formatbereich ausblenden	Ocultar el panel Formato	Masquer le volet Format	Nascondi il pannello Formato	Ocultar o painel Formatar
+Hide the side panel	Seitenbereich ausblenden	Ocultar el panel lateral	Masquer le volet latéral	Nascondi il pannello laterale	Ocultar o painel lateral
+Highlight merge fields	Seriendruckfelder hervorheben	Resaltar campos de combinación	Surligner les champs de fusion	Evidenzia campi unione	Realçar campos de mesclagem

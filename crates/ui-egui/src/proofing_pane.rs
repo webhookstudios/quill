@@ -14,9 +14,9 @@ use craft::ui::primitives::IconSpec;
 use craft::ui::style::{Span, TypeRole};
 use craft::ui::text::TextField;
 use egui::Ui;
+use quill_engine::Selection;
 use serde::Serialize;
 use serde_json::{Value, json};
-use wordcraft_engine::Selection;
 
 use crate::WordApp;
 
@@ -183,7 +183,7 @@ fn body(app: &mut WordApp, ui: &mut Ui, form: &mut SpellingForm) {
     ];
     Row::new().show(ui, |ui, _| {
         Text::styled(spans.clone()).show(ui);
-        // PLAN: assumed IconSpec::svg("readAloud") from WORDCRAFT_ICONS (rb.A7, ribbon-w13); the icon is registered by name
+        // PLAN: assumed IconSpec::svg("readAloud") from QUILL_ICONS (rb.A7, ribbon-w13); the icon is registered by name
         if IconButton::new(IconSpec::svg(IconId::new("readAloud"))).label(tl!("Read Aloud")).show(ui).clicked() {
             ask = Some(Ask::ReadAloud);
         }
@@ -312,8 +312,8 @@ fn body(app: &mut WordApp, ui: &mut Ui, form: &mut SpellingForm) {
 #[cfg(test)]
 mod tests {
     use egui_kittest::kittest::Queryable;
-    use wordcraft_doc::{Document, Pos, StoryRef};
-    use wordcraft_engine::Session;
+    use quill_doc::{Document, Pos, StoryRef};
+    use quill_engine::Session;
 
     use super::*;
     use crate::Services;

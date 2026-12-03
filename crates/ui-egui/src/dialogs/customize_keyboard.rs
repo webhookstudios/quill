@@ -148,13 +148,13 @@ pub(crate) fn open(app: &mut WordApp, _name: &str, _params: &Value, parent: Opti
 #[cfg(test)]
 mod tests {
     use craft::keymap::Binding;
+    use quill_engine::Session;
     use serde_json::json;
-    use wordcraft_engine::Session;
 
     use crate::{Services, WordApp};
 
     fn app() -> WordApp {
-        WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default())
+        WordApp::new(Session::new(quill_doc::Document::new()), Services::default())
     }
 
     /// The bindings the session's overrides give `id`; `None` when the command has no override.

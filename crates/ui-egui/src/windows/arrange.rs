@@ -14,8 +14,8 @@ use std::collections::HashMap;
 use craft::ui::runtime::windows::{WindowAction, WindowHost};
 use craft::window::WindowId;
 use egui::{Rect, pos2, vec2};
+use quill_engine::cmd::view::OtherWindow;
 use serde_json::Value;
-use wordcraft_engine::cmd::view::OtherWindow;
 
 use crate::WordApp;
 
@@ -259,7 +259,7 @@ mod tests {
         let kit = Kit::new();
         let ctx = kit.ctx.clone();
         // No native windows, so the window commands stay disabled.
-        let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Services::default());
+        let mut app = WordApp::new(quill_engine::Session::new(quill_doc::Document::new()), Services::default());
         app.ctx = Some(ctx.clone());
         // A second window needs native windows; the commands are checked once the platform has none.
         app.new_window();

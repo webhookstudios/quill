@@ -1,10 +1,10 @@
 //! WordArt and connectors through the commands.
 
+use quill_doc::connector::{ConnEnd, ShapeExtra, ends};
+use quill_doc::para::{Anchor, Float, InlineObject, ShapeKind, Wrap};
+use quill_doc::props::CharProps;
+use quill_doc::{Document, Paragraph, Pos, StoryRef, para_block};
 use serde_json::json;
-use wordcraft_doc::connector::{ConnEnd, ShapeExtra, ends};
-use wordcraft_doc::para::{Anchor, Float, InlineObject, ShapeKind, Wrap};
-use wordcraft_doc::props::CharProps;
-use wordcraft_doc::{Document, Paragraph, Pos, StoryRef, para_block};
 
 use crate::Session;
 
@@ -205,19 +205,19 @@ fn wordart_is_inserted_styled_and_bent() {
     let id = r["story"].as_u64().unwrap() as u32;
     assert_eq!(s.doc.plain_text(StoryRef::Part(id)), "Hello");
     let props = s.doc.para_at(&s.doc.start_of(StoryRef::Part(id))).unwrap().props_at(0).clone();
-    assert!(matches!(props.text_effects.as_deref().and_then(|f| f.fill.as_ref()), Some(wordcraft_doc::wordart::TextFill::Gradient { .. })));
+    assert!(matches!(props.text_effects.as_deref().and_then(|f| f.fill.as_ref()), Some(quill_doc::wordart::TextFill::Gradient { .. })));
     // Its text is drawn from outlines, bent.
     let layout = s.layout();
-    let draws = wordcraft_layout::display::page_display(&s.doc, &layout.pages[0], &Default::default());
-    assert!(draws.iter().any(|d| matches!(d, wordcraft_layout::display::Draw::Art { .. })));
+    let draws = quill_layout::display::page_display(&s.doc, &layout.pages[0], &Default::default());
+    assert!(draws.iter().any(|d| matches!(d, quill_layout::display::Draw::Art { .. })));
     // The PDF draws the gradient and keeps the text.
-    let pdf = wordcraft_pdf::export(&s.doc, &Default::default()).unwrap();
+    let pdf = quill_pdf::export(&s.doc, &Default::default()).unwrap();
     assert!(pdf.starts_with(b"%PDF"));
     // Effects and transforms on the selected text box's text; hostile values are refused or capped.
     run(&mut s, "format.textEffects", json!({"outline": {"color": "C00000", "width": 1e9}, "glow": 5}));
     let props = s.doc.para_at(&s.doc.start_of(StoryRef::Part(id))).unwrap().props_at(0).clone();
     let fx = props.text_effects.unwrap();
-    assert_eq!(fx.outline.map(|o| o.width), Some(wordcraft_doc::wordart::MAX_OUTLINE));
+    assert_eq!(fx.outline.map(|o| o.width), Some(quill_doc::wordart::MAX_OUTLINE));
     assert!(fx.glow.is_some() && fx.fill.is_some());
     run(&mut s, "wordArt.transform", json!({"preset": "textWave1", "adj": 1e300}));
     assert!(s.run("wordArt.transform", &json!({"preset": "textBogus"})).is_err());
@@ -229,7 +229,7 @@ fn wordart_is_inserted_styled_and_bent() {
     });
     assert_eq!(
         warp.map(|w| (w.adj_value("adj"), w.preset)).map(|(a, p)| (p, a)),
-        Some(("textWave1".into(), Some(wordcraft_doc::wordart::MAX_ADJ_VALUE)))
+        Some(("textWave1".into(), Some(quill_doc::wordart::MAX_ADJ_VALUE)))
     );
     run(&mut s, "wordArt.transform", json!({"preset": "none"}));
 }
@@ -265,4 +265,29 @@ fn descriptive_feature_labels_keep_existing_command_ids() {
         assert_eq!(s.registry.get(id).map(|spec| spec.label), Some(label));
     }
     assert!(s.registry.get("smartArt.colors").unwrap().location.starts_with("SmartArt Design › "));
+}
+
+/// A new letter colour keeps the look: a gradient stays a gradient, shaded in the new colour, and hollow letters stay
+/// hollow with the colour on their outline.
+#[test]
+fn a_new_letter_colour_keeps_the_effect() {
+    use quill_doc::props::Rgb;
+    use quill_doc::wordart::TextFill;
+    let fx = |s: &Session, id: u32| s.doc.para_at(&s.doc.start_of(StoryRef::Part(id))).unwrap().props_at(0).text_effects.as_deref().cloned().unwrap();
+    let mut s = Session::new(Document::new());
+    let id = run(&mut s, "insert.wordArt", json!({"text": "Hello", "style": "gradient"}))["story"].as_u64().unwrap() as u32;
+    run(&mut s, "wordArt.textFill", json!({"fill": "B03A2E", "keep": true}));
+    match fx(&s, id).fill {
+        Some(TextFill::Gradient { stops, .. }) => {
+            assert!(stops.len() >= 2);
+            assert!(stops.iter().all(|st| st.color.0 > st.color.2), "every stop is a red tone: {stops:?}");
+        }
+        other => panic!("the gradient stays a gradient: {other:?}"),
+    }
+    let mut s = Session::new(Document::new());
+    let id = run(&mut s, "insert.wordArt", json!({"text": "Hello", "style": "hollow"}))["story"].as_u64().unwrap() as u32;
+    run(&mut s, "wordArt.textFill", json!({"fill": "B03A2E", "keep": true}));
+    let after = fx(&s, id);
+    assert!(matches!(after.fill, Some(TextFill::None)), "hollow stays hollow: {:?}", after.fill);
+    assert_eq!(after.outline.and_then(|o| o.color), Some(Rgb(0xB0, 0x3A, 0x2E)));
 }

@@ -24,15 +24,15 @@ use craft::ui::table::Table;
 use craft::ui::text::TextField;
 use craft::ui::tile_grid::{Tile, TileGrid};
 use egui::{Color32, Ui, Vec2};
+use quill_doc::chart::{ChartSpec, ChartType, MAX_POINTS, MAX_SERIES};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use wordcraft_doc::chart::{ChartSpec, ChartType, MAX_POINTS, MAX_SERIES};
 
 use crate::WordApp;
 use crate::dialogs::host::{Asks, WordForm, open_form};
 
 /// Insert › Chart (`change` false) or Chart Design › Change Chart Type (`change` true).
-// PLAN: assumed `ChartType: Deserialize` (wordcraft-doc)
+// PLAN: assumed `ChartType: Deserialize` (quill-doc)
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ChartTypeForm {
@@ -46,7 +46,7 @@ pub struct ChartTypeForm {
 
 impl ChartTypeForm {
     pub fn new(app: &WordApp, change: bool) -> Option<ChartTypeForm> {
-        let current = wordcraft_engine::cmd::chart::selected_chart(&app.session);
+        let current = quill_engine::cmd::chart::selected_chart(&app.session);
         if change && current.is_none() {
             return None;
         }
@@ -93,7 +93,7 @@ pub struct ChartDataForm {
 
 impl ChartDataForm {
     pub fn new(app: &WordApp) -> Option<ChartDataForm> {
-        let c = wordcraft_engine::cmd::chart::selected_chart(&app.session)?;
+        let c = quill_engine::cmd::chart::selected_chart(&app.session)?;
         Some(Self::of(&c))
     }
 

@@ -27,9 +27,10 @@ const DOCUMENTS: &[&str] =
 pub fn open_filters(purpose: &str) -> &'static [(&'static str, &'static [&'static str])] {
     match purpose {
         "picture" => &[("Pictures", PICTURES)],
-        "font" => &[("Fonts", wordcraft_fonts::FONT_FILE_EXTS)],
+        "font" => &[("Fonts", quill_fonts::FONT_FILE_EXTS)],
         "sources" => &[("Word sources", &["xml"]), ("All files", &["*"])],
-        "recipients" => &[("Recipient lists", wordcraft_engine::cmd::mailings::RECIPIENT_EXTENSIONS), ("All files", &["*"])],
+        "recipients" => &[("Recipient lists", quill_engine::cmd::mailings::RECIPIENT_EXTENSIONS), ("All files", &["*"])],
+        "chartSheet" => &[("Spreadsheets", quill_engine::cmd::mailings::RECIPIENT_EXTENSIONS), ("All files", &["*"])],
         _ => &[("Documents", DOCUMENTS), ("Word document", &["docx"]), ("All files", &["*"])],
     }
 }
@@ -64,6 +65,8 @@ pub(crate) enum AfterPick {
     Recipients,
     /// Add every picked font file (#582, #1789).
     Font,
+    /// Read the picked spreadsheet and show its cells, to pick the selected chart's data from.
+    ChartSheet,
     /// Import the picked Word bibliography file (`b:Sources`: Word's `Sources.xml`) into the
     /// document through Manage Sources (#2640).
     #[cfg(not(target_arch = "wasm32"))]
@@ -102,7 +105,7 @@ impl WordApp {
         self.file_dialog.is_some()
     }
 
-    /// Forces the fallback chooser for every file dialog (`WORDCRAFT_FILE_DIALOG=builtin`).
+    /// Forces the fallback chooser for every file dialog (`QUILL_FILE_DIALOG=builtin`).
     pub fn with_fallback_chooser(mut self, on: bool) -> Self {
         self.fallback_chooser = on;
         self
@@ -186,7 +189,7 @@ impl WordApp {
     /// Do what the dialog was for with files the host handed over as bytes (the browser's picker
     /// reads them: a name and the data, no path). Only Add Font takes more than one.
     fn finish_contents(&mut self, after: AfterPick, mut files: Vec<(String, Vec<u8>)>) -> Result<Value, String> {
-        use wordcraft_engine::cmd::insert::base64_encode;
+        use quill_engine::cmd::insert::base64_encode;
         if files.is_empty() {
             return self.finish_pick(after, None);
         }
@@ -206,6 +209,7 @@ impl WordApp {
                     }
                     AfterPick::Picture => self.insert_or_change_picture(json!({"data": data})),
                     AfterPick::Recipients => self.load_recipients(json!({"path": name, "data": data})),
+                    AfterPick::ChartSheet => self.read_chart_sheet(json!({"path": name, "data": data})),
                     _ => Err("this kind of pick answers with a path".into()),
                 }
             }
@@ -291,6 +295,10 @@ impl WordApp {
                 let Some(path) = picked else { return Ok(json!({"cancelled": true})) };
                 self.load_recipients(json!({"path": path}))
             }
+            AfterPick::ChartSheet => {
+                let Some(path) = picked else { return Ok(json!({"cancelled": true})) };
+                self.read_chart_sheet(json!({"path": path}))
+            }
             AfterPick::Export { ext } => {
                 let Some(mut path) = picked else {
                     // Cancelled: an earlier refusal is not news any more.
@@ -313,7 +321,7 @@ impl WordApp {
                         }
                     }
                     // Word XML even over a Word 2003 XML file, which a save by path would keep.
-                    let format = if ext == "xml" { wordcraft_engine::cmd::file::FORMAT_FLAT_OPC } else { crate::print_page::EXPORT_WORD_2003 };
+                    let format = if ext == "xml" { quill_engine::cmd::file::FORMAT_FLAT_OPC } else { crate::print_page::EXPORT_WORD_2003 };
                     self.run("file.saveAs", json!({"path": path, "format": format}))
                 } else {
                     self.run("file.saveAs", json!({"path": path}))
@@ -435,7 +443,7 @@ impl WordApp {
         // app's own.
         let saved = self.session.prefs.user_templates_folder.as_deref().map(str::trim).filter(|f| !f.is_empty());
         match saved {
-            Some(f) if wordcraft_engine::cmd::user_templates::check_dir(f).is_ok() && std::path::Path::new(f).is_dir() => {
+            Some(f) if quill_engine::cmd::user_templates::check_dir(f).is_ok() && std::path::Path::new(f).is_dir() => {
                 Some(std::path::PathBuf::from(f))
             }
             Some(f) => {

@@ -1240,8 +1240,8 @@ mod tests {
                         extra.push((b"tRNS", vec![0, 0]));
                     }
                     let b = png_with(5, 7, depth, color, &extra);
-                    assert!(new_png(&b).is_some(), "colour {color} depth {depth}");
-                    assert_eq!(new_png(&b), oracle_png_chunks(&b), "colour {color} depth {depth} trns {trns}");
+                    assert!(new_png(&b).is_some(), "color {color} depth {depth}");
+                    assert_eq!(new_png(&b), oracle_png_chunks(&b), "color {color} depth {depth} trns {trns}");
                     // And `probe` reports what the old read gave it: the size and the peak.
                     let (w, h, native, alpha) = oracle_png_chunks(&b).unwrap();
                     let p = probe(&b).unwrap();

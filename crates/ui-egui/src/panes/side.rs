@@ -69,7 +69,7 @@ fn row_menu(
 
 pub(super) fn styles(app: &mut WordApp, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
-    let st = wordcraft_engine::cmd::format::state(&app.session);
+    let st = quill_engine::cmd::format::state(&app.session);
     let cur = st.get("style").and_then(Value::as_str).unwrap_or("Normal").to_string();
     let current_name = app
         .session
@@ -103,8 +103,8 @@ pub(super) fn styles(app: &mut WordApp, ui: &mut Ui) {
         .styles
         .styles
         .iter()
-        .filter(|s| !s.hidden && s.kind != wordcraft_doc::StyleKind::Table)
-        .map(|s| (s.id.clone(), crate::i18n::style_name(s), s.kind == wordcraft_doc::StyleKind::Character, s.builtin))
+        .filter(|s| !s.hidden && s.kind != quill_doc::StyleKind::Table)
+        .map(|s| (s.id.clone(), crate::i18n::style_name(s), s.kind == quill_doc::StyleKind::Character, s.builtin))
         .collect();
     list.sort_by_key(|s| s.1.to_lowercase());
     let names: Vec<(usize, String)> = list.iter().enumerate().map(|(at, s)| (at, s.1.clone())).collect();

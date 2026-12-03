@@ -7,9 +7,9 @@ use std::path::{Path, PathBuf};
 /// The app's settings folder (preferences, logs, token files): macOS
 /// `~/Library/Application Support/Quill`, Windows `%APPDATA%\Quill`, otherwise
 /// `$XDG_CONFIG_HOME/quill` or `~/.config/quill`.
-/// `QUILL_PROFILE_DIR` (or the upstream `WORDCRAFT_PROFILE_DIR`) overrides the entire folder for isolated runs.
+/// `QUILL_PROFILE_DIR` overrides the entire folder for isolated runs.
 pub fn settings_dir() -> Option<PathBuf> {
-    if let Some(path) = std::env::var_os("QUILL_PROFILE_DIR").or_else(|| std::env::var_os("WORDCRAFT_PROFILE_DIR")).filter(|p| !p.is_empty()) {
+    if let Some(path) = std::env::var_os("QUILL_PROFILE_DIR").filter(|p| !p.is_empty()) {
         return Some(PathBuf::from(path));
     }
     if cfg!(target_os = "macos") {
@@ -64,7 +64,7 @@ mod tests {
         assert_eq!(parse_instance_id("instance-id=a b\n"), None);
         assert_eq!(parse_instance_id("instance-id=..\n"), None);
         assert_eq!(parse_instance_id("instance-id=\n"), None);
-        assert_eq!(parse_instance_id("app=ai.storyteller.wordcraft\n"), None);
+        assert_eq!(parse_instance_id("app=io.github.webhookstudios.Quill\n"), None);
     }
 
     #[test]

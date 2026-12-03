@@ -10,9 +10,9 @@
 
 use std::sync::Arc;
 
+use quill_doc::edit::Fragment;
+use quill_doc::{Block, Document, Paragraph};
 use serde_json::{Value, json};
-use wordcraft_doc::edit::Fragment;
-use wordcraft_doc::{Block, Document, Paragraph};
 
 use super::{delete_selection, sel_result};
 use crate::{CmdError, CmdResult, CommandSpec, Selection, Session, p};
@@ -151,7 +151,7 @@ fn paste_special(s: &mut Session, v: &Value) -> CmdResult {
         }
         "formatted" => s.clipboard.clone().ok_or_else(|| CmdError::Failed("the clipboard is empty".into()))?,
         "html" => adopt(s, import_html(&src)),
-        _ => adopt(s, wordcraft_formats::rtf::import(src.as_bytes()).map_err(|e| CmdError::Failed(format!("bad RTF: {e}")))?),
+        _ => adopt(s, quill_formats::rtf::import(src.as_bytes()).map_err(|e| CmdError::Failed(format!("bad RTF: {e}")))?),
     };
     insert(s, frag)?;
     let mut r = sel_result(s)?;
@@ -168,7 +168,7 @@ const BLOCKQUOTE_INDENT: f32 = 36.0;
 /// an inch each side, rather than in the (centred, italic) Quote style. Opening an .html file keeps
 /// `<blockquote>` as Quote, so HTML round-trips.
 fn import_html(html: &str) -> Document {
-    let mut doc = wordcraft_formats::html::import(html_fragment(html));
+    let mut doc = quill_formats::html::import(html_fragment(html));
     let (left, right) = blockquote_margins(html);
     for b in &mut doc.body {
         each_para(Arc::make_mut(b), 0, &mut |p| {
@@ -186,7 +186,7 @@ fn import_html(html: &str) -> Document {
 /// The left and right margins (points) the payload's `<style>` sheets give `blockquote` — LibreOffice
 /// writes `blockquote { margin-left: 1cm; margin-right: 1cm }` — else [`BLOCKQUOTE_INDENT`].
 fn blockquote_margins(html: &str) -> (f32, f32) {
-    let len = |v: &str| wordcraft_formats::html::css_len_pt(v).map(|x| x.clamp(0.0, 1584.0));
+    let len = |v: &str| quill_formats::html::css_len_pt(v).map(|x| x.clamp(0.0, 1584.0));
     let (mut left, mut right) = (BLOCKQUOTE_INDENT, BLOCKQUOTE_INDENT);
     let lower = html.to_ascii_lowercase();
     let mut rest = lower.as_str();
@@ -262,7 +262,7 @@ pub fn rich_fragment(s: &mut Session, v: &Value) -> Option<Fragment> {
         Some(d) => d,
         None => {
             let rtf = fits("rtf").filter(|t| looks_like_rtf(t))?;
-            wordcraft_formats::rtf::import(rtf.as_bytes()).ok().filter(has_content)?
+            quill_formats::rtf::import(rtf.as_bytes()).ok().filter(has_content)?
         }
     };
     Some(adopt(s, doc))
@@ -336,7 +336,7 @@ pub fn merge_formatting(s: &Session, frag: &mut Fragment) {
                 if src.italic == Some(true) {
                     run.props.italic = Some(true);
                 }
-                if src.underline.is_some_and(|u| u != wordcraft_doc::props::Underline::None) {
+                if src.underline.is_some_and(|u| u != quill_doc::props::Underline::None) {
                     run.props.underline = src.underline;
                 }
                 if src.strike == Some(true) {
@@ -362,7 +362,7 @@ pub fn insert(s: &mut Session, mut frag: Fragment) -> Result<(), CmdError> {
         // What the last command cut, pasted again: the two ends of a move.
         let r = match super::moves::take_paste(s, &frag) {
             Some(r) => r,
-            None => super::new_revision(s, wordcraft_doc::RevisionKind::Insert),
+            None => super::new_revision(s, quill_doc::RevisionKind::Insert),
         };
         rid = Some(r);
         for b in &mut frag.blocks {

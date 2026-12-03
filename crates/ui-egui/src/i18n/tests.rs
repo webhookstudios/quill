@@ -23,8 +23,8 @@ macro_rules! needs_catalogs {
 const UNSUPPORTED: &str = "qaa-QM";
 
 /// A new app over `doc`, and a frame that runs its logic the way the window does.
-fn new_app(doc: wordcraft_doc::Document) -> crate::WordApp {
-    crate::WordApp::new(wordcraft_engine::Session::new(doc), Default::default())
+fn new_app(doc: quill_doc::Document) -> crate::WordApp {
+    crate::WordApp::new(quill_engine::Session::new(doc), Default::default())
 }
 
 /// One frame as the shell gives it: the input the app hands the runtime first (it binds the
@@ -102,7 +102,7 @@ fn the_language_setting_is_a_ui_command_and_persists() {
     needs_catalogs!();
     let ctx = egui::Context::default();
     embedded_host(&ctx);
-    let mut app = new_app(wordcraft_doc::Document::new());
+    let mut app = new_app(quill_doc::Document::new());
     assert_eq!(app.ui.language, AUTO);
     let r = app.run("ui.language", serde_json::json!({"value": "ZH-HANT"})).unwrap();
     assert_eq!(app.ui.language, "zh-hant");
@@ -157,7 +157,7 @@ const LOCALES: &[(&str, &[&str], Option<&str>)] = &[
 #[test]
 fn a_system_locale_and_a_saved_preference_pick_the_language_and_leave_the_document() {
     needs_catalogs!();
-    let mut app = new_app(wordcraft_engine::sample::sample_document());
+    let mut app = new_app(quill_engine::sample::sample_document());
     let before = serde_json::to_value(&app.session.doc).unwrap();
     let editing = app.session.editing_lang.clone();
     for (code, tags, name) in LOCALES {
@@ -209,7 +209,7 @@ fn the_interface_language_sets_the_language_of_new_documents() {
     let ctx = egui::Context::default();
     embedded_host(&ctx);
     for (pref, editing, name) in rows {
-        let mut app = new_app(wordcraft_doc::Document::new());
+        let mut app = new_app(quill_doc::Document::new());
         frame(&ctx, &mut app);
         assert_eq!(app.session.editing_lang, None, "English interface: WordCraft's default, US English");
         assert_eq!(app.session.doc.styles.default_chr.lang.as_deref(), Some("en-US"));
@@ -295,7 +295,7 @@ fn every_shipped_translation_is_drawn_by_the_interface_fonts() {
 #[test]
 fn built_in_style_names_are_translated_for_display_and_user_styles_are_not() {
     let ctx = egui::Context::default();
-    let sheet = wordcraft_doc::StyleSheet::builtin();
+    let sheet = quill_doc::StyleSheet::builtin();
     let name = |id: &str| style_name(sheet.get(id).unwrap());
     fixture_host(
         &ctx,
@@ -310,7 +310,7 @@ fn built_in_style_names_are_translated_for_display_and_user_styles_are_not() {
     assert_eq!(name("TOC9"), "TOC-FX 9");
     assert_eq!(builtin_style_name("Index 2"), "Index-FX 2");
     // A style the author made keeps its name, even when it matches a built-in one.
-    let mine = wordcraft_doc::Style { name: "Normal".into(), builtin: false, ..Default::default() };
+    let mine = quill_doc::Style { name: "Normal".into(), builtin: false, ..Default::default() };
     assert_eq!(style_name(&mine), "Normal");
     // A built-in name without a translation stays English.
     assert_eq!(builtin_style_name("Some Future Style"), "Some Future Style");
@@ -360,12 +360,12 @@ fn the_flatpak_manifest_pins_the_craft_i18n_rev() {
     let rev = std::fs::read_to_string(root.join("craft-i18n.rev")).unwrap();
     let rev = rev.trim();
     assert!(rev.len() == 40 && rev.bytes().all(|b| b.is_ascii_hexdigit()), "craft-i18n.rev holds one full SHA: {rev:?}");
-    let manifest = std::fs::read_to_string(root.join("packaging/linux/flatpak/ai.storyteller.wordcraft.yml")).unwrap();
+    let manifest = std::fs::read_to_string(root.join("packaging/linux/flatpak/io.github.webhookstudios.Quill.yml")).unwrap();
     let source = manifest.split("url: https://github.com/storytold/craft-i18n").nth(1).expect("a craft-i18n git source");
     let source = source.split("- type:").next().unwrap_or(source);
     let commit = source.lines().find_map(|l| l.trim().strip_prefix("commit:")).expect("the craft-i18n source pins a commit");
     assert_eq!(commit.trim().trim_matches(['\'', '"']), rev);
-    assert!(manifest.contains("CRAFT_I18N_DIR: /run/build/wordcraft/craft-i18n"), "the build embeds the catalogs");
+    assert!(manifest.contains("CRAFT_I18N_DIR: /run/build/quill/craft-i18n"), "the build embeds the catalogs");
 }
 
 /// A right-to-left test language whose catalog is `source`, bound as the current language.
@@ -433,7 +433,7 @@ fn a_path_in_a_message_is_isolated_in_a_right_to_left_interface() {
 
 #[test]
 fn diagram_tab_display_keeps_the_legacy_identity() {
-    assert!(wordcraft_engine::ribbon::CONTEXTUAL_TABS.contains(&"SmartArt Design"));
+    assert!(quill_engine::ribbon::CONTEXTUAL_TABS.contains(&"SmartArt Design"));
     assert_eq!(tr(Lang::EN, "SmartArt Design"), "Diagram Design");
     assert_eq!(trc(Lang::EN, "preview", "SmartArt Design"), "Diagram Design");
     assert_eq!(tr(Lang::EN, "Home"), "Home");

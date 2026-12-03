@@ -14,12 +14,12 @@ pub use craft_docx::{
 };
 
 pub fn decrypt(bytes: &[u8], password: Option<&str>) -> Result<Vec<u8>, DocxError> {
-    wordcraft_doc::cfb_guard::check(bytes).map_err(DocxError::Xml)?;
+    quill_doc::cfb_guard::check(bytes).map_err(DocxError::Xml)?;
     craft_docx::decrypt(bytes, password)
 }
 
 pub fn is_encrypted(bytes: &[u8]) -> bool {
-    wordcraft_doc::cfb_guard::check(bytes).is_ok() && craft_docx::is_encrypted(bytes)
+    quill_doc::cfb_guard::check(bytes).is_ok() && craft_docx::is_encrypted(bytes)
 }
 
 pub use model_bridge::{from_shared_model, to_shared_model};
@@ -32,7 +32,7 @@ pub struct AltChunk<'a> {
 }
 
 /// Turns a chunk into a document; `None` leaves the chunk out.
-pub type ChunkImporter<'a> = &'a dyn Fn(&AltChunk) -> Option<wordcraft_doc::Document>;
+pub type ChunkImporter<'a> = &'a dyn Fn(&AltChunk) -> Option<quill_doc::Document>;
 
 /// How [`read_with`] reads a package.
 #[derive(Clone, Copy, Default)]
@@ -42,17 +42,17 @@ pub struct ReadOptions<'a> {
 }
 
 /// Read a package into WordCraft's document model.
-pub fn read(bytes: &[u8]) -> Result<wordcraft_doc::Document, DocxError> {
+pub fn read(bytes: &[u8]) -> Result<quill_doc::Document, DocxError> {
     read_with(bytes, &Default::default())
 }
 
 /// Read a package with a password.
-pub fn read_with_password(bytes: &[u8], password: Option<&str>) -> Result<wordcraft_doc::Document, DocxError> {
+pub fn read_with_password(bytes: &[u8], password: Option<&str>) -> Result<quill_doc::Document, DocxError> {
     read_with(bytes, &ReadOptions { password, ..Default::default() })
 }
 
 /// Read a package with options.
-pub fn read_with(bytes: &[u8], opts: &ReadOptions) -> Result<wordcraft_doc::Document, DocxError> {
+pub fn read_with(bytes: &[u8], opts: &ReadOptions) -> Result<quill_doc::Document, DocxError> {
     let bridge_importer = |shared_chunk: &craft_docx::AltChunk| -> Option<craft_wordmodel::Document> {
         let importer = opts.chunks?;
         let chunk = AltChunk { content_type: shared_chunk.content_type, part: shared_chunk.part, bytes: shared_chunk.bytes };
@@ -68,37 +68,37 @@ pub fn read_with(bytes: &[u8], opts: &ReadOptions) -> Result<wordcraft_doc::Docu
 }
 
 /// Read a Word XML file (`.xml`).
-pub fn read_xml(bytes: &[u8]) -> Result<wordcraft_doc::Document, DocxError> {
+pub fn read_xml(bytes: &[u8]) -> Result<quill_doc::Document, DocxError> {
     let shared = craft_docx::read_xml(bytes)?;
     from_shared_model(shared)
 }
 
 /// Write a document as `.docx`.
-pub fn write(doc: &wordcraft_doc::Document) -> Result<Vec<u8>, DocxError> {
+pub fn write(doc: &quill_doc::Document) -> Result<Vec<u8>, DocxError> {
     let shared = to_shared_model(doc)?;
     craft_docx::write(&shared)
 }
 
 /// Write a document with a specific package flavor.
-pub fn write_as(doc: &wordcraft_doc::Document, flavor: Flavor) -> Result<Vec<u8>, DocxError> {
+pub fn write_as(doc: &quill_doc::Document, flavor: Flavor) -> Result<Vec<u8>, DocxError> {
     let shared = to_shared_model(doc)?;
     craft_docx::write_as(&shared, flavor)
 }
 
 /// Write a document as a Flat OPC XML file.
-pub fn write_flat(doc: &wordcraft_doc::Document) -> Result<Vec<u8>, DocxError> {
+pub fn write_flat(doc: &quill_doc::Document) -> Result<Vec<u8>, DocxError> {
     let shared = to_shared_model(doc)?;
     craft_docx::write_flat(&shared)
 }
 
 /// Write a document as Word 2003 XML.
-pub fn write_wordml2003(doc: &wordcraft_doc::Document) -> Result<Vec<u8>, DocxError> {
+pub fn write_wordml2003(doc: &quill_doc::Document) -> Result<Vec<u8>, DocxError> {
     let shared = to_shared_model(doc)?;
     craft_docx::write_wordml2003(&shared)
 }
 
 /// Draw a chart.
-pub fn chart_items(spec: &wordcraft_doc::chart::ChartSpec, theme: &[wordcraft_doc::Rgb], w: f32, h: f32) -> Vec<wordcraft_doc::graphic::GraphicItem> {
+pub fn chart_items(spec: &quill_doc::chart::ChartSpec, theme: &[quill_doc::Rgb], w: f32, h: f32) -> Vec<quill_doc::graphic::GraphicItem> {
     let (Ok(shared_spec), Ok(shared_theme)) = (
         model_bridge::convert_ref::<_, craft_wordmodel::chart::ChartSpec>(spec),
         model_bridge::convert_ref::<_, Vec<craft_wordmodel::props::Rgb>>(theme),
@@ -110,7 +110,7 @@ pub fn chart_items(spec: &wordcraft_doc::chart::ChartSpec, theme: &[wordcraft_do
 }
 
 /// Write a chart part.
-pub fn chart_xml(spec: &wordcraft_doc::chart::ChartSpec) -> Vec<u8> {
+pub fn chart_xml(spec: &quill_doc::chart::ChartSpec) -> Vec<u8> {
     let Ok(shared_spec) = model_bridge::convert_ref(spec) else {
         return Vec::new();
     };
@@ -118,12 +118,7 @@ pub fn chart_xml(spec: &wordcraft_doc::chart::ChartSpec) -> Vec<u8> {
 }
 
 /// Draw SmartArt.
-pub fn smart_art_items(
-    spec: &wordcraft_doc::smart_art::SmartArtSpec,
-    theme: &[wordcraft_doc::Rgb],
-    w: f32,
-    h: f32,
-) -> Vec<wordcraft_doc::graphic::GraphicItem> {
+pub fn smart_art_items(spec: &quill_doc::smart_art::SmartArtSpec, theme: &[quill_doc::Rgb], w: f32, h: f32) -> Vec<quill_doc::graphic::GraphicItem> {
     let (Ok(shared_spec), Ok(shared_theme)) = (
         model_bridge::convert_ref::<_, craft_wordmodel::smart_art::SmartArtSpec>(spec),
         model_bridge::convert_ref::<_, Vec<craft_wordmodel::props::Rgb>>(theme),
@@ -141,7 +136,7 @@ pub fn read_sources(bytes: &[u8]) -> Result<Sources, DocxError> {
 }
 
 /// The font files embedded in the document's font table.
-pub fn embedded_fonts(doc: &wordcraft_doc::Document) -> Vec<EmbeddedFont> {
+pub fn embedded_fonts(doc: &quill_doc::Document) -> Vec<EmbeddedFont> {
     let mut shared = craft_wordmodel::Document::new();
     shared.passthrough = doc.passthrough.clone();
     craft_docx::embedded_fonts(&shared)
@@ -150,6 +145,6 @@ pub fn embedded_fonts(doc: &wordcraft_doc::Document) -> Vec<EmbeddedFont> {
 /// A `b:Sources` document read into the document model.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Sources {
-    pub sources: Vec<wordcraft_doc::Source>,
+    pub sources: Vec<quill_doc::Source>,
     pub style: Option<String>,
 }

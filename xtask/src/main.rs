@@ -177,7 +177,7 @@ fn nextest_available() -> bool {
 
 /// The interface audit, which `cmd_i18n_report` runs on its own so its report is printed.
 const I18N_AUDIT: &str = "i18n::audit::untranslated_interface_text";
-const I18N_AUDIT_FILTER: &str = "package(wordcraft-ui-egui) & test(=i18n::audit::untranslated_interface_text)";
+const I18N_AUDIT_FILTER: &str = "package(quill-ui-egui) & test(=i18n::audit::untranslated_interface_text)";
 
 fn cmd_test() -> Result<(), String> {
     test_run(&["-E", &format!("not ({I18N_AUDIT_FILTER})")], &["--skip", I18N_AUDIT])
@@ -185,7 +185,7 @@ fn cmd_test() -> Result<(), String> {
 
 /// The test `cmd_language` runs.
 const LANGUAGE_CHECK: &str = "packs::tests::the_default_build_embeds_only_english";
-const LANGUAGE_CHECK_FILTER: &str = "package(wordcraft-engine) & test(=packs::tests::the_default_build_embeds_only_english)";
+const LANGUAGE_CHECK_FILTER: &str = "package(quill-engine) & test(=packs::tests::the_default_build_embeds_only_english)";
 
 /// CP4.4: the embedded locales are English plus what the build asked for: `CRAFT_PROOF_EMBED`
 /// (craft-proof's build.rs; `en` alone is the English-only build), else the carry-over locales
@@ -278,7 +278,7 @@ Tests that use a corpus skip cleanly when it is absent.
   corpus/pngsuite/   PngSuite (public domain) — wordcraft-codecs compares every file
                      against the `image` crate. Fetch: cargo xtask corpus --download
   corpus/psd/        PSD samples from MIT/BSD projects (ag-psd, psd-tools test data).
-                     Copy files in manually; licences must be MIT/BSD/CC0.
+                     Copy files in manually; licenses must be MIT/BSD/CC0.
   corpus/tiff/       libtiff pics (optional)
   corpus/exr/        OpenEXR sample images (optional)
   corpus/raw/        raw.pixls.us samples, CC0 (optional)

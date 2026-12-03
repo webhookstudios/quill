@@ -4,7 +4,7 @@
 
 Choose **File › Options › Interface language › Bosanski**, or follow a Bosnian system display
 language (`bs-BA`, `bs_BA.UTF-8`, `bs-Latn-BA`). The catalog code is `bs`; `ui.language` with
-`{"value":"bs"}` selects it explicitly, and `WORDCRAFT_LANGUAGE=bs-BA` does the same for a headless
+`{"value":"bs"}` selects it explicitly, and `QUILL_LANGUAGE=bs-BA` does the same for a headless
 screenshot or a launch while the preference is `auto`. Document text, command ids, CLI/MCP/control
 responses and file paths do not change.
 

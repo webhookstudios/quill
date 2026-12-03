@@ -40,8 +40,8 @@ const PT_DATE_FORMATS: &[&str] = &[
 #[cfg(test)]
 pub(crate) fn date_time_preview_matches(value: &str) -> bool {
     PT_DATE_FORMATS.iter().chain(DATE_FORMATS.iter()).any(|picture| {
-        wordcraft_engine::cmd::insert::format_date_in(picture, Some("pt-BR")) == value
-            || wordcraft_engine::cmd::insert::format_date_in(picture, Some("en-US")) == value
+        quill_engine::cmd::insert::format_date_in(picture, Some("pt-BR")) == value
+            || quill_engine::cmd::insert::format_date_in(picture, Some("en-US")) == value
     })
 }
 
@@ -94,7 +94,7 @@ impl WordForm for DateTimeForm {
             Stack::new().show(ui, |ui, _| {
                 Text::new(word("Date formats:")).show(ui);
                 let formats = self.formats();
-                let samples: Vec<String> = formats.iter().map(|p| wordcraft_engine::cmd::insert::format_date_in(p, Some(&self.language))).collect();
+                let samples: Vec<String> = formats.iter().map(|p| quill_engine::cmd::insert::format_date_in(p, Some(&self.language))).collect();
                 let current = formats.iter().position(|p| *p == self.format);
                 if let Some(at) = list_index(ui, &word("Date formats:"), &samples, current).selected
                     && let Some(picture) = formats.get(at)

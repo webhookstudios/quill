@@ -10,8 +10,8 @@ use craft::ui::runtime::focus::{self, FocusTarget};
 use craft::ui::sections::GroupBox;
 use craft::ui::text::TextField;
 use egui::Ui;
+use quill_doc::StoryRef;
 use serde_json::{Value, json};
-use wordcraft_doc::StoryRef;
 
 use super::WordApp;
 
@@ -45,7 +45,7 @@ fn card(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context, document: u64, id: 
         }
     });
     // Editable comment text (one undo step per edit, like the balloons).
-    comment_field(app, ui, document, id);
+    comment_field(app, ui, document, id, true);
     let open_key = egui::Id::unique(("comment_reply_open", document, id));
     let mut replying = ui.data(|d| d.get_temp::<bool>(open_key)).unwrap_or(false);
     Row::new().wrap(true).show(ui, |ui, _| {
@@ -67,7 +67,7 @@ fn card(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context, document: u64, id: 
             let _ = app.run("review.deleteComment", json!({"id": id}));
         }
     });
-    if replying && reply_field(app, ui, document, id) {
+    if replying && reply_field(app, ui, document, id, true) {
         ui.data_mut(|d| d.remove::<bool>(open_key));
     }
 }
@@ -131,7 +131,9 @@ pub(crate) const COMMENT_ROWS: usize = 10;
 /// A comment's text, editable in place. Typing stays in a draft until the field's value lands (focus leaves it);
 /// then [`commit_comment`] writes it back with one `review.editComment`, so each editing session is one undo step.
 /// Escape gives back the text from before, so the draft goes.
-fn comment_field(app: &mut WordApp, ui: &mut Ui, document: u64, id: u32) {
+/// `fill`: the field takes its slot's width (the comments pane); otherwise it asks for a short width and the caller
+/// boxes it (the Sedge cards, whose slot is wider than the card).
+pub(crate) fn comment_field(app: &mut WordApp, ui: &mut Ui, document: u64, id: u32, fill: bool) {
     let Some(part) = app.session.doc.comments.get(&id).map(|c| c.part) else { return };
     let (thread, index) = (thread_of(app, id), message_index(app, id));
     let shown = draft_of(app, id).unwrap_or_else(|| app.session.doc.plain_text(StoryRef::Part(part)));
@@ -143,6 +145,9 @@ fn comment_field(app: &mut WordApp, ui: &mut Ui, document: u64, id: u32) {
         .lines(1)
         .max_lines(COMMENT_ROWS)
         .placeholder(tl!("Add a comment").to_owned())
+        // A card is as wide as its column: the field fills it instead of asking for a dialog field's width.
+        .sizing(if fill { craft::ui::contract::Sizing::FillWidth } else { craft::ui::contract::Sizing::default() })
+        .width_chars(if fill { 0 } else { 14 })
         .enabled(editable)
         .show(ui);
     for event in out.events.iter() {
@@ -183,14 +188,14 @@ fn thread_root(app: &WordApp, id: u32) -> u32 {
 }
 
 /// The id of comment `id`'s reply field, so the Reply button can ask for its focus.
-fn reply_id(document: u64, id: u32) -> egui::Id {
+pub(crate) fn reply_id(document: u64, id: u32) -> egui::Id {
     egui::Id::unique(("comment_reply", document, id))
 }
 
 /// A field for replying to a comment. When its value lands a non-empty reply is posted with
 /// `review.reply`; returns true when the field is done (posted, left empty or abandoned). A refused reply
 /// keeps the field open with its text.
-fn reply_field(app: &mut WordApp, ui: &mut Ui, document: u64, id: u32) -> bool {
+pub(crate) fn reply_field(app: &mut WordApp, ui: &mut Ui, document: u64, id: u32, fill: bool) -> bool {
     let thread = thread_of(app, id);
     let selected = app.canvas.comments.selected.as_ref().is_some_and(|t| t.0 == thread.0);
     let shown = if selected { app.canvas.comments.reply.clone() } else { String::new() };
@@ -201,6 +206,8 @@ fn reply_field(app: &mut WordApp, ui: &mut Ui, document: u64, id: u32) -> bool {
         .lines(1)
         .max_lines(COMMENT_ROWS)
         .placeholder(tl!("Write a reply").to_owned())
+        .sizing(if fill { craft::ui::contract::Sizing::FillWidth } else { craft::ui::contract::Sizing::default() })
+        .width_chars(if fill { 0 } else { 14 })
         .enabled(editable)
         .show(ui);
     let mut done = false;

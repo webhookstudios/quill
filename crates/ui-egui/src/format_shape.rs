@@ -26,11 +26,11 @@ use craft::ui::runtime::env::{Label, UnitKind};
 use craft::ui::runtime::memory::{SaveKey, saved_value, set_saved_value};
 use craft::ui::text::NumberField;
 use egui::{Ui, pos2};
-use wordcraft_doc::Rgb;
-use wordcraft_doc::fill::{Fill, Gradient, GradientKind, PathShape};
-use wordcraft_doc::para::InlineObject;
-use wordcraft_doc::wordart::GradStop;
-use wordcraft_engine::cmd::shape_fill::{self, LINEAR_DIRECTIONS, PATH_DIRECTIONS};
+use quill_doc::Rgb;
+use quill_doc::fill::{Fill, Gradient, GradientKind, PathShape};
+use quill_doc::para::InlineObject;
+use quill_doc::wordart::GradStop;
+use quill_engine::cmd::shape_fill::{self, LINEAR_DIRECTIONS, PATH_DIRECTIONS};
 
 use crate::WordApp;
 use crate::colors::{self, ColorFieldEmpty, Palette, Target, color_field};
@@ -38,14 +38,14 @@ use crate::colors::{self, ColorFieldEmpty, Palette, Target, color_field};
 /// The gradient a variation applied to the object at a position, and the colour it was built
 /// from. The window keeps the last one (`WindowUi.shape_variation`).
 #[derive(Clone)]
-pub(crate) struct Variation(pub(crate) wordcraft_doc::Pos, pub(crate) Fill, pub(crate) Rgb);
+pub(crate) struct Variation(pub(crate) quill_doc::Pos, pub(crate) Fill, pub(crate) Rgb);
 
 /// The colour Shape Fill › Gradient builds from for the object at `pos` filled with `fill`:
 /// the colour the variation it shows was made from (so picking variations in turn, or No
 /// Gradient, doesn't drift), else the fill's main colour.
 // ponytail: remembered for the last variation only, in this window; a gradient from a file
 // uses its middle stop (Word keeps the scheme colour it was built from).
-pub(crate) fn variation_base(app: &WordApp, pos: &wordcraft_doc::Pos, fill: &Fill) -> Rgb {
+pub(crate) fn variation_base(app: &WordApp, pos: &quill_doc::Pos, fill: &Fill) -> Rgb {
     // PLAN: assumed WindowUi.shape_variation: Option<Variation>, reached as `app.shape_variation` like `app.spelling_review` (app-hub)
     match &app.shape_variation {
         Some(Variation(p, f, base)) if p == pos && f == fill => *base,
@@ -54,13 +54,13 @@ pub(crate) fn variation_base(app: &WordApp, pos: &wordcraft_doc::Pos, fill: &Fil
 }
 
 /// Notes that `fill`, made from `base`, was applied to the object at `pos`.
-pub(crate) fn remember_variation(app: &mut WordApp, pos: wordcraft_doc::Pos, fill: Fill, base: Rgb) {
+pub(crate) fn remember_variation(app: &mut WordApp, pos: quill_doc::Pos, fill: Fill, base: Rgb) {
     app.shape_variation = Some(Variation(pos, fill, base));
 }
 
 /// The first selected shape's or canvas's fill: `None` with no shape selected.
 pub(crate) fn current(app: &WordApp) -> Option<Option<Fill>> {
-    let (_, o) = wordcraft_engine::cmd::objects::selected(&app.session)?;
+    let (_, o) = quill_engine::cmd::objects::selected(&app.session)?;
     match o {
         InlineObject::Shape { fill, .. } => Some(fill),
         o => o.canvas_style().map(|c| c.fill.clone()),
@@ -378,12 +378,12 @@ fn gradient(app: &mut WordApp, ui: &mut Ui, g: &Gradient) {
 mod tests {
     use crate::WordApp;
     use egui_kittest::kittest::Queryable;
+    use quill_doc::fill::Fill;
+    use quill_doc::para::InlineObject;
     use serde_json::json;
-    use wordcraft_doc::fill::Fill;
-    use wordcraft_doc::para::InlineObject;
 
     fn fill(app: &WordApp) -> Option<Fill> {
-        match wordcraft_engine::cmd::objects::selected(&app.session) {
+        match quill_engine::cmd::objects::selected(&app.session) {
             Some((_, InlineObject::Shape { fill, .. })) => fill,
             o => panic!("{o:?}"),
         }
@@ -404,7 +404,7 @@ mod tests {
     /// step.
     #[test]
     fn gradient_menu_and_format_shape_pane_set_the_fill() {
-        let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut a = WordApp::new(quill_engine::Session::new(quill_doc::Document::new()), Default::default());
         a.run("insert.shape", json!({"kind": "rectangle"})).unwrap();
         let stops = json!([{"pos": 0, "color": "FFFFFF"}, {"pos": 100, "color": "156082"}]);
         a.run("shape.fill", json!({"gradient": {"stops": stops, "angle": 90}})).unwrap();
@@ -440,7 +440,7 @@ mod tests {
     /// edit, no undo step.
     #[test]
     fn format_shape_pane_leaves_an_angle_outside_the_field_alone() {
-        let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut a = WordApp::new(quill_engine::Session::new(quill_doc::Document::new()), Default::default());
         a.run("insert.shape", json!({"kind": "rectangle"})).unwrap();
         let stops = json!([{"pos": 0, "color": "FFFFFF"}, {"pos": 100, "color": "156082"}]);
         a.run("shape.fill", json!({"gradient": {"stops": stops, "angle": 359.95}})).unwrap();
@@ -450,7 +450,7 @@ mod tests {
         h.run_steps(6);
         assert!(h.query_by_label("Angle").is_some(), "the pane shows the gradient's fields");
         let Some(Fill::Gradient(g)) = fill(h.state()) else { panic!("{:?}", fill(h.state())) };
-        assert_eq!(g.kind, wordcraft_doc::fill::GradientKind::Linear { angle: 359.95, scaled: false });
+        assert_eq!(g.kind, quill_doc::fill::GradientKind::Linear { angle: 359.95, scaled: false });
         assert!(h.state().session.doc == doc);
         assert_eq!(h.state().session.undo_depth(), depth);
     }
@@ -462,19 +462,19 @@ mod tests {
     /// to, so picking variations in turn doesn't drift; any other fill falls back to its colour.
     #[test]
     fn variations_dont_drift_and_no_gradient_restores_the_colour() {
-        let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut a = WordApp::new(quill_engine::Session::new(quill_doc::Document::new()), Default::default());
         a.run("insert.shape", json!({"kind": "rectangle"})).unwrap();
         a.run("shape.fill", json!({"color": "156082"})).unwrap();
-        let (pos, _) = wordcraft_engine::cmd::objects::selected(&a.session).unwrap();
-        let base = wordcraft_doc::Rgb(0x15, 0x60, 0x82);
+        let (pos, _) = quill_engine::cmd::objects::selected(&a.session).unwrap();
+        let base = quill_doc::Rgb(0x15, 0x60, 0x82);
         let solid = super::current(&a).flatten().unwrap();
         assert_eq!(super::variation_base(&a, &pos, &solid), base);
-        let tiles = wordcraft_engine::cmd::shape_fill::variations(base);
+        let tiles = quill_engine::cmd::shape_fill::variations(base);
         let (variation, _) = tiles[0][0].clone();
-        a.run("shape.fill", wordcraft_engine::cmd::shape_fill::params(Some(&variation))).unwrap();
+        a.run("shape.fill", quill_engine::cmd::shape_fill::params(Some(&variation))).unwrap();
         let now = super::current(&a).flatten().unwrap();
         super::remember_variation(&mut a, pos.clone(), now.clone(), base);
-        assert_eq!(super::variation_base(&a, &pos, &now), base, "the variation shown keeps the colour it was made from");
+        assert_eq!(super::variation_base(&a, &pos, &now), base, "the variation shown keeps the color it was made from");
         assert_eq!(super::variation_base(&a, &pos, &solid), solid.main_color(), "another fill does not");
     }
 }

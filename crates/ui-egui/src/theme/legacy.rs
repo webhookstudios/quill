@@ -482,7 +482,7 @@ impl Tokens {
 }
 
 /// Add `faces` after every other font of the interface families.
-pub fn add_fallback_faces(fonts: &mut FontDefinitions, faces: &[Arc<wordcraft_fonts::FontFace>]) {
+pub fn add_fallback_faces(fonts: &mut FontDefinitions, faces: &[Arc<quill_fonts::FontFace>]) {
     for f in faces {
         let name = format!("fallback {} {} {}", f.family, f.style, f.id());
         let mut data = FontData::from_owned(f.data().to_vec());
@@ -500,7 +500,7 @@ pub fn add_fallback_faces(fonts: &mut FontDefinitions, faces: &[Arc<wordcraft_fo
 /// the interface faces cover, or CJK, which uses the CJK UI font ([`install_fonts`]) rather
 /// than a document face. System CJK collections are larger than [`faces_for_preedit`] will load.
 pub fn caption_char_covered(c: char) -> bool {
-    (c as u32) < 0x250 || wordcraft_fonts::is_cjk(c)
+    (c as u32) < 0x250 || quill_fonts::is_cjk(c)
 }
 
 /// Document faces needed to draw `text` (the input method's composition, or a file name in the
@@ -509,11 +509,11 @@ pub fn caption_char_covered(c: char) -> bool {
 /// (system CJK collections) are left to the CJK fallback.
 pub fn faces_for_preedit(
     text: &str,
-    have: &[Arc<wordcraft_fonts::FontFace>],
+    have: &[Arc<quill_fonts::FontFace>],
     covered: impl Fn(char) -> bool,
-    lookup: impl Fn(char) -> Option<Arc<wordcraft_fonts::FontFace>>,
-) -> Vec<Arc<wordcraft_fonts::FontFace>> {
-    let mut out: Vec<Arc<wordcraft_fonts::FontFace>> = Vec::new();
+    lookup: impl Fn(char) -> Option<Arc<quill_fonts::FontFace>>,
+) -> Vec<Arc<quill_fonts::FontFace>> {
+    let mut out: Vec<Arc<quill_fonts::FontFace>> = Vec::new();
     for c in text.chars().filter(|c| !c.is_ascii() && !c.is_whitespace() && !covered(*c)) {
         if have.iter().chain(&out).any(|f| f.covers(c)) {
             continue;
@@ -766,7 +766,7 @@ fn visuals(t: &Tokens) -> Visuals {
     v
 }
 
-pub fn c32(c: wordcraft_doc::Rgb) -> Color32 {
+pub fn c32(c: quill_doc::Rgb) -> Color32 {
     Color32::from_rgb(c.0, c.1, c.2)
 }
 
@@ -903,7 +903,7 @@ mod tests {
             for (i, c) in t.author_colors.iter().enumerate().filter(|_| t.dark) {
                 for (name, bg) in [("card", t.balloon), ("selected card", t.checked), ("markup area", t.markup_area)] {
                     let r = contrast(*c, bg);
-                    assert!(r >= 3.0, "dark={}: author colour {i} on the {name} is {r:.2}:1", t.dark);
+                    assert!(r >= 3.0, "dark={}: author color {i} on the {name} is {r:.2}:1", t.dark);
                 }
             }
             // The leader's on-page part is drawn at 70% on white paper in both themes, no fainter than before (#2045).
@@ -911,7 +911,7 @@ mod tests {
                 let on_paper = |a: u8| u8::try_from((u16::from(a) * 7 + 255 * 3) / 10).unwrap_or(255);
                 let blended = egui::Color32::from_rgb(on_paper(c.r()), on_paper(c.g()), on_paper(c.b()));
                 let r = contrast(blended, egui::Color32::WHITE);
-                assert!(r >= 2.1, "dark={}: leader colour {i} on the page is {r:.2}:1", t.dark);
+                assert!(r >= 2.1, "dark={}: leader color {i} on the page is {r:.2}:1", t.dark);
             }
             let r = contrast(t.markup_edge, t.markup_area);
             assert!(r >= 1.1, "dark={}: the markup area edge is invisible ({r:.2}:1)", t.dark);
@@ -937,7 +937,7 @@ mod tests {
     /// once, and not for characters the interface fonts draw.
     #[test]
     fn preedit_gets_document_fallback_faces() {
-        let face = wordcraft_fonts::FontDb::global().face("Source Sans 3", "Regular");
+        let face = quill_fonts::FontDb::global().face("Source Sans 3", "Regular");
         let lookup = |_: char| Some(face.clone());
         let bangla = "\u{0986}\u{09AE}\u{09BF}";
         let got = super::faces_for_preedit(bangla, &[], |_| false, lookup);
@@ -958,7 +958,7 @@ mod tests {
     /// add here.
     #[test]
     fn caption_borrows_one_fallback_face_for_hebrew() {
-        let face = wordcraft_fonts::FontDb::global().face("Source Sans 3", "Regular");
+        let face = quill_fonts::FontDb::global().face("Source Sans 3", "Regular");
         let lookup = |c: char| {
             assert!(!super::caption_char_covered(c), "{c} is already drawn by the interface fonts");
             Some(face.clone())

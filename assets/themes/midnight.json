@@ -16,6 +16,21 @@
   "text.on_accent": "#ffffff"
  },
  "id": "webhookstudios.midnight",
+ "light": {
+  "accent.solid": "#2751a5",
+  "accent.text": "#22448c",
+  "line.border": "#cccfd7",
+  "line.control_edge": "#586174",
+  "line.divider": "#cccfd7",
+  "surface.background": "#f6f7f8",
+  "surface.canvas": "#d6d8dc",
+  "surface.chrome": "#e5e7eb",
+  "surface.panel": "#f6f7f8",
+  "surface.sunken": "#fbfbfc",
+  "text.muted": "#586174",
+  "text.normal": "#1d212a",
+  "text.on_accent": "#ffffff"
+ },
  "name": "Midnight",
  "schema": "craft-design-theme",
  "schema_version": 1,
@@ -38,6 +53,6 @@
    "window": 12
   }
  },
- "variants": "dark",
+ "variants": "both",
  "version": 1
 }

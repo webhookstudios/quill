@@ -12,7 +12,7 @@ fn vp() -> Rect {
 
 #[test]
 fn reading_mode_hides_formatting_even_with_an_existing_selection() {
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(quill_engine::Session::new(quill_doc::Document::new()), Default::default());
     app.run("text.insert", json!({"text": "Selectable text"})).unwrap();
     app.run("select.all", json!({})).unwrap();
     assert!(!app.session.sel.is_collapsed());
@@ -52,7 +52,7 @@ fn anchor_skips_rects_scrolled_offscreen_and_clips_partial_ones() {
 
 /// The whole window over a document with `pick` selected, run until the bar is up.
 fn bar_over(pick: &str) -> H {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(quill_engine::Session::new(quill_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": "The quick brown fox jumps over the lazy dog"})).unwrap();
     a.run("select.text", json!({"text": pick})).unwrap();
     let mut h = crate::test_harness::builder().with_size(Vec2::new(1440.0, 900.0)).build_ui_state(
@@ -328,7 +328,7 @@ fn the_bar_anchor_follows_the_selection_as_the_page_scrolls() {
 fn context_menu_toolbar_formats_the_selection_and_opens_its_size_list() {
     let mut h = bar_over("brown fox");
     let selection = h.state().session.sel.clone();
-    let caret = h.state_mut().session.layout().caret(&wordcraft_doc::Pos::body(0, 12)).unwrap();
+    let caret = h.state_mut().session.layout().caret(&quill_doc::Pos::body(0, 12)).unwrap();
     let at = crate::canvas::page_to_screen(h.state_mut(), caret.page, caret.x, caret.top + caret.height / 2.0).unwrap();
     secondary_click(&mut h, at);
     assert!(h.state().canvas.context_menu_open);
@@ -360,7 +360,7 @@ fn context_menu_toolbar_formats_the_selection_and_opens_its_size_list() {
 #[test]
 fn context_menu_toolbar_opens_at_a_caret_from_the_keyboard_and_dismisses() {
     let mut h = bar_over("brown fox");
-    h.state_mut().run("caret.set", json!({"pos": wordcraft_doc::Pos::body(0, 4)})).unwrap();
+    h.state_mut().run("caret.set", json!({"pos": quill_doc::Pos::body(0, 4)})).unwrap();
     steps(&mut h);
     let caret = h.state().session.sel.clone();
     assert!(caret.is_collapsed());
@@ -382,7 +382,7 @@ fn context_menu_toolbar_opens_at_a_caret_from_the_keyboard_and_dismisses() {
     assert!(!h.state().canvas.context_menu_open, "Escape dismisses the keyboard-opened menu");
     h.event(egui::Event::Text(" typed".into()));
     steps(&mut h);
-    assert!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).contains(" typed"), "typing resumes in the document");
+    assert!(h.state().session.doc.plain_text(quill_doc::StoryRef::Body).contains(" typed"), "typing resumes in the document");
 
     h.state_mut().run("ui.contextMenu", json!({})).unwrap();
     steps(&mut h);
@@ -449,8 +449,8 @@ fn a_click_on_the_ribbon_puts_the_bar_away_until_the_selection_changes() {
     // A press in the document selects the same text again: the bar comes back.
     let (from, to) = {
         let layout = h.state_mut().session.layout();
-        let a = layout.caret(&wordcraft_doc::Pos::body(0, 35)).unwrap();
-        let b = layout.caret(&wordcraft_doc::Pos::body(0, 39)).unwrap();
+        let a = layout.caret(&quill_doc::Pos::body(0, 35)).unwrap();
+        let b = layout.caret(&quill_doc::Pos::body(0, 39)).unwrap();
         (
             crate::canvas::page_to_screen(h.state_mut(), a.page, a.x, a.top + a.height / 2.0).unwrap(),
             crate::canvas::page_to_screen(h.state_mut(), b.page, b.x, b.top + b.height / 2.0).unwrap(),
@@ -574,7 +574,7 @@ fn the_alignment_buttons_mark_the_paragraph_as_seen_on_the_page() {
         ),
     ];
     for (text, commands, lit, unlit) in cases {
-        let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text(text)), Default::default());
+        let mut a = WordApp::new(quill_engine::Session::new(quill_doc::Document::from_text(text)), Default::default());
         for (cmd, params) in commands {
             a.run(cmd, params.clone()).unwrap();
         }

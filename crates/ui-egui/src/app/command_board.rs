@@ -242,7 +242,7 @@ mod tests {
     use craft::behavior::{EditEvent, EditEvents, GestureId, Mixed};
     use craft::ui::runtime::commands::{CommandRef, FirePhase, FireSource, Fired};
     use craft::ui::runtime::frame::FrameOutput;
-    use wordcraft_engine::Session;
+    use quill_engine::Session;
 
     use super::{WordApp, json};
 
@@ -251,7 +251,7 @@ mod tests {
     /// Commit adds no step (S-L364).
     #[test]
     fn a_fired_undo_takes_back_the_running_gesture_first() {
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut app = WordApp::new(Session::new(quill_doc::Document::new()), Default::default());
         app.run("text.insert", json!({"text": "Hello"})).unwrap();
         app.run("select.text", json!({"text": "Hello"})).unwrap();
         let before = app.session.undo_depth();

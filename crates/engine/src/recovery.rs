@@ -113,7 +113,7 @@ impl Session {
             self.set_document(snapshot.document);
             self.path = None;
         } else {
-            r.error = Some("Recovery cancelled: the document changed while the copy was loading.".into());
+            r.error = Some("Recovery canceled: the document changed while the copy was loading.".into());
             return;
         }
         self.dirty = true;

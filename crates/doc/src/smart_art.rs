@@ -115,7 +115,7 @@ impl SmartArtLayout {
             SmartArtLayout::Cycle => "Shows steps that repeat, around a circle.",
             SmartArtLayout::Hierarchy => "Shows a tree: each item below the item it belongs to.",
             SmartArtLayout::Pyramid => "Shows parts that build on each other, largest at the bottom.",
-            SmartArtLayout::Radial => "Shows items around a central idea: the first item is the centre.",
+            SmartArtLayout::Radial => "Shows items around a central idea: the first item is the center.",
             SmartArtLayout::Matrix => "Shows parts of a whole as quadrants.",
             SmartArtLayout::Venn => "Shows overlapping ideas as overlapping circles.",
         }

@@ -120,7 +120,7 @@ pub fn context_menu_visible(app: &WordApp) -> bool {
         && app.session.math.is_none()
         && app.session.cell_range().is_none()
         && !crate::ribbon::has_picture_selected(&app.session)
-        && wordcraft_engine::cmd::objects::object_selection(&app.session).is_none()
+        && quill_engine::cmd::objects::object_selection(&app.session).is_none()
 }
 
 /// The bar's controls in two rows, like Word's: font, size, grow and shrink; then B I U S, the
@@ -128,7 +128,7 @@ pub fn context_menu_visible(app: &WordApp) -> bool {
 /// command while the pointer rests on it; the context menu's copy of the bar (which calls this
 /// from `canvas/context_menu.rs`) previews nothing.
 pub(crate) fn members(app: &mut WordApp, ui: &mut Ui, preview: bool) {
-    let st: Value = wordcraft_engine::cmd::format::state(&app.session);
+    let st: Value = quill_engine::cmd::format::state(&app.session);
     let flag = |k: &str| match st.get(k) {
         Some(Value::Bool(b)) => *b,
         Some(Value::String(s)) => !s.is_empty() && s != "none",
@@ -140,7 +140,7 @@ pub(crate) fn members(app: &mut WordApp, ui: &mut Ui, preview: bool) {
         .doc
         .para_at(&app.session.sel.focus)
         .map(|_| {
-            let r = wordcraft_engine::cmd::para::selection_para(&app.session);
+            let r = quill_engine::cmd::para::selection_para(&app.session);
             r.align.visual(r.bidi)
         })
         .unwrap_or_default();
@@ -151,7 +151,24 @@ pub(crate) fn members(app: &mut WordApp, ui: &mut Ui, preview: bool) {
     }
     ui.horizontal(|ui| {
         let mut family = st.get("font").and_then(Value::as_str).unwrap_or("").to_string();
-        let picked = crate::widgets::font_box::font_box(ui, app, tl!("Font").to_string(), &mut family);
+        // Held to set widths, so the bar is no wider than its second row.
+        let picked = crate::sedge::capped(ui, 180.0, |ui| {
+            craft::ui::runtime::env::with_env(
+                ui,
+                |overrides| {
+                    overrides.values.set(craft::ui::buttons::ControlPlace::Ribbon);
+                },
+                |ui| {
+                    crate::widgets::font_box::font_box_sized(
+                        ui,
+                        app,
+                        tl!("Font").to_string(),
+                        &mut family,
+                        Some(craft::ui::contract::Sizing::FillWidth),
+                    )
+                },
+            )
+        });
         follow_list(app, preview, &picked.preview, |f| Some(("format.font".to_string(), json!({"name": f}))));
         if let Some(f) = &picked.picked {
             let _ = app.run("format.font", json!({"name": f}));
@@ -159,9 +176,21 @@ pub(crate) fn members(app: &mut WordApp, ui: &mut Ui, preview: bool) {
 
         let size = st.get("size").and_then(Value::as_f64).map(number_text).unwrap_or_default();
         let sizes: Vec<Entry<String>> =
-            wordcraft_engine::cmd::format::SIZES.iter().map(|s| Entry::new(number_text(f64::from(*s)), number_text(f64::from(*s)))).collect();
+            quill_engine::cmd::format::SIZES.iter().map(|s| Entry::new(number_text(f64::from(*s)), number_text(f64::from(*s)))).collect();
         let mut text = size.clone();
-        let combo = ComboBox::new(tl!("Font Size").to_string(), Bind::bound(&mut text), &sizes).show(ui);
+        let combo = crate::sedge::capped(ui, 72.0, |ui| {
+            craft::ui::runtime::env::with_env(
+                ui,
+                |overrides| {
+                    overrides.values.set(craft::ui::buttons::ControlPlace::Ribbon);
+                },
+                |ui| {
+                    ComboBox::new(tl!("Font Size").to_string(), Bind::bound(&mut text), &sizes)
+                        .sizing(craft::ui::contract::Sizing::FillWidth)
+                        .show(ui)
+                },
+            )
+        });
         follow_list(app, preview, &combo.preview, |v| v.trim().parse::<f64>().ok().map(|x| ("format.size".to_string(), json!({"size": x}))));
         // Only a pick or Enter applies the size: typing alone is an edit of the box's draft.
         let committed = combo.edit.submitted || combo.edit.events.iter().any(|e| matches!(e, EditEvent::Set { .. } | EditEvent::Commit { .. }));
@@ -173,7 +202,10 @@ pub(crate) fn members(app: &mut WordApp, ui: &mut Ui, preview: bool) {
         }
 
         for (id, icon) in [("format.growFont", "grow"), ("format.shrinkFont", "shrink")] {
-            let b = IconButton::command(crate::icons::id(icon), CommandRef::new(id)).show(ui);
+            let b = IconButton::command(crate::icons::id(icon), CommandRef::new(id))
+                .size(craft::theme::ControlSize::Md)
+                .glyphs(craft::ui::style::GlyphRole::Tool)
+                .show(ui);
             preview_on_hover(app, b.hover, b.response.enabled(), id, json!({}), preview);
         }
     });
@@ -189,9 +221,14 @@ pub(crate) fn members(app: &mut WordApp, ui: &mut Ui, preview: bool) {
         }
         let _ = Divider::vertical().show(ui);
 
-        let hl = crate::colors::highlight_split(ui, app, tl!("Text Highlight Color").to_string());
+        let (hl, fc) = crate::ribbon::common::icon_only(ui, |ui| {
+            let hl = crate::colors::highlight_split(ui, app, tl!("Text Highlight Color").to_string());
+            let fc =
+                crate::colors::font_color_split(ui, app, tl!("Font Color").to_string(), Target::cmd("format.color").remember(Remember::FontColor));
+            (hl, fc)
+        });
         follow_list(app, preview, &hl.preview, |c| {
-            wordcraft_doc::props::Highlight::ALL
+            quill_doc::props::Highlight::ALL
                 .iter()
                 .find(|h| h.rgb().as_ref() == Some(c))
                 .map(|h| ("format.highlight".to_string(), json!({"color": h.ooxml()})))
@@ -202,7 +239,6 @@ pub(crate) fn members(app: &mut WordApp, ui: &mut Ui, preview: bool) {
         if hl.picked.is_some() {
             app.canvas.focus_page(ui.ctx());
         }
-        let fc = crate::colors::font_color_split(ui, app, tl!("Font Color").to_string(), Target::cmd("format.color").remember(Remember::FontColor));
         follow_list(app, preview, &fc.preview, |c| Some(("format.color".to_string(), json!({"color": c.hex()}))));
         // PLAN: assumed ColorPick::hover (ribbon-w11, S-L413)
         let color = app.canvas.last_font_color.clone();
@@ -212,7 +248,7 @@ pub(crate) fn members(app: &mut WordApp, ui: &mut Ui, preview: bool) {
         }
         let _ = Divider::vertical().show(ui);
 
-        use wordcraft_doc::Align as A;
+        use quill_doc::Align as A;
         for (id, icon, a) in [
             ("para.alignLeft", "alignLeft", A::Left),
             ("para.alignCenter", "alignCenter", A::Center),

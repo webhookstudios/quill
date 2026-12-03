@@ -211,7 +211,7 @@ fn show_check(ui: &mut Ui, app: &mut WordApp, label: &str, id: &str, on: bool) {
 /// The Outlining tab (Outline view): outline levels, moving, expanding and collapsing, what is
 /// shown, and closing the view.
 pub(super) fn outlining(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    use wordcraft_engine::layout::outline::{BODY, para_level};
+    use quill_engine::layout::outline::{BODY, para_level};
     let o = app.session.view.outline.clone();
     let level = app.session.doc.para_at(&app.session.sel.focus).map(|p| para_level(&app.session.doc, p)).unwrap_or(BODY);
     let name = |l: u8| if l >= BODY { tl!("Body Text").to_string() } else { crate::i18n::fmt(tl!("Level {n}"), &[("n", &l.to_string())]) };
@@ -258,7 +258,7 @@ pub(super) fn outlining(row: &mut RibbonRow<'_>, app: &mut WordApp) {
 }
 
 /// The other Quill windows by title; picking one runs `id` with it.
-fn window_list(ui: &mut Ui, others: &[wordcraft_engine::cmd::view::OtherWindow], id: &str) {
+fn window_list(ui: &mut Ui, others: &[quill_engine::cmd::view::OtherWindow], id: &str) {
     if others.is_empty() {
         MenuItem::new(tl!("No other Quill windows are open.").to_string()).enabled(false).show(ui);
     }
