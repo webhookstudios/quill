@@ -2,22 +2,22 @@
 
 > **Last updated:** 2026-11-18 · The bridge authenticates once per connection with the control token (`QUILL_CONTROL_TOKEN` or the app's token file). Earlier: The protocol core is the shared `craft-mcp-server` crate (#778); `click` and `key` list every argument they accept. Earlier: Keep the complete `type_text` description in one tool-table row; behavior wording unchanged. Delivery review fixes for #2596: unknown outcomes are not replayed, including image exports to a path; invalid UTF-8 returns a parse error without stopping later requests.
 
-WordCraft speaks the [Model Context Protocol](https://modelcontextprotocol.io) over stdio, so
+Quill speaks the [Model Context Protocol](https://modelcontextprotocol.io) over stdio, so
 Claude and other agents can write and edit documents.
 
 ```sh
 quill-cli mcp                          # headless session (no window)
-wordcraft --control 7981 &                 # or: drive the running app…
+quill --control 7981 &                 # or: drive the running app…
 quill-cli mcp --connect 127.0.0.1:7981 # …including clicks, keys and screenshots
 ```
 
-Claude Code: `claude mcp add wordcraft -- quill-cli mcp`.
+Claude Code: `claude mcp add quill -- quill-cli mcp`.
 
 With `--connect`, the bridge authenticates once per connection with the app's control token, which
 it reads from `QUILL_CONTROL_TOKEN` or from the token file the app writes at start. It sends
 the token only to 127.0.0.1 and `localhost`; see [Token](control-protocol.md#token). The bridge serves even when the app
 isn't open yet: tool calls return "not reachable … will retry on each call" and succeed once the
-app's port opens (#4078), so a client that starts before WordCraft doesn't lose the server for
+app's port opens (#4078), so a client that starts before Quill doesn't lose the server for
 its whole session.
 
 ## Delivery failures
@@ -37,7 +37,7 @@ the backend, and the server continues with the next line instead of substituting
 in text or paths.
 
 The protocol core (framing, lifecycle, `tools/*`, `resources/*`) is the shared `craft-mcp-server`
-crate; WordCraft supplies the tools, resources and instructions. What that means for a client:
+crate; Quill supplies the tools, resources and instructions. What that means for a client:
 
 - A request line over 1 MiB gets `-32600` "request too large" and the server keeps serving.
 - A JSON-RPC batch holds at most 1000 messages; a larger one gets `-32600` "batch too large".
@@ -73,7 +73,7 @@ status 1, and nothing is saved. Every output is checked (known extension, folder
 
 ## Tracked changes by an agent
 
-Tracked changes and comments are recorded under the session's user name ("WordCraft User" by
+Tracked changes and comments are recorded under the session's user name ("Quill User" by
 default). Name the agent so reviewers can tell its edits from people's: start the headless server
 with `quill-cli mcp --author "Claude (copyedit)"`, or run
 `file.setAuthor {"name": "Claude (copyedit)"}`. Turn tracking on explicitly with
@@ -87,7 +87,7 @@ quill-cli mcp --automation-read-root /work/project --automation-write-root /work
 ```
 
 ```json
-{"mcpServers": {"wordcraft": {"command": "/abs/path/target/release/quill-cli",
+{"mcpServers": {"quill": {"command": "/abs/path/target/release/quill-cli",
   "args": ["mcp", "--automation-read-root", "/work/project", "--automation-write-root", "/work/project/out"]}}}
 ```
 
@@ -127,8 +127,8 @@ config works across the suite) keep the agent to the folders you give it:
   given once (`--flag <dir>` or `--flag=<dir>`).
 
 The flags confine the headless server; `--connect` with them is an error, since the server would
-otherwise talk to an app that isn't confined. WordCraft's desktop app has no equivalent flags yet,
-so a running app (`wordcraft --control`) is not confined.
+otherwise talk to an app that isn't confined. Quill's desktop app has no equivalent flags yet,
+so a running app (`quill --control`) is not confined.
 
 What the roots do not cover: commands that take no path (`text.insert`, `execute` of anything that
 works on the open document) can still read and change that document, and `get_text` and
@@ -168,7 +168,7 @@ downloading on either: only the person's own click does; the app shows why inste
 
 Installing reads the pinned index of craft-i18n's language-packs-2 release (75 languages). For
 testing packs before they are released, set `CRAFT_LANGUAGE_PACK_INDEX` to another index (a URL or a path
-to an `index.json`) when starting WordCraft or `quill-cli`. That index isn't pinned, so the
+to an `index.json`) when starting Quill or `quill-cli`. That index isn't pinned, so the
 sha256 of each archive only matches what that index says: it catches a broken download, not a
 changed pack. `proof.packs` then returns `"index_override": "<url or path>"`, and the app shows the
 test source in File › Options › Language and on the bar's Install.
@@ -216,7 +216,7 @@ window, so they work on the document on screen.
 `insert.picture` and `insert.icon` leave the caret after the new picture, so typing next doesn't
 replace it; Picture Format commands (`picture.*`, `arrange.*`) still act on it.
 
-Resources: `wordcraft://document` (inspect) and `wordcraft://commands`.
+Resources: `quill://document` (inspect) and `quill://commands`.
 
 The acceptance test `crates/mcp/src/tests.rs` writes a formatted document using MCP only.
 

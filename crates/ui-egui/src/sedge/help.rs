@@ -33,10 +33,10 @@ const TOPICS: &[Topic] = &[
         group: "Basics",
         title: "Start, open and save",
         body: &[
-            Text("Quill opens on the start screen, with a blank page, your templates and the documents you used last."),
+            Text("Quill opens on the start screen, with New document, Open…, Preferences, your templates and the documents you used last."),
             Steps(&[
-                "To start fresh, open the Templates panel on the rail and pick Blank, or press Ctrl+N.",
-                "To open a file, use the main menu (the three dots at the top right) and choose Open, or press Ctrl+O.",
+                "To start fresh, click New document, open the Templates panel on the rail and pick Blank, or press Ctrl+N.",
+                "To open a file, click Open…, use the main menu (the three dots at the top right) and choose Open…, or press Ctrl+O.",
                 "To save, press Ctrl+S. The first time, Quill asks where to keep the file and what to call it.",
             ]),
             Tip("The title at the top of the window says Edited while there are unsaved changes and Saved once they are kept."),
@@ -124,7 +124,7 @@ const TOPICS: &[Topic] = &[
         title: "The side bar",
         body: &[
             Text(
-                "The narrow strip of buttons down the side opens the panels; click a button again to close its panel. The arrow at the top folds the panel away or brings back the last one. Preferences › General › Side panel buttons puts them in your own order or hides the ones you don't use, and Show the side bar on the left moves the whole bar to either side.",
+                "Quill opens with the side panel folded away so the page gets the full window. Click any button on the narrow strip at the side to open its panel, click it again to close it, or click the arrow at the top to fold the panel away or bring back the last one. Preferences › General › Side panel buttons puts them in your own order or hides the ones you don't use, and Show the side bar on the left moves the whole bar to either side.",
             ),
             Items(&[
                 ("Assistant (sparkles)", "Ask an AI service to draft, review or change the document."),
@@ -273,7 +273,7 @@ const TOPICS: &[Topic] = &[
         body: &[
             Text("With Track changes on, every edit is marked so someone else can see it and keep or undo it."),
             Steps(&[
-                "Tick Track changes in the Document part of the Format panel.",
+                "Open the Review panel on the rail and tick Track changes under Tracking.",
                 "Edit as usual: additions are underlined, deletions struck through.",
                 "Open Review changes under the box to step through them and accept or reject each, or all at once.",
             ]),
@@ -394,7 +394,7 @@ const TOPICS: &[Topic] = &[
         title: "Review someone's edits",
         body: &[Steps(&[
             "Open the document they sent back.",
-            "In the Format panel, open Review changes under Track changes (tick Track changes if it is off).",
+            "Open the Review panel on the rail and open Review changes under Tracking (tick Track changes if it is off).",
             "Use the arrows to go from one change to the next.",
             "Accept the ones to keep and reject the others, or use Accept all changes when you agree with everything.",
             "Read the comments in the Comments column and resolve each one when it is dealt with.",

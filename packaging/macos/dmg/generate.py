@@ -47,8 +47,9 @@ def render(svg, width, out):
 
 
 def quantize(im):
-    # No dithering: dither noise compresses badly and the artwork has flat fills.
-    return im.quantize(PALETTE, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
+    # Quantize to 16 flat fills without dithering, then keep RGB so Deflate stays small and
+    # avoids Pillow/libtiff partial-colormap quirks across viewers.
+    return im.quantize(PALETTE, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert("RGB")
 
 
 def srgb_profile():

@@ -4,9 +4,17 @@ updates:
   - package-ecosystem: "cargo"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "monthly"
       time: "06:00"
       timezone: "America/New_York"
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "vello_cpu"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "harfrust"
+        update-types: ["version-update:semver-minor"]
     # Minor and patch updates share one PR. A breaking bump gets its own PR so one API change
     # doesn't hold the safe updates back (#2973). For cargo, Dependabot counts a 0.y bump of a
     # 0.x crate as major, as Cargo does. A dependency goes to the first group it matches, so the
@@ -38,9 +46,10 @@ updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "monthly"
       time: "06:00"
       timezone: "America/New_York"
+    open-pull-requests-limit: 3
     groups:
       actions:
         patterns:

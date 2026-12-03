@@ -23,7 +23,7 @@ fix still makes the regression test fail.
 
 The fixed set does not cover every script or include an OpenType math font. Tests with an
 existing unavailable-script guard still take that guard. Additional script or math font fixtures
-belong in `storytold/craft-fonts`, with a reproducible test input before enabling them here.
+belong in `webhookstudios/craft-fonts`, with a reproducible test input before enabling them here.
 
 Run the suite with `cargo test -p quill-layout`. The isolated font initialization regression
 runs with `cargo test -p quill-fonts --features test-support --test fixed_test_fonts`.

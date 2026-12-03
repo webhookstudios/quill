@@ -103,7 +103,7 @@ modules:
         CRAFT_I18N_DIR: /run/build/quill/craft-i18n
         CRAFT_I18N_REQUIRED: '1'
     build-commands:
-      - cargo --offline build --release --locked -p wordcraft -p quill-cli
+      - cargo --offline build --release --locked -p quill -p quill-cli
       - install -Dm755 target/release/quill /app/bin/quill
       - install -Dm644 NOTICE /app/share/doc/quill/NOTICE
       - install -Dm755 target/release/quill-cli /app/bin/quill-cli
@@ -127,7 +127,7 @@ modules:
       # The interface translations and Language data at the commit in craft-i18n.rev (a test keeps
       # the two equal).
       - type: git
-        url: https://github.com/storytold/craft-i18n
+        url: https://github.com/webhookstudios/craft-i18n
         commit: e56d26244bbac099bfd42e23fb12f78a4be418a7
         dest: craft-i18n
       - cargo-sources.json

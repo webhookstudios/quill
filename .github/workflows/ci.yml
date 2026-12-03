@@ -18,6 +18,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch craft-i18n language data
+        run: |
+          rev=$(tr -d '\r\n' < craft-i18n.rev)
+          git clone --filter=blob:none --no-checkout https://github.com/webhookstudios/craft-i18n.git "${RUNNER_TEMP}/craft-i18n"
+          git -C "${RUNNER_TEMP}/craft-i18n" checkout --detach "$rev"
+          echo "CRAFT_I18N_DIR=${RUNNER_TEMP}/craft-i18n" >> "$GITHUB_ENV"
+          echo "CRAFT_I18N_REQUIRED=1" >> "$GITHUB_ENV"
       - name: Install Linux UI build dependencies
         run: |
           sudo apt-get update
@@ -28,6 +35,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
       - name: Formatting
         run: cargo fmt --all -- --check
@@ -37,5 +45,11 @@ jobs:
         run: cargo xtask assets
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Web check (wasm32)
+        run: cargo check -p quill-web --target wasm32-unknown-unknown
       - name: Tests
-        run: cargo test -p quill-mcp -p quill-control-key -p quill-render -p quill-geom -p quill-doc -p quill-engine -p quill --tests
+        run: |
+          cargo test -p quill-mcp -p quill-control-key -p quill-render -p quill-geom -p quill-doc -p quill-engine -p quill -p quill-cli --tests
+          cargo test -p quill-web
+          cargo test -p quill-ui-egui --test flatpak_updates
+          cargo test -p quill-ui-egui --lib -- previews::tests equation_tab::placeholder_tests i18n::audit i18n::tests::the_flatpak sedge::assistant backstage::tests::every_side_menu_item_has_a_drawn_icon theme::legacy::tests

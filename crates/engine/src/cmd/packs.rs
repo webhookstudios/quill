@@ -645,6 +645,9 @@ mod tests {
         assert_eq!(de_ch.tag(), "de-ch");
         assert_eq!(pt_pt.tag(), "pt-pt");
         assert!(packs::proofable("de-CH") && packs::proofable("pt-PT"));
+        if crate::tests::no_language_data("swiss_german_and_portugal_portuguese_keep_their_languages_rules") {
+            return;
+        }
         for word in ["Zusammenarbeit", "Rechtschreibung"] {
             let german = quill_proof::hyphen::word_breaks_in(word, ProofLang::De).0;
             assert!(!german.is_empty(), "German hyphenates {word}");

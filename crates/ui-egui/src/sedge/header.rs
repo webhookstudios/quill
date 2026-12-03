@@ -19,7 +19,6 @@ use crate::WordApp;
 
 /// Fills the shell's title slot.
 pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
-    super::install_fonts(ui.ctx());
     let title = if app.has_document() {
         let state = if app.session.dirty {
             tl!("Edited")

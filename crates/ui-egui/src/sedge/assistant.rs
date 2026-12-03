@@ -8,7 +8,9 @@
 //! gives. Requests run on a worker thread; each answer is read into one shape, so the tools, proposals and approvals
 //! work the same with either. The tools run on the interface thread, between requests, through Quill's own commands.
 
-use std::sync::mpsc::{Receiver, channel};
+use std::sync::mpsc::Receiver;
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex};
 
 use craft::ui::contract::{Bind, Props as _, Show as _};
