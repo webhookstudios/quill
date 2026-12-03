@@ -238,7 +238,7 @@ impl StackDialog for ManageStylesDialog {
 /// Reads the list in the dialog's order from the session (`styles.manage` would reopen the dialog) and keeps the selection on a style that exists.
 fn prepare(app: &mut WordApp, id: DialogId) {
     let Some(alphabetical) = app.dialog_host.get_by_id::<ManageStylesDialog>(id).map(|d| d.alphabetical) else { return };
-    let list = wordcraft_engine::cmd::para::manage_list(&app.session, alphabetical);
+    let list = quill_engine::cmd::para::manage_list(&app.session, alphabetical);
     let styles = list.as_array().cloned().unwrap_or_default();
     if let Some(d) = app.dialog_host.get_mut_by_id::<ManageStylesDialog>(id) {
         if !styles.iter().any(|x| text_of(x, "id") == d.selected) {

@@ -5,9 +5,9 @@ use craft::automation::control::{ControlRequest, Reply};
 use craft::host::{Picked, ScriptedFiles};
 use craft_ui_test_kit::windows::Windows as Kit;
 use egui::{ViewportCommand, ViewportEvent, ViewportId, ViewportInfo};
+use quill_doc::StoryRef;
+use quill_engine::Session;
 use serde_json::json;
-use wordcraft_doc::StoryRef;
-use wordcraft_engine::Session;
 
 use crate::{Services, WordApp};
 
@@ -85,7 +85,7 @@ impl Rig {
 }
 
 fn app(text: &str) -> WordApp {
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+    let mut a = WordApp::new(Session::new(quill_doc::Document::new()), Services::default());
     a.run("text.insert", json!({"text": text})).unwrap();
     a
 }
@@ -166,7 +166,7 @@ fn docx_on_disk(name: &str, body: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("wordcraft-windows-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(format!("{name}.docx"));
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(quill_doc::Document::new());
     s.run("text.insert", &json!({"text": body})).unwrap();
     s.run("file.save", &json!({"path": path.to_string_lossy()})).unwrap();
     path
@@ -178,7 +178,7 @@ fn docx_on_disk(name: &str, body: &str) -> std::path::PathBuf {
 fn open_focuses_the_files_window_or_reuses_a_blank_one() {
     let path = docx_on_disk("report", "Report");
     let mut rig = Rig::new();
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+    let mut a = WordApp::new(Session::new(quill_doc::Document::new()), Services::default());
     rig.frames(&mut a, 2);
     let window = a.windows.shown();
     a.run("file.open", json!({"path": path.to_string_lossy()})).unwrap();
@@ -274,13 +274,13 @@ fn a_request_for_another_windows_document_is_handled_there() {
 #[test]
 fn quitting_from_the_empty_window_asks_about_the_other_windows() {
     let mut rig = Rig::new();
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+    let mut a = WordApp::new(Session::new(quill_doc::Document::new()), Services::default());
     rig.frames(&mut a, 2);
     a.run("file.close", json!({})).unwrap();
     assert!(!a.has_document());
     let empty = a.windows.shown();
     let placeholder = a.session.document_id();
-    let other = a.session.with_document(placeholder, |s| s.add_document(wordcraft_doc::Document::new())).unwrap();
+    let other = a.session.with_document(placeholder, |s| s.add_document(quill_doc::Document::new())).unwrap();
     a.session.with_document(other, |s| s.run("text.insert", &json!({"text": "Agent"}))).unwrap().unwrap();
     rig.frames(&mut a, 2);
     assert_eq!((a.window_count(), a.windows.shown()), (2, empty), "the agent's document has a window behind");
@@ -470,7 +470,7 @@ fn blank_beside_a_document() -> (Rig, WordApp, Shown, u64) {
     let files: Shown = Arc::new(ScriptedFiles::held());
     let mut rig = Rig::new();
     let host = Arc::new(craft::host::Host::builder(crate::APP).files(files.clone()).build());
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default()).with_host(host);
+    let mut a = WordApp::new(Session::new(quill_doc::Document::new()), Services::default()).with_host(host);
     rig.frames(&mut a, 2);
     a.run("file.open", json!({"path": docx_on_disk("first", "First").to_string_lossy()})).unwrap();
     a.run("file.new", json!({})).unwrap();

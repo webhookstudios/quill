@@ -88,7 +88,7 @@ fn press(h: &mut Rig, key: egui::Key, modifiers: egui::Modifiers) {
 
 /// The style of the first paragraph.
 fn first_style(h: &Rig) -> Option<String> {
-    h.state().session.doc.para_at(&wordcraft_doc::Pos::body(0, 0)).and_then(|p| p.props.style.clone())
+    h.state().session.doc.para_at(&quill_doc::Pos::body(0, 0)).and_then(|p| p.props.style.clone())
 }
 
 /// The shown selection's bold state.
@@ -127,7 +127,7 @@ fn row_ctrl_q_resets_the_paragraph() {
     h.step();
     h.state_mut().run("para.alignCenter", json!({})).unwrap();
     h.step();
-    let align = |h: &Rig| h.state().session.doc.para_at(&wordcraft_doc::Pos::body(0, 0)).and_then(|p| p.props.align);
+    let align = |h: &Rig| h.state().session.doc.para_at(&quill_doc::Pos::body(0, 0)).and_then(|p| p.props.align);
     assert!(align(&h).is_some());
     // Off the Mac, Ctrl is the command key: egui sets both `ctrl` and `command`.
     let ctrl_q = if cfg!(target_os = "macos") { egui::Modifiers::CTRL } else { egui::Modifiers::CTRL | egui::Modifiers::COMMAND };
@@ -299,9 +299,9 @@ fn row_mod_shift_equals_stays_superscript() {
     // The chord fires its command in that pass; the app runs it when the next pass begins (`driver_logic`).
     h.step();
     assert_eq!(h.state().ui.interface_size.percent(), Some(300), "Ctrl+Shift+= doesn't reset");
-    let pos = wordcraft_doc::Pos { story: wordcraft_doc::StoryRef::Body, path: wordcraft_doc::Path::top(0), off: 0 };
+    let pos = quill_doc::Pos { story: quill_doc::StoryRef::Body, path: quill_doc::Path::top(0), off: 0 };
     let props = h.state().session.doc.para_at(&pos).map(|p| p.props_of_char(0).clone()).unwrap_or_default();
-    assert_eq!(props.vert_align, Some(wordcraft_doc::props::VertAlign::Superscript), "Ctrl+Shift+= runs Superscript");
+    assert_eq!(props.vert_align, Some(quill_doc::props::VertAlign::Superscript), "Ctrl+Shift+= runs Superscript");
 }
 
 /// The default chords reach their commands through the app's catalog and the board, and each does
@@ -515,7 +515,7 @@ fn app_over(session: Session, files: Arc<ScriptedFiles>) -> WordApp {
 
 /// A new-document app whose host answers file requests from `files`.
 fn app_with_files(files: Arc<ScriptedFiles>) -> WordApp {
-    app_over(Session::new(wordcraft_doc::Document::new()), files)
+    app_over(Session::new(quill_doc::Document::new()), files)
 }
 
 /// The next picker answer of `files`: the path chosen, or a cancel.
@@ -658,7 +658,7 @@ fn split_buttons_are_disabled_with_no_document() {
     for tip in ["Underline", "Text Highlight Color", "Font Color", "Bullets", "Numbering", "Shading", "Borders"] {
         // A split button names both its parts (the action and its arrow) by the same label.
         let nodes: Vec<_> = h.query_all_by_role_and_label(Role::Button, tip).collect();
-        assert!(!nodes.is_empty() && nodes.iter().all(|n| n.accesskit_node().is_disabled()), "{tip} is greyed out with no document");
+        assert!(!nodes.is_empty() && nodes.iter().all(|n| n.accesskit_node().is_disabled()), "{tip} is grayed out with no document");
     }
     let arrow = h
         .query_all_by_role_and_label(Role::Button, "Underline")
@@ -845,7 +845,7 @@ fn web_layout_fills_the_window_width() {
             .pages
             .iter()
             .flat_map(|p| p.items.iter())
-            .map(|it| if let wordcraft_layout::Placed::Lines { l0, l1, .. } = it { l1 - l0 } else { 0 })
+            .map(|it| if let quill_layout::Placed::Lines { l0, l1, .. } = it { l1 - l0 } else { 0 })
             .sum::<usize>()
     };
     let tick = 1.0 / 60.0;
@@ -1205,7 +1205,7 @@ fn a_click_in_the_footer_while_editing_the_header_moves_there() {
     }
     let page = a.session.layout().pages[0].clone();
     let (header, footer) = (page.header_story.expect("a header"), page.footer_story.expect("a footer"));
-    assert_eq!(a.session.sel.focus.story, wordcraft_doc::StoryRef::Part(header));
+    assert_eq!(a.session.sel.focus.story, quill_doc::StoryRef::Part(header));
     let (x, foot_y) = (page.body.x + 20.0, (page.body.bottom() + page.h) / 2.0);
     // Scroll down to page 1's footer a wheel notch at a time: page 1's header goes off screen.
     let vp = a.canvas.canvas_rect().expect("the canvas laid out");
@@ -1236,7 +1236,7 @@ fn a_click_in_the_footer_while_editing_the_header_moves_there() {
     for _ in 0..40 {
         frame(&mut a, Vec::new());
     }
-    assert_eq!(a.session.sel.focus.story, wordcraft_doc::StoryRef::Part(footer), "editing the footer");
+    assert_eq!(a.session.sel.focus.story, quill_doc::StoryRef::Part(footer), "editing the footer");
     assert_eq!(a.session.page_hint, 0, "on the clicked page");
     assert!((offset(&a).y - before.y).abs() < 1.0, "the view stays put: {before:?} -> {:?}", offset(&a));
     // The next page's header, just below: back in the header, still without scrolling.
@@ -1249,10 +1249,10 @@ fn a_click_in_the_footer_while_editing_the_header_moves_there() {
     for _ in 0..40 {
         frame(&mut a, Vec::new());
     }
-    assert_eq!(a.session.sel.focus.story, wordcraft_doc::StoryRef::Part(header), "editing the header again");
+    assert_eq!(a.session.sel.focus.story, quill_doc::StoryRef::Part(header), "editing the header again");
     assert_eq!(a.session.page_hint, 1, "on the clicked page");
     assert!((offset(&a).y - before.y).abs() < 1.0, "the view stays put: {before:?} -> {:?}", offset(&a));
-    assert_eq!(a.session.doc.plain_text(wordcraft_doc::StoryRef::Part(footer)), "Foot");
+    assert_eq!(a.session.doc.plain_text(quill_doc::StoryRef::Part(footer)), "Foot");
 }
 
 /// #2103: double-clicking the page number in a later page's footer opens the footer there;
@@ -1326,7 +1326,7 @@ fn double_clicking_a_later_pages_footer_does_not_scroll_to_the_top() {
     }
     let footer = page.footer_story.expect("the clicked page has a footer");
     assert!(page.header_story.is_some_and(|h| h != footer), "the page has a separate header: {:?}", page.header_story);
-    assert_eq!(a.session.sel.focus.story, wordcraft_doc::StoryRef::Part(footer), "editing the clicked page's footer");
+    assert_eq!(a.session.sel.focus.story, quill_doc::StoryRef::Part(footer), "editing the clicked page's footer");
     assert_eq!(a.session.page_hint, last, "on the clicked page");
     assert!((offset(&a).y - before.y).abs() < 1.0, "the view stays put: {before:?} -> {:?}", offset(&a));
 }
@@ -1430,7 +1430,7 @@ fn typed_scripted() -> (WordApp, Arc<ScriptedFiles>) {
 }
 
 fn body_text(a: &WordApp) -> String {
-    a.session.doc.plain_text(wordcraft_doc::StoryRef::Body)
+    a.session.doc.plain_text(quill_doc::StoryRef::Body)
 }
 
 /// The reason the Save Changes prompt shows (a failed save), if that prompt is open.
@@ -1504,7 +1504,7 @@ fn copying_a_picture_replaces_the_clipboards_old_text() {
     assert_eq!(last_copied(&ctx).as_deref(), Some(UNSAVED));
 
     a.run("select.collapse", json!({"end": true})).unwrap();
-    let data = wordcraft_engine::cmd::insert::base64_encode(&png_bytes([200, 30, 30, 255]));
+    let data = quill_engine::cmd::insert::base64_encode(&png_bytes([200, 30, 30, 255]));
     a.run("insert.picture", json!({"data": data})).unwrap();
     assert!(crate::objects::selected(&a).is_some());
     a.run("edit.copy", json!({})).unwrap();
@@ -1572,7 +1572,7 @@ fn scratch(name: &str) -> std::path::PathBuf {
 /// A .docx on disk that the app didn't write.
 fn docx_on_disk(dir: &std::path::Path, text: &str) -> std::path::PathBuf {
     let path = dir.join("contract.docx");
-    let mut s = Session::new(wordcraft_doc::Document::from_text(text));
+    let mut s = Session::new(quill_doc::Document::from_text(text));
     s.run("file.save", &json!({"path": path.to_string_lossy()})).unwrap();
     path
 }
@@ -1608,7 +1608,7 @@ fn a_clean_document_is_replaced_without_asking() {
 fn a_command_line_file_still_asks_for_its_password_after_the_startup_document_is_replaced() {
     let dir = scratch("password-startup");
     let path = dir.join("locked.docx");
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Locked away"));
+    let mut s = Session::new(quill_doc::Document::from_text("Locked away"));
     s.run("file.save", &json!({"path": path.to_string_lossy(), "password": "sesame"})).unwrap();
 
     let mut a = app();
@@ -1629,7 +1629,7 @@ fn a_command_line_file_still_asks_for_its_password_after_the_startup_document_is
 
 /// A template WordCraft can be handed, saved by the engine with `text` (and `password`).
 fn template_file(path: &std::path::Path, text: &str, password: Option<&str>) -> Vec<u8> {
-    let mut s = Session::new(wordcraft_doc::Document::from_text(text));
+    let mut s = Session::new(quill_doc::Document::from_text(text));
     s.run("file.save", &json!({"path": path.to_string_lossy(), "password": password})).unwrap();
     std::fs::read(path).unwrap()
 }
@@ -1797,7 +1797,7 @@ fn window_close_save_writes_the_file_and_quits() {
     assert!(!a.close_requested());
     assert_eq!(prompt(&a), Some("saveChanges"));
     a.run("ui.saveChanges", json!({"answer": "save"})).unwrap();
-    let on_disk = wordcraft_engine::io::open_path(&path).unwrap().plain_text(wordcraft_doc::StoryRef::Body);
+    let on_disk = quill_engine::io::open_path(&path).unwrap().plain_text(quill_doc::StoryRef::Body);
     assert!(on_disk.contains("Revised Draft"), "the edit is on disk: {on_disk:?}");
     assert!(a.quit_requested, "the app may close");
     assert!(a.close_requested(), "the close that follows goes ahead");
@@ -2082,7 +2082,7 @@ fn the_host_hears_about_edits_made_while_drawing() {
 
 #[test]
 fn paragraph_alignment_keeps_the_canvas_focused_for_typing() {
-    use wordcraft_doc::Align;
+    use quill_doc::Align;
 
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -2181,10 +2181,10 @@ fn clicks_on_ribbon_and_status_bar_chrome_keep_typing_in_the_document() {
     // The status bar's view buttons.
     h.get_by_role_and_label(Role::Button, "Web Layout").click();
     type_after_click(&mut h, "Web Layout", " web");
-    assert_eq!(h.state().session.view.mode, wordcraft_layout::ViewMode::Web);
+    assert_eq!(h.state().session.view.mode, quill_layout::ViewMode::Web);
     h.get_by_role_and_label(Role::Button, "Print Layout").click();
     type_after_click(&mut h, "Print Layout", " print");
-    assert_eq!(h.state().session.view.mode, wordcraft_layout::ViewMode::Print);
+    assert_eq!(h.state().session.view.mode, quill_layout::ViewMode::Print);
 
     // The language item opens its menu; a click elsewhere on the status bar cancels it.
     let lang_label = crate::ribbon::caret_language(h.state());
@@ -2206,7 +2206,7 @@ fn clicks_on_ribbon_and_status_bar_chrome_keep_typing_in_the_document() {
     }
     h.step();
     assert!(!menu_open(&h.ctx), "the click closed the language menu");
-    type_after_click(&mut h, "language menu cancelled", " lang");
+    type_after_click(&mut h, "language menu canceled", " lang");
 
     // Back on Home, a text field still takes the focus: the font size box.
     h.get_by_role_and_label(Role::Tab, "Home").click();
@@ -2239,7 +2239,7 @@ fn escape_selects_a_wordart_box_and_delete_removes_it() {
     h.run_steps(4);
     h.key_press(egui::Key::Escape);
     h.run_steps(2);
-    assert!(wordcraft_engine::cmd::objects::object_selection(&h.state().session).is_some(), "Escape selects the box");
+    assert!(quill_engine::cmd::objects::object_selection(&h.state().session).is_some(), "Escape selects the box");
     h.key_press(egui::Key::Delete);
     h.run_steps(2);
     assert_eq!(h.state().session.doc.text_box_anchor(id), None, "Delete removed the WordArt");
@@ -2251,7 +2251,7 @@ fn escape_selects_a_wordart_box_and_delete_removes_it() {
     h.key_press(egui::Key::Escape);
     h.run_steps(2);
     let s = &h.state().session;
-    assert!(s.sel.is_collapsed() && s.sel.focus.story == wordcraft_doc::StoryRef::Body, "a second Escape leaves a caret in the body");
+    assert!(s.sel.is_collapsed() && s.sel.focus.story == quill_doc::StoryRef::Body, "a second Escape leaves a caret in the body");
 }
 
 /// Save writes the document first, then carries on with what the user asked for.
@@ -2267,8 +2267,8 @@ fn save_then_continue() {
     a.run("ui.saveChanges", json!({"answer": "save"})).unwrap();
     assert_eq!(prompt(&a), None);
     assert!(!a.has_document(), "the saved document closed");
-    let saved = wordcraft_engine::io::open_path(&path).unwrap();
-    assert!(saved.plain_text(wordcraft_doc::StoryRef::Body).contains("Revised Draft"));
+    let saved = quill_engine::io::open_path(&path).unwrap();
+    assert!(saved.plain_text(quill_doc::StoryRef::Body).contains("Revised Draft"));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -2284,7 +2284,7 @@ fn a_save_that_drops_content_does_not_continue() {
         a.run("file.close", json!({})).unwrap();
         a.status = None;
         let r = a.run("ui.saveChanges", json!({"answer": "save"})).unwrap();
-        assert_eq!(r["done"], false, "{ext}: the Close was cancelled");
+        assert_eq!(r["done"], false, "{ext}: the Close was canceled");
         assert!(dir.join(format!("novel.{ext}")).exists(), "{ext}: the copy was written");
         assert_eq!(prompt(&a), None);
         assert!(body_text(&a).contains(UNSAVED), "{ext}: the document is kept");
@@ -2350,8 +2350,8 @@ impl HostSaves {
 
 /// Open `name` as the host page sends it (bytes of the typed document in that format).
 fn host_open(a: &mut WordApp, name: &str) {
-    let bytes = wordcraft_engine::io::save_bytes_with(name, &typed().session.doc, None, &Default::default()).unwrap();
-    a.execute("file.open", json!({"path": name, "data": wordcraft_engine::cmd::insert::base64_encode(&bytes)})).unwrap();
+    let bytes = quill_engine::io::save_bytes_with(name, &typed().session.doc, None, &Default::default()).unwrap();
+    a.execute("file.open", json!({"path": name, "data": quill_engine::cmd::insert::base64_encode(&bytes)})).unwrap();
     a.run("text.insert", json!({"text": "Edited "})).unwrap();
     assert!(a.session.dirty);
 }
@@ -2464,8 +2464,8 @@ fn autosave_covers_macro_enabled_documents_and_templates() {
         a.run("text.insert", json!({"text": "More "})).unwrap();
         a.autosave_tick(monotonic_ms() + 10_000.0);
         assert!(!a.session.dirty, "{ext}: AutoSave wrote the file");
-        let saved = wordcraft_engine::io::open_path(&path).unwrap();
-        assert!(saved.plain_text(wordcraft_doc::StoryRef::Body).contains("More "), "{ext}");
+        let saved = quill_engine::io::open_path(&path).unwrap();
+        assert!(saved.plain_text(quill_doc::StoryRef::Body).contains("More "), "{ext}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
@@ -2486,8 +2486,8 @@ fn renaming_a_saved_file_keeps_autosave_and_replaces_its_recent_entry() {
     a.run("text.insert", json!({"text": "More "})).unwrap();
     a.autosave_tick(monotonic_ms() + 10_000.0);
     assert!(!a.session.dirty, "AutoSave wrote the renamed file");
-    let saved = wordcraft_engine::io::open_path(&renamed).unwrap();
-    assert!(saved.plain_text(wordcraft_doc::StoryRef::Body).contains("More "));
+    let saved = quill_engine::io::open_path(&renamed).unwrap();
+    assert!(saved.plain_text(quill_doc::StoryRef::Body).contains("More "));
     assert!(!path.exists());
 
     // A file opened but not saved in this session doesn't gain AutoSave by being renamed.
@@ -2662,7 +2662,7 @@ fn web_save_prompt_says_it_waits_and_that_a_cancel_was_a_cancel() {
     saves.finish(saves.last(), Ended::Cancelled);
     a.settle_saves();
     let message = prompt_message(&a).unwrap_or_default();
-    assert!(message.contains("cancelled") && message.contains("still open"), "{message}");
+    assert!(message.contains("canceled") && message.contains("still open"), "{message}");
     assert!(!message.contains("Couldn't save"), "a cancel isn't a failure: {message}");
 }
 
@@ -2675,7 +2675,7 @@ fn web_open_opens_beside_a_save_in_flight() {
     let (mut a, _saves) = web_picker_app();
     let first = a.session.document_id();
     a.execute("file.save", json!({})).unwrap();
-    let data = wordcraft_engine::cmd::insert::base64_encode(&bytes);
+    let data = quill_engine::cmd::insert::base64_encode(&bytes);
     a.run("file.open", json!({"path": "picked.docx", "data": data})).unwrap();
     assert_eq!(prompt(&a), None);
     assert!(body_text(&a).contains("Picked document"), "the picked file opened: {:?}", body_text(&a));
@@ -2719,7 +2719,7 @@ fn web_picker_save_ending_after_the_document_changed_leaves_the_new_one_alone() 
             // again with the reason (`ask_prompt`). The new document is only left alone: it is open, unchanged and
             // not marked unsaved, and no Close ran on it.
             assert!(a.session.is_open(second), "{outcome:?}: the held-back Close didn't run on it");
-            let (text, dirty) = a.session.with_document(second, |s| (s.doc.plain_text(wordcraft_doc::StoryRef::Body), s.dirty)).unwrap();
+            let (text, dirty) = a.session.with_document(second, |s| (s.doc.plain_text(quill_doc::StoryRef::Body), s.dirty)).unwrap();
             assert!(text.contains("Second document"), "{outcome:?}: the new document keeps its text");
             assert!(!dirty, "{outcome:?}: the new document isn't marked unsaved");
         }
@@ -2748,8 +2748,8 @@ fn save_as_picked_saves_then_continues() {
     a.run("file.close", json!({})).unwrap();
     a.run("ui.saveChanges", json!({"answer": "save"})).unwrap();
     assert!(!a.has_document(), "closed once saved");
-    let saved = wordcraft_engine::io::open_path(&path).unwrap();
-    assert!(saved.plain_text(wordcraft_doc::StoryRef::Body).contains(UNSAVED));
+    let saved = quill_engine::io::open_path(&path).unwrap();
+    assert!(saved.plain_text(quill_doc::StoryRef::Body).contains(UNSAVED));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -2922,7 +2922,7 @@ fn redo_after_a_mailing_cannot_put_the_result_under_a_saved_file() {
         let dir = scratch(&format!("mailings-redo-{}", id.len()));
         let path = docx_on_disk(&dir, "Signed contract");
         let copy = dir.join("copy.docx");
-        let on_file = |p: &std::path::Path| wordcraft_engine::io::open_path(p).unwrap().plain_text(wordcraft_doc::StoryRef::Body);
+        let on_file = |p: &std::path::Path| quill_engine::io::open_path(p).unwrap().plain_text(quill_doc::StoryRef::Body);
         let mut a = app();
         a.run("file.open", json!({"path": path.to_string_lossy()})).unwrap();
         a.run("mailings.recipients", json!({"csv": "Name\nAda"})).unwrap();
@@ -2965,8 +2965,8 @@ fn opened_files_are_not_autosaved_until_the_user_saves() {
     assert!(a.session.dirty);
     a.autosave_tick(monotonic_ms() + 10_000.0);
     assert!(!a.session.dirty);
-    let saved = wordcraft_engine::io::open_path(&path).unwrap();
-    assert!(saved.plain_text(wordcraft_doc::StoryRef::Body).contains("Typed More Original"));
+    let saved = quill_engine::io::open_path(&path).unwrap();
+    assert!(saved.plain_text(quill_doc::StoryRef::Body).contains("Typed More Original"));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -3029,13 +3029,13 @@ fn cancelling_open_keeps_autosave() {
     a.run("file.save", json!({"path": path.to_string_lossy()})).unwrap();
     assert!(a.autosaves());
     a.run("file.open", json!({})).unwrap();
-    assert!(a.autosaves(), "the picker was cancelled; nothing was replaced");
+    assert!(a.autosaves(), "the picker was canceled; nothing was replaced");
 
     a.run("text.insert", json!({"text": " continues"})).unwrap();
     a.autosave_tick(monotonic_ms() + 10_000.0);
     assert!(!a.session.dirty);
-    let saved = wordcraft_engine::io::open_path(&path).unwrap();
-    assert!(saved.plain_text(wordcraft_doc::StoryRef::Body).contains("chapter continues"));
+    let saved = quill_engine::io::open_path(&path).unwrap();
+    assert!(saved.plain_text(quill_doc::StoryRef::Body).contains("chapter continues"));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -3066,10 +3066,10 @@ fn autosave_failures_are_reported_once() {
 /// Web Save of an opened .docm downloads a .docm, so its macros stay (Codex review, docm lane).
 #[test]
 fn web_save_keeps_the_opened_word_format() {
-    let mut doc = wordcraft_doc::Document::new();
+    let mut doc = quill_doc::Document::new();
     doc.passthrough.insert("word/vbaProject.bin".into(), std::sync::Arc::new(vec![0xD0, 0xCF, 0x11, 0xE0, 1, 2, 3]));
     doc.passthrough.insert("word/vbaData.xml".into(), std::sync::Arc::new(b"<wne:vbaSuppData/>".to_vec()));
-    // The docx reader's list of parts the project relates to (wordcraft_docx VBA_RELATED).
+    // The docx reader's list of parts the project relates to (quill_docx VBA_RELATED).
     let related = "http://schemas.microsoft.com/office/2006/relationships/wordVbaData\tword/vbaData.xml\tapplication/vnd.ms-word.vbaData+xml\n";
     doc.passthrough.insert("wordcraft:vbaProject.related".into(), std::sync::Arc::new(related.as_bytes().to_vec()));
     let files = Arc::new(ScriptedFiles::new().in_browser().saving_suggested());
@@ -3085,7 +3085,7 @@ fn web_save_keeps_the_opened_word_format() {
         a.run("file.save", json!({})).unwrap();
         let (name, bytes) = last_save();
         assert_eq!(name, expect);
-        let back = wordcraft_engine::io::open_bytes(&name, &bytes).unwrap();
+        let back = quill_engine::io::open_bytes(&name, &bytes).unwrap();
         let macros = name.to_ascii_lowercase().ends_with('m');
         for part in ["word/vbaProject.bin", "word/vbaData.xml"] {
             assert_eq!(back.passthrough.contains_key(part), macros, "{opened}: {part}");
@@ -3096,7 +3096,7 @@ fn web_save_keeps_the_opened_word_format() {
     a.run("file.saveAs", json!({"path": "m.docx"})).unwrap();
     let (name, bytes) = last_save();
     assert_eq!(name, "m.docx");
-    assert!(!wordcraft_engine::io::open_bytes(&name, &bytes).unwrap().passthrough.contains_key("word/vbaProject.bin"));
+    assert!(!quill_engine::io::open_bytes(&name, &bytes).unwrap().passthrough.contains_key("word/vbaProject.bin"));
 }
 
 /// Task panes: two open panes on one edge sit side by side, the first outermost; a pane's ×
@@ -3147,18 +3147,18 @@ fn task_panes_share_an_edge_close_and_keep_the_styles_place() {
     h.run_steps(2);
     h.get_by_label("Float").click();
     h.run_steps(3);
-    assert_eq!(h.state().session.view.styles_pane_dock, wordcraft_engine::StylesPaneDock::Floating);
+    assert_eq!(h.state().session.view.styles_pane_dock, quill_engine::StylesPaneDock::Floating);
     let rect = h.state().ui.styles_pane_float.expect("the float rect is kept");
 
     let saved = serde_json::to_vec(&h.state().prefs()).unwrap();
     let mut next = app();
     next.apply_prefs(serde_json::from_slice(&saved).unwrap());
-    assert_eq!(next.session.view.styles_pane_dock, wordcraft_engine::StylesPaneDock::Floating);
+    assert_eq!(next.session.view.styles_pane_dock, quill_engine::StylesPaneDock::Floating);
     assert_eq!(next.ui.styles_pane_float, Some(rect));
 
     let mut junk = app();
     junk.apply_prefs(serde_json::from_str(r#"{"stylesPaneDock": "top", "stylesPaneFloat": [1, "x", 3, 4], "navPane": true}"#).unwrap());
-    assert_eq!(junk.session.view.styles_pane_dock, wordcraft_engine::StylesPaneDock::Right, "junk reads as the default");
+    assert_eq!(junk.session.view.styles_pane_dock, quill_engine::StylesPaneDock::Right, "junk reads as the default");
     assert_eq!(junk.ui.styles_pane_float, None);
     assert!(junk.session.view.nav_pane, "the rest of the file still loads");
 }
@@ -3363,9 +3363,9 @@ fn ctrl_shift_equals_on_the_zero_key_stays_superscript() {
     // The chord fires its command in that pass; the app runs it when the next pass begins (`driver_logic`).
     h.step();
     assert_eq!(h.state().ui.interface_size.percent(), Some(300), "Ctrl+Shift+= doesn't reset");
-    let pos = wordcraft_doc::Pos { story: wordcraft_doc::StoryRef::Body, path: wordcraft_doc::Path::top(0), off: 0 };
+    let pos = quill_doc::Pos { story: quill_doc::StoryRef::Body, path: quill_doc::Path::top(0), off: 0 };
     let props = h.state().session.doc.para_at(&pos).map(|p| p.props_of_char(0).clone()).unwrap_or_default();
-    assert_eq!(props.vert_align, Some(wordcraft_doc::props::VertAlign::Superscript), "Ctrl+Shift+= runs Superscript");
+    assert_eq!(props.vert_align, Some(quill_doc::props::VertAlign::Superscript), "Ctrl+Shift+= runs Superscript");
 }
 
 /// #980: F11 and View › Full Screen (`view.fullScreen`) take the window to full screen; a
@@ -3505,14 +3505,30 @@ fn ui_palette_sets_reads_and_rejects() {
     assert_eq!(a.run("ui.palette", json!({})).unwrap()["palette"], "ember");
 }
 
+/// The setup window's defaults: they reach the next blank document, a bad value is refused and changes nothing, and
+/// closing the window counts the setup as done.
+#[test]
+fn ui_defaults_shape_new_documents_and_setup_closes_done() {
+    let mut a = app();
+    a.run("ui.defaults", json!({"font": "Georgia", "size": 14, "paper": "A4", "units": "centimeters"})).unwrap();
+    assert!(a.run("ui.defaults", json!({"size": 0})).is_err());
+    assert!(a.run("ui.defaults", json!({"paper": "Napkin"})).is_err());
+    let now = a.run("ui.defaults", json!({})).unwrap();
+    assert_eq!((now["font"].as_str(), now["size"].as_f64(), now["paper"].as_str()), (Some("Georgia"), Some(14.0), Some("A4")));
+    a.run("file.new", json!({})).unwrap();
+    assert_eq!(a.session.doc.styles.default_chr.font.as_deref(), Some("Georgia"));
+    a.run("ui.setup", json!({"value": true})).unwrap();
+    assert_eq!(a.run("ui.setup", json!({"value": false})).unwrap()["done"], true);
+}
+
 fn png_bytes(c: [u8; 4]) -> Vec<u8> {
     let img = image::RgbaImage::from_fn(20, 10, |_, _| image::Rgba(c));
 
-    wordcraft_geom::picture::encode_format(&image::DynamicImage::ImageRgba8(img).clone(), image::ImageFormat::Png).unwrap()
+    quill_geom::picture::encode_format(&image::DynamicImage::ImageRgba8(img).clone(), image::ImageFormat::Png).unwrap()
 }
 
 fn insert_picture(a: &mut WordApp, c: [u8; 4]) {
-    let data = wordcraft_engine::cmd::insert::base64_encode(&png_bytes(c));
+    let data = quill_engine::cmd::insert::base64_encode(&png_bytes(c));
     a.session.run("insert.picture", &json!({"data": data})).unwrap();
 }
 
@@ -3524,7 +3540,7 @@ fn object_count(a: &mut WordApp) -> usize {
 /// script inserts (control channel, MCP bridge) leaves the caret after it, and typing keeps it.
 #[test]
 fn inserted_picture_is_selected_for_the_user_not_for_scripts() {
-    let data = wordcraft_engine::cmd::insert::base64_encode(&png_bytes([200, 30, 30, 255]));
+    let data = quill_engine::cmd::insert::base64_encode(&png_bytes([200, 30, 30, 255]));
     for (id, params) in [("insert.picture", json!({"data": data})), ("insert.icon", json!({"id": "sun"}))] {
         let mut a = app();
         a.run(id, params.clone()).unwrap();
@@ -3839,7 +3855,7 @@ fn render_without_a_path_replies_with_the_png() {
     let Reply::Done(v) = control::handle(&mut a, &ctx, &req) else { panic!("ui.render replies at once") };
     assert_eq!(v["ok"], true, "{v}");
     assert!(v["result"].get("path").is_none(), "no file: {v}");
-    let png = wordcraft_engine::cmd::insert::base64_decode(v["result"]["png"].as_str().expect("png")).expect("base64");
+    let png = quill_engine::cmd::insert::base64_decode(v["result"]["png"].as_str().expect("png")).expect("base64");
     assert_eq!(&png[..4], b"\x89PNG", "{v}");
     assert!(v["result"]["width"].as_u64().unwrap() > 0 && v["result"]["pages"].as_u64().unwrap() >= 1, "{v}");
 }
@@ -3890,7 +3906,7 @@ fn shift_f10_opens_the_context_menu_at_the_caret() {
     h.step();
     h.step();
     assert!(h.state().canvas.context_menu_open);
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body), "Kilns fire");
+    assert_eq!(h.state().session.doc.plain_text(quill_doc::StoryRef::Body), "Kilns fire");
 }
 
 /// A file dropped in the first two font-warm-up passes is taken before the early return;
@@ -3904,7 +3920,7 @@ fn a_drop_before_font_warm_up_is_not_lost() {
     drop_files(&mut app, vec![DroppedFile { path: Some(path.clone()), name: "warmup.txt".into(), bytes: None }]);
     let mut h = harness(app);
     h.run_steps(4);
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).trim_end_matches(['\r', '\n']), "dropped text");
+    assert_eq!(h.state().session.doc.plain_text(quill_doc::StoryRef::Body).trim_end_matches(['\r', '\n']), "dropped text");
     let _ = std::fs::remove_file(&path);
 }
 
@@ -3920,7 +3936,7 @@ fn a_drop_behind_a_modal_dialog_does_nothing() {
     drop_files(&mut app, vec![DroppedFile { path: Some(path.clone()), name: "modal.txt".into(), bytes: None }]);
     let mut h = harness(app);
     h.run_steps(4);
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body), "", "nothing opened behind the dialog");
+    assert_eq!(h.state().session.doc.plain_text(quill_doc::StoryRef::Body), "", "nothing opened behind the dialog");
     assert_eq!(open_dialog(h.state()).map(|d| d.0).as_deref(), Some("font"), "the dialog stays");
     let _ = std::fs::remove_file(&path);
 }
@@ -3957,7 +3973,7 @@ fn format_painter_single_click_formats_the_target_word_and_finishes() {
     let para = h.state().session.doc.para_at(&target).unwrap();
     let got = para.props_of_char(target.off);
     assert_eq!((&got.bold, &got.italic, &got.underline), (&source.bold, &source.italic, &source.underline));
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body), text);
+    assert_eq!(h.state().session.doc.plain_text(quill_doc::StoryRef::Body), text);
     assert_ne!(para.props_of_char(text.find("DESTINO").unwrap() + "DESTINO".len()).bold, source.bold, "trailing space stays plain");
     assert_ne!(para.props_of_char(text.len() - 2).bold, source.bold, "surrounding text stays plain");
 }
@@ -4033,7 +4049,7 @@ fn format_painter_double_click_drag_and_copy_paste_preserve_target_scope() {
         }
         assert_ne!(para.props_of_char(target_end.off).bold, source.bold, "{gesture}: trailing space stays plain");
         assert_ne!(para.props_of_char(text.len() - 2).bold, source.bold, "{gesture}: surrounding text stays plain");
-        assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body), text);
+        assert_eq!(h.state().session.doc.plain_text(quill_doc::StoryRef::Body), text);
     }
 }
 
@@ -4073,4 +4089,66 @@ fn touchpad_and_mouse_scroll_speed_scaling_and_preferences() {
     restored.apply_prefs(a.prefs());
     assert_eq!(restored.ui.touchpad_scroll_speed, ScrollSpeed::Fast);
     assert_eq!(restored.ui.scroll_speed, ScrollSpeed::Fast);
+}
+
+/// Sedge format bar controls never overlap horizontally, and mini_toolbar color buttons hide labels.
+#[test]
+fn sedge_format_bar_and_mini_toolbar_never_overlap() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::{NodeT, Queryable};
+    let mut a = crate::WordApp::new(quill_engine::Session::new(quill_doc::Document::from_text("Hello world")), Default::default());
+    a.ui.setup_done = true;
+    a.run("select.all", json!({})).unwrap();
+    let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
+        |ui, app: &mut crate::WordApp| {
+            ui.ctx().set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
+            let ctx = ui.ctx().clone();
+            app.logic(&ctx);
+            app.ui(ui);
+        },
+        a,
+    );
+    for _ in 0..8 {
+        crate::test_harness::frame(&mut h);
+    }
+    let style_box =
+        h.query_all_by_role(Role::ComboBox).find(|n| n.accesskit_node().label().as_deref().is_some_and(|l| l.starts_with("Style"))).unwrap().rect();
+    let font_box = h
+        .query_all_by_role(Role::ComboBox)
+        .find(|n| n.accesskit_node().label().as_deref().is_some_and(|l| l.starts_with("Font:") && n.rect().top() < 120.0))
+        .unwrap()
+        .rect();
+    let size_box = h
+        .query_all_by_role(Role::ComboBox)
+        .find(|n| n.accesskit_node().label().as_deref().is_some_and(|l| l.starts_with("Font Size")) && n.rect().top() < 120.0)
+        .unwrap()
+        .rect();
+    let bold_btn =
+        h.query_all_by_role(Role::Button).find(|n| n.accesskit_node().label().as_deref() == Some("Bold") && n.rect().top() < 120.0).unwrap().rect();
+    assert!(style_box.max.x <= font_box.min.x + 0.5, "Style {style_box:?} overlaps Font {font_box:?}");
+    assert!(size_box.max.x <= bold_btn.min.x + 0.5, "Font Size {size_box:?} overlaps Bold {bold_btn:?}");
+
+    // Verify the side bar initially opens minimized to the rail alone (`panel: None`).
+    assert!(
+        h.query_all_by_role(Role::Button).any(|n| n.accesskit_node().label().as_deref() == Some("Show the side panel")),
+        "side bar should open minimized with expand button"
+    );
+    assert!(
+        h.query_all_by_role(Role::Button).all(|n| n.accesskit_node().label().as_deref() != Some("Hide the side panel")),
+        "side panel body should not be expanded on initial open"
+    );
+
+    // Also open context menu over selection to verify mini_toolbar color buttons stay compact icons (no full text labels overflowing)
+    // and font/size boxes don't overlap.
+    let mini_hl =
+        h.query_all_by_role(Role::Button).find(|n| n.accesskit_node().label().as_deref() == Some("Text Highlight Color") && n.rect().top() > 120.0);
+    if let Some(hl) = mini_hl {
+        assert!(hl.rect().width() < 64.0, "mini_toolbar highlight button should be icon-only, got {:?}", hl.rect());
+    }
+    // Verify Symbol dialog opens and lays out without hanging.
+    h.state_mut().run("ui.dialog", json!({"name": "symbol"})).unwrap();
+    for _ in 0..4 {
+        crate::test_harness::frame(&mut h);
+    }
+    assert!(h.query_all_by_role(Role::Dialog).next().is_some());
 }

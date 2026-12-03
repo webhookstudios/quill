@@ -75,16 +75,16 @@ fn trailing(app: &mut WordApp, ui: &mut Ui) {
             .label(tl!("Find").to_string())
             .tooltip(tl!("Find").to_string())
             .show(ui);
-        let mut st = super::state(ui.ctx(), app);
-        let mut on = st.inspector;
-        ToggleButton::new(tl!("Format").to_string(), Bind::bound(&mut on))
-            .icon(IconId::new("options"))
+        // Comments, beside Find: the comments column on the right.
+        let was = app.session.view.comments_pane;
+        let mut on = was;
+        ToggleButton::new(tl!("Comments").to_string(), Bind::bound(&mut on))
+            .icon(IconId::new("comment"))
             .icon_only()
-            .tooltip(tl!("Show or hide the Format panel").to_string())
+            .tooltip(tl!("Show or hide comments").to_string())
             .show(ui);
-        if on != st.inspector {
-            st.inspector = on;
-            super::set_state(ui.ctx(), app, st);
+        if on != was {
+            let _ = app.run("view.commentsPane", json!({"value": on}));
         }
         let face = Button::new(tl!("Export").to_string()).icon(IconId::new("export")).variant(Variant::PRIMARY);
         let opener = face.show(ui);
@@ -98,19 +98,31 @@ fn trailing(app: &mut WordApp, ui: &mut Ui) {
     }
     let opener = IconButton::new(IconId::new("more")).label(tl!("Main menu").to_string()).tooltip(tl!("Main menu").to_string()).show(ui);
     let palette = app.ui.palette.clone();
+    let appearance = app.ui.theme.code();
     Menu::new(tl!("Main menu").to_string()).opened_by(&opener.response, Trigger::Click).show(ui, |ui, _| {
-        for (label, value) in [("Follow the system", "system"), ("Light", "light"), ("Dark", "dark")] {
-            MenuItem::command(CommandRef::with_params("ui.theme", json!({"value": value}))).label(tl!(label).to_string()).show(ui);
-        }
-        Divider::horizontal().show(ui);
         Menu::submenu_row(ui, tl!("Theme").to_string(), |ui, _| {
+            let dark = ui.visuals().dark_mode;
             for (id, label, _) in crate::app::SEDGE_THEMES {
-                MenuItem::command(CommandRef::with_params("ui.palette", json!({"value": id})))
+                let out = MenuItem::command(CommandRef::with_params("ui.palette", json!({"value": id})))
                     .label((*label).to_string())
                     .radio_mark(palette == *id)
                     .show(ui);
+                // The highlighted theme shows beside the menu as a small picture of the app.
+                if out.active {
+                    super::theme_preview::show(ui.ctx(), id, label, dark, out.response.rect);
+                }
             }
         });
+        // Light, dark or the system's: the mode every theme is shown in.
+        Menu::submenu_row(ui, tl!("Light / Dark").to_string(), |ui, _| {
+            for (label, value) in [("Follow the system", "system"), ("Light", "light"), ("Dark", "dark")] {
+                MenuItem::command(CommandRef::with_params("ui.theme", json!({"value": value})))
+                    .label(tl!(label).to_string())
+                    .radio_mark(appearance == value)
+                    .show(ui);
+            }
+        });
+        MenuItem::command(CommandRef::with_params("ui.setup", json!({"value": true}))).label(tl!("Change defaults…").to_string()).show(ui);
         Divider::horizontal().show(ui);
         for (label, id) in [("New", "file.new"), ("Open…", "file.open"), ("Save", "file.save"), ("Save As…", "file.saveAs"), ("Print…", "file.print")]
         {

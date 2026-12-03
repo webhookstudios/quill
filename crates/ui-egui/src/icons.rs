@@ -11,7 +11,7 @@ use egui::{Color32, Painter, Pos2, Rect, Shape, Stroke, pos2, vec2};
 /// One row per file in `crates/ui-egui/icons/`, in sorted order: the icon's name and its document.
 ///
 /// The names come from the exporter's file names, so a reader names an icon exactly as its file does.
-static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
+static QUILL_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("accept", include_bytes!("../icons/accept.svg")),
     ("accessibility", include_bytes!("../icons/accessibility.svg")),
     ("addNote", include_bytes!("../icons/addNote.svg")),
@@ -27,6 +27,7 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("alignText", include_bytes!("../icons/alignText.svg")),
     ("altText", include_bytes!("../icons/altText.svg")),
     ("arrangeAll", include_bytes!("../icons/arrangeAll.svg")),
+    ("assistant", include_bytes!("../icons/assistant.svg")),
     ("autofit", include_bytes!("../icons/autofit.svg")),
     ("bibliography", include_bytes!("../icons/bibliography.svg")),
     ("blankPage", include_bytes!("../icons/blankPage.svg")),
@@ -120,6 +121,9 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("fonts", include_bytes!("../icons/fonts.svg")),
     ("footer", include_bytes!("../icons/footer.svg")),
     ("footnote", include_bytes!("../icons/footnote.svg")),
+    ("formatPanel", include_bytes!("../icons/formatPanel.svg")),
+    ("bookLayout", include_bytes!("../icons/bookLayout.svg")),
+    ("insertPanel", include_bytes!("../icons/insertPanel.svg")),
     ("formula", include_bytes!("../icons/formula.svg")),
     ("fullScreen", include_bytes!("../icons/fullScreen.svg")),
     ("greetingLine", include_bytes!("../icons/greetingLine.svg")),
@@ -342,11 +346,11 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
 
 /// The app icon set. Every document is drawn with the pen width 1.25 of the 20-unit view box,
 /// which the framework scales to its own stroke.
-pub static WORDCRAFT_ICONS: AppIcons = AppIcons::new("wordcraft", Some(1.25), WORDCRAFT_ICONS_TABLE);
+pub static QUILL_ICONS: AppIcons = AppIcons::new("quill", Some(1.25), QUILL_ICONS_TABLE);
 
 /// Registers the app icon set beside the framework's catalog; runs before the first pass.
 pub fn register() {
-    register_app_icons(&WORDCRAFT_ICONS);
+    register_app_icons(&QUILL_ICONS);
 }
 
 /// The app icons whose names the framework's catalog also has. The catalog wins a clash, so the
@@ -426,19 +430,19 @@ pub fn for_command(id: &str) -> IconSpec<'static> {
 }
 
 /// An Insert › Icons library icon as a value glyph, drawn from the same path data the inserted
-/// picture is rendered from (`wordcraft_render::icon_lib`).
+/// picture is rendered from (`quill_render::icon_lib`).
 pub struct LibraryGlyph<'a> {
-    icon: &'a wordcraft_render::icon_lib::Icon,
+    icon: &'a quill_render::icon_lib::Icon,
 }
 
 /// The glyph of a library icon; bind it to a local so `IconSpec::glyph(&glyph)` can borrow it.
-pub fn library_glyph(icon: &wordcraft_render::icon_lib::Icon) -> impl Glyph + '_ {
+pub fn library_glyph(icon: &quill_render::icon_lib::Icon) -> impl Glyph + '_ {
     LibraryGlyph { icon }
 }
 
 impl Glyph for LibraryGlyph<'_> {
     fn paint(&self, p: &Painter, _tokens: &UiTokens, r: Rect, c: Color32, _mirrored: bool) {
-        use wordcraft_render::icon_lib::{GRID, STROKE};
+        use quill_render::icon_lib::{GRID, STROKE};
         let s = r.width().min(r.height()) / GRID;
         let o = r.center() - vec2(GRID / 2.0 * s, GRID / 2.0 * s);
         let stroke = Stroke::new(STROKE * s, c);
@@ -481,7 +485,7 @@ mod tests {
     #[test]
     fn no_app_icon_is_shadowed_by_the_catalog() {
         let catalog = craft::ui::primitives::icon_names();
-        let names: Vec<&str> = WORDCRAFT_ICONS.icons.iter().map(|(name, _)| *name).collect();
+        let names: Vec<&str> = QUILL_ICONS.icons.iter().map(|(name, _)| *name).collect();
         let shadowed: Vec<&&str> = names.iter().filter(|name| catalog.binary_search(name).is_ok()).collect();
         assert!(shadowed.is_empty(), "the catalog has these names: {shadowed:?}");
         for (plain, own) in OWN_OVER_CATALOG {
@@ -499,10 +503,10 @@ mod tests {
     /// document draws it, not a thin line with a head.
     #[test]
     fn the_arrow_tile_is_the_block_arrow_it_inserts() {
-        let (_, bytes) = WORDCRAFT_ICONS.icons.iter().find(|(name, _)| *name == "shape.arrow").expect("shape.arrow is registered");
+        let (_, bytes) = QUILL_ICONS.icons.iter().find(|(name, _)| *name == "shape.arrow").expect("shape.arrow is registered");
         let svg = std::str::from_utf8(bytes).expect("an SVG document is text");
         let got = path_points(svg);
-        let want = wordcraft_doc::wrap::arrow_outline(wordcraft_doc::para::ShapeKind::Arrow, 14.0, 10.0);
+        let want = quill_doc::wrap::arrow_outline(quill_doc::para::ShapeKind::Arrow, 14.0, 10.0);
         assert_eq!(got.len(), want.len(), "{got:?}");
         for ((x, y), (u, v)) in got.iter().zip(want) {
             let (ex, ey) = (3.0 + u * 14.0, 5.0 + v * 10.0);

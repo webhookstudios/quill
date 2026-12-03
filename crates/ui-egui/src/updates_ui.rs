@@ -175,7 +175,7 @@ mod tests {
     /// command's own path) ends in the reason instead of a release to install (#5653).
     #[test]
     fn with_the_self_update_off_a_check_finds_nothing_and_says_why() {
-        let mut app = crate::WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut app = crate::WordApp::new(quill_engine::Session::new(quill_doc::Document::new()), crate::Services::default());
         app.set_startup_update_check(true);
         app.disable_self_update();
         assert!(!app.updates_rt.startup_check, "no check at start");
@@ -209,7 +209,7 @@ mod tests {
             let record = root.join(file);
             std::fs::create_dir_all(record.parent().unwrap()).unwrap();
             std::fs::write(&record, text).unwrap();
-            let mut app = crate::WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+            let mut app = crate::WordApp::new(quill_engine::Session::new(quill_doc::Document::new()), crate::Services::default());
             app.updates_rt.updater = craft::update::updater::Updater::new(&crate::UPDATE_APP, version)
                 .with_source(std::sync::Arc::new(|| Ok(None)))
                 .with_paths(craft::update::Paths::under(&root))

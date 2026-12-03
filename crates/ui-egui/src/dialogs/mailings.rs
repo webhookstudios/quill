@@ -18,9 +18,9 @@ use craft::ui::primitives::IconSpec;
 use craft::ui::sections::Section;
 use craft::ui::table::Table;
 use craft::ui::text::TextField;
+use quill_engine::cmd::mailings::{FilterOp, FilterRule, SortKey};
 use serde::Serialize;
 use serde_json::{Value, json};
-use wordcraft_engine::cmd::mailings::{FilterOp, FilterRule, SortKey};
 
 use super::host::{DialogHooks, Settle, open_with};
 use crate::WordApp;
@@ -127,7 +127,7 @@ fn known_field(fields: &[String], f: &str) -> bool {
 
 impl RecipientFilter {
     /// The session's current filter and sort.
-    pub fn from_session(m: &wordcraft_engine::cmd::mailings::MergeState) -> Self {
+    pub fn from_session(m: &quill_engine::cmd::mailings::MergeState) -> Self {
         let mut sort: [(String, bool); 3] = Default::default();
         for (slot, k) in sort.iter_mut().zip(&m.sort) {
             *slot = (k.field.clone(), k.descending);
@@ -189,7 +189,7 @@ pub(crate) fn merge_order(fields: &[String], rows: &[Vec<String>], filter: &Reci
     (!filter.is_empty()).then(|| {
         let (rules, sort) = filter.engine(fields);
         let mut order = vec![None; rows.len()];
-        for (k, i) in wordcraft_engine::cmd::mailings::select_records(fields, rows, &rules, &sort).into_iter().enumerate() {
+        for (k, i) in quill_engine::cmd::mailings::select_records(fields, rows, &rules, &sort).into_iter().enumerate() {
             if let Some(slot) = order.get_mut(i) {
                 *slot = Some(k + 1);
             }

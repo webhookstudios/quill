@@ -327,7 +327,7 @@ impl StackDialog for OrganizerDialog {
 
 /// Reads this document's styles live, and keeps the left selection on one that exists.
 fn organizer_prepare(app: &mut WordApp, id: DialogId) {
-    let mine = wordcraft_engine::cmd::templates::style_list(&app.session.doc);
+    let mine = quill_engine::cmd::templates::style_list(&app.session.doc);
     let mine = mine.as_array().cloned().unwrap_or_default();
     if let Some(d) = app.dialog_host.get_mut_by_id::<OrganizerDialog>(id) {
         if !mine.iter().any(|x| text_of(x, "id") == d.left) {
@@ -385,7 +385,7 @@ fn set_message(app: &mut WordApp, id: DialogId, result: Result<Value, String>) {
 mod tests {
     use super::*;
     use crate::Services;
-    use wordcraft_engine::Session;
+    use quill_engine::Session;
 
     /// OK attaches the typed template; the Organizer copies a style from it into the document through
     /// the command its Copy button runs.
@@ -395,17 +395,17 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("House.dotx");
-        let mut t = wordcraft_doc::Document::new();
-        std::sync::Arc::make_mut(&mut t.styles).upsert(wordcraft_doc::styles::Style {
+        let mut t = quill_doc::Document::new();
+        std::sync::Arc::make_mut(&mut t.styles).upsert(quill_doc::styles::Style {
             id: "Memo".into(),
             name: "Memo".into(),
-            kind: wordcraft_doc::styles::StyleKind::Paragraph,
+            kind: quill_doc::styles::StyleKind::Paragraph,
             ..Default::default()
         });
-        wordcraft_engine::io::save_path(&path, &t).unwrap();
+        quill_engine::io::save_path(&path, &t).unwrap();
         let p = path.to_string_lossy().to_string();
 
-        let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+        let mut a = WordApp::new(Session::new(quill_doc::Document::new()), Services::default());
         let mut form = TemplatesForm::read(&mut a);
         form.path = p.clone();
         for (command, params) in form.commands() {

@@ -1,6 +1,6 @@
 use super::select::{obj_size, selected, with_obj};
 use super::{CmdError, CmdResult, InlineObject, Rgb, Session, Value, Wrap, p};
-use wordcraft_doc::picfx::PicFx;
+use quill_doc::picfx::PicFx;
 
 /// `picture.crop`: the crop, and optionally the new display size, as one edit. With a size, a
 /// floating picture positioned by offsets moves by what the crop on its left/top side on the page
@@ -14,6 +14,30 @@ pub(super) fn crop(s: &mut Session, v: &Value) -> CmdResult {
     c[3] = c[3].min(0.95 - c[1]);
     let size = |k: &str| p::f32(v, k).map(|x| x.clamp(1.0, 4000.0));
     let (nw, nh) = (size("width"), size("height"));
+    // A framed picture: the crop goes under the frame, which is drawn again round what is left.
+    if let Some(look) = current_look(s) {
+        let old = look.crop;
+        with_obj(s, |o| {
+            if let InlineObject::Image { crop, w, h, float, .. } = o {
+                let full = |len: f32, lo: f32, hi: f32| len / (1.0 - lo - hi).max(0.05);
+                let (left, top) = (if float.flip_h { 2 } else { 0 }, if float.flip_v { 3 } else { 1 });
+                if let Some(nw) = nw {
+                    if float.wrap != Wrap::Inline && float.h_align.is_none() {
+                        float.x += (c[left] - old[left]) * full(nw, c[0], c[2]);
+                    }
+                    *w = nw;
+                }
+                if let Some(nh) = nh {
+                    if float.wrap != Wrap::Inline && float.v_align.is_none() {
+                        float.y += (c[top] - old[top]) * full(nh, c[1], c[3]);
+                    }
+                    *h = nh;
+                }
+                *crop = [0.0; 4];
+            }
+        })?;
+        return relook(s, move |l| l.crop = c);
+    }
     with_obj(s, |o| {
         if let InlineObject::Image { crop, w, h, float, .. } = o {
             // The source's full size at the new display size (the visible part is 1-lo-hi of it).
@@ -54,10 +78,10 @@ pub struct OriginalSize {
 pub fn original_size(s: &Session, media: &str) -> Option<OriginalSize> {
     let key = s.originals.get(media).map_or(media, String::as_str);
     let bytes = s.doc.media.get(key).or_else(|| s.doc.media.get(media))?;
-    if let Some((pw, ph)) = wordcraft_render::image_size(bytes) {
+    if let Some((pw, ph)) = quill_render::image_size(bytes) {
         return Some(OriginalSize { w: pw as f32 * 0.75, h: ph as f32 * 0.75, pixels: Some((pw, ph)) });
     }
-    let (w, h, _) = wordcraft_render::metafile_size(bytes)?;
+    let (w, h, _) = quill_render::metafile_size(bytes)?;
     Some(OriginalSize { w, h, pixels: None })
 }
 
@@ -189,12 +213,12 @@ pub(super) fn adjust_media(
 ) -> CmdResult {
     let bytes = s.doc.media.get(base).cloned().ok_or_else(|| CmdError::Failed("picture data missing".into()))?;
     // Within the budget pictures are drawn within, checked from the header first (#3644, #3647).
-    let img = wordcraft_geom::picture::decode(&bytes, wordcraft_geom::MAX_DECODED_BYTES).map_err(|e| match e {
-        wordcraft_geom::picture::Refusal::TooLarge { .. } => too_large(),
+    let img = quill_geom::picture::decode(&bytes, quill_geom::MAX_DECODED_BYTES).map_err(|e| match e {
+        quill_geom::picture::Refusal::TooLarge { .. } => too_large(),
         e => CmdError::Failed(format!("can't decode the picture: {e}")),
     })?;
     let out = f(img)?;
-    let png = wordcraft_geom::picture::encode_png(&out).map_err(CmdError::Failed)?;
+    let png = quill_geom::picture::encode_png(&out).map_err(CmdError::Failed)?;
     let key = s.doc.add_media(png, "png");
     // Chain onto the ultimate original (the base's, or the current picture's when the base
     // is itself derived), so Reset Picture always finds it.
@@ -224,7 +248,7 @@ fn too_large() -> CmdError {
 /// A `w` × `h` bitmap of `fill` for an edit to draw on, refused when the picture it makes would be
 /// too large to draw (two RGBA buffers within the decode budget), before it is allocated (#3611).
 fn canvas(w: u32, h: u32, fill: [u8; 4]) -> Result<image::RgbaImage, CmdError> {
-    if !wordcraft_geom::decode_fits(w, h, wordcraft_geom::MAX_DECODED_BYTES) {
+    if !quill_geom::decode_fits(w, h, quill_geom::MAX_DECODED_BYTES) {
         return Err(too_large());
     }
     Ok(image::RgbaImage::from_pixel(w, h, image::Rgba(fill)))
@@ -248,32 +272,75 @@ pub struct PictureLook {
     pub effect: Option<String>,
     pub style: Option<String>,
     pub border: Option<(Rgb, u32)>,
+    /// The crop (left, top, right, bottom fractions of `base`), cut before the style is drawn, so a frame goes round
+    /// what the crop leaves instead of being cut away with it; the object's own crop stays zero.
+    pub crop: [f32; 4],
     /// The drawn bitmap: a media key that names other bytes later (undo then a new picture
     /// reusing the key) is not this look's.
     pub drawn: std::sync::Arc<Vec<u8>>,
 }
 
+/// The look drawn on the picture `media` names, while that bitmap is still the one it drew.
+fn look_of(s: &Session, media: &str) -> Option<PictureLook> {
+    let cur = s.doc.media.get(media)?;
+    s.picture_looks.get(media).filter(|l| std::sync::Arc::ptr_eq(cur, &l.drawn) && s.doc.media.contains_key(&l.base)).cloned()
+}
+
+/// The selected picture's look, when it has a style or border drawn on it (an effect alone has no frame to keep).
+fn current_look(s: &Session) -> Option<PictureLook> {
+    let (_, InlineObject::Image { media, .. }) = selected(s)? else { return None };
+    look_of(s, &media).filter(|l| l.style.is_some() || l.border.is_some())
+}
+
+/// What crop mode shows for picture `media`: the bitmap under its frame and the crop cut from it, when it has a
+/// frame; `None` for a picture whose own crop is what shows.
+pub fn crop_source(s: &Session, media: &str) -> Option<(String, [f32; 4])> {
+    look_of(s, media).filter(|l| l.style.is_some() || l.border.is_some()).map(|l| (l.base, l.crop))
+}
+
+/// `img` with `crop` (fractions of each side) cut away.
+fn cut(img: image::DynamicImage, crop: [f32; 4]) -> image::DynamicImage {
+    if crop.iter().all(|c| *c <= 0.0) {
+        return img;
+    }
+    let (w, h) = (img.width() as f32, img.height() as f32);
+    let (x, y) = ((crop[0] * w).round() as u32, (crop[1] * h).round() as u32);
+    let cw = ((1.0 - crop[0] - crop[2]).max(0.05) * w).round().max(1.0) as u32;
+    let ch = ((1.0 - crop[1] - crop[3]).max(0.05) * h).round().max(1.0) as u32;
+    img.crop_imm(x.min(img.width().saturating_sub(1)), y.min(img.height().saturating_sub(1)), cw, ch)
+}
+
 /// Change the selected picture's effect, style or border and draw it again from the bitmap
-/// under them (effect, then style, then border).
+/// under them (the crop, then effect, then style, then border).
 pub(super) fn relook(s: &mut Session, change: impl FnOnce(&mut PictureLook)) -> CmdResult {
     let (_, o) = selected(s).ok_or_else(|| CmdError::Disabled("no picture".into()))?;
-    let InlineObject::Image { media, .. } = o else { return Err(CmdError::Disabled("not a picture".into())) };
-    let cur = s.doc.media.get(&media).cloned();
-    let mut look = s
-        .picture_looks
-        .get(&media)
-        .filter(|l| cur.as_ref().is_some_and(|c| std::sync::Arc::ptr_eq(c, &l.drawn)) && s.doc.media.contains_key(&l.base))
-        .cloned()
-        .unwrap_or_else(|| PictureLook { base: media.clone(), ..Default::default() });
+    let InlineObject::Image { media, crop: own_crop, .. } = o else { return Err(CmdError::Disabled("not a picture".into())) };
+    let mut look = look_of(s, &media).unwrap_or_else(|| PictureLook { base: media.clone(), crop: own_crop, ..Default::default() });
+    let had_frame = look.style.is_some() || look.border.is_some();
     change(&mut look);
-    if look.effect.is_none() && look.style.is_none() && look.border.is_none() {
-        // Nothing left on it: the bitmap as it was.
-        let base = look.base.clone();
+    let has_frame = look.style.is_some() || look.border.is_some();
+    if look.effect.is_none() && !has_frame {
+        // Nothing left on it: the bitmap as it was, with its crop back on the object.
+        let (base, c) = (look.base.clone(), if had_frame { look.crop } else { own_crop });
         return with_obj(s, |o| {
-            if let InlineObject::Image { media, .. } = o {
+            if let InlineObject::Image { media, crop, .. } = o {
                 *media = base.clone();
+                *crop = c;
             }
         });
+    }
+    if has_frame != had_frame {
+        // A frame now: the object's crop moves under it, so the frame goes round what shows. No frame any more:
+        // the crop goes back on the object.
+        let back = if has_frame { [0.0; 4] } else { look.crop };
+        if has_frame {
+            look.crop = own_crop;
+        }
+        with_obj(s, |o| {
+            if let InlineObject::Image { crop, .. } = o {
+                *crop = back;
+            }
+        })?;
     }
     let l = look.clone();
     // Styles, borders and effects leave the file's brightness, contrast and transparency alone.
@@ -282,6 +349,7 @@ pub(super) fn relook(s: &mut Session, change: impl FnOnce(&mut PictureLook)) -> 
         &look.base,
         |_| {},
         move |img| {
+            let img = if l.style.is_some() || l.border.is_some() { cut(img, l.crop) } else { img };
             let mut img = match &l.effect {
                 Some(e) => artistic_effect(img, e),
                 None => img,
@@ -290,7 +358,7 @@ pub(super) fn relook(s: &mut Session, change: impl FnOnce(&mut PictureLook)) -> 
                 img = picture_style(img, st)?;
             }
             if let Some((c, w)) = l.border {
-                img = frame(img, w, [c.0, c.1, c.2, 255])?;
+                img = outline(img, w, [c.0, c.1, c.2, 255])?;
             }
             Ok(img)
         },
@@ -468,9 +536,106 @@ fn frame(img: image::DynamicImage, border: u32, color: [u8; 4]) -> Result<image:
     Ok(image::DynamicImage::ImageRgba8(out))
 }
 
+/// A border `border` pixels wide around what shows of the picture: a plain rectangle for a picture with no clear pixels,
+/// else a band that follows its outline, so a rounded or circular picture keeps its shape instead of sitting in a
+/// square border.
+fn outline(img: image::DynamicImage, border: u32, color: [u8; 4]) -> Result<image::DynamicImage, CmdError> {
+    let rgba = img.to_rgba8();
+    if rgba.pixels().all(|p| p.0[3] == 255) {
+        return frame(img, border, color);
+    }
+    let (w, h) = grown(rgba.width(), rgba.height(), border).ok_or_else(too_large)?;
+    let mut out = canvas(w, h, [0, 0, 0, 0])?;
+    // Chamfer distance (3-4 weights, about three per pixel) from every shown pixel, over the grown bitmap.
+    let (wu, hu) = (w as usize, h as usize);
+    let far = u32::MAX / 4;
+    let mut d = vec![far; wu * hu];
+    for (x, y, p) in rgba.enumerate_pixels() {
+        if p.0[3] >= 128 {
+            d[(y + border) as usize * wu + (x + border) as usize] = 0;
+        }
+    }
+    let at = |x: usize, y: usize| y * wu + x;
+    for y in 0..hu {
+        for x in 0..wu {
+            let mut v = d[at(x, y)];
+            if x > 0 {
+                v = v.min(d[at(x - 1, y)] + 3);
+            }
+            if y > 0 {
+                v = v.min(d[at(x, y - 1)] + 3);
+                if x > 0 {
+                    v = v.min(d[at(x - 1, y - 1)] + 4);
+                }
+                if x + 1 < wu {
+                    v = v.min(d[at(x + 1, y - 1)] + 4);
+                }
+            }
+            d[at(x, y)] = v;
+        }
+    }
+    for y in (0..hu).rev() {
+        for x in (0..wu).rev() {
+            let mut v = d[at(x, y)];
+            if x + 1 < wu {
+                v = v.min(d[at(x + 1, y)] + 3);
+            }
+            if y + 1 < hu {
+                v = v.min(d[at(x, y + 1)] + 3);
+                if x + 1 < wu {
+                    v = v.min(d[at(x + 1, y + 1)] + 4);
+                }
+                if x > 0 {
+                    v = v.min(d[at(x - 1, y + 1)] + 4);
+                }
+            }
+            d[at(x, y)] = v;
+        }
+    }
+    for (x, y, p) in out.enumerate_pixels_mut() {
+        let dist = d[at(x as usize, y as usize)] as f32 / 3.0;
+        if dist > 0.0 {
+            let k = (border as f32 + 0.5 - dist).clamp(0.0, 1.0);
+            if k > 0.0 {
+                *p = image::Rgba([color[0], color[1], color[2], (f32::from(color[3]) * k) as u8]);
+            }
+        }
+    }
+    image::imageops::overlay(&mut out, &rgba, i64::from(border), i64::from(border));
+    Ok(image::DynamicImage::ImageRgba8(out))
+}
+
 pub(super) fn picture_style(img: image::DynamicImage, style: &str) -> Result<image::DynamicImage, CmdError> {
     let m = (img.width().max(img.height()) / 40).max(4);
     Ok(match style {
+        "circle" => {
+            // The largest ellipse the picture holds, its edge smoothed over a pixel and a half.
+            let mut rgba = img.to_rgba8();
+            let (w, h) = rgba.dimensions();
+            let (cx, cy, rx, ry) = (w as f32 / 2.0, h as f32 / 2.0, w as f32 / 2.0, h as f32 / 2.0);
+            let feather = 1.5 / rx.min(ry).max(1.0);
+            for (x, y, p) in rgba.enumerate_pixels_mut() {
+                let (dx, dy) = ((x as f32 + 0.5 - cx) / rx, (y as f32 + 0.5 - cy) / ry);
+                let k = ((1.0 - (dx * dx + dy * dy).sqrt()) / feather).clamp(0.0, 1.0);
+                p.0[3] = (f32::from(p.0[3]) * k) as u8;
+            }
+            image::DynamicImage::ImageRgba8(rgba)
+        }
+        "instant" => {
+            // A white mount, deeper under the picture, with a hairline round it.
+            let (w, h) = (img.width(), img.height());
+            let (side, bottom) = (m * 2, m * 7);
+            let (pw, ph) = (w.checked_add(side * 2).ok_or_else(too_large)?, h.checked_add(side + bottom).ok_or_else(too_large)?);
+            let mut out = canvas(pw, ph, [255, 255, 255, 255])?;
+            image::imageops::overlay(&mut out, &img.to_rgba8(), i64::from(side), i64::from(side));
+            frame(image::DynamicImage::ImageRgba8(out), (m / 4).max(1), [200, 200, 200, 255])?
+        }
+        "double" => {
+            let line = (m / 3).max(2);
+            let gap = (m / 2).max(2);
+            let dark = [40, 40, 40, 255];
+            frame(frame(frame(frame(img, gap, [255, 255, 255, 255])?, line, dark)?, gap, [255, 255, 255, 255])?, line, dark)?
+        }
         "thickFrame" => frame(frame(img, m * 2, [255, 255, 255, 255])?, m / 2, [40, 40, 40, 255])?,
         "rounded" | "softEdge" => {
             let mut rgba = img.to_rgba8();
@@ -535,4 +700,30 @@ fn gaussian_kernel(sigma: f32) -> Vec<f32> {
     let weights: Vec<f32> = (0..size).map(|x| (-0.5 * ((x as f32 - mean) / sigma).powi(2)).exp()).collect();
     let total: f32 = weights.iter().sum();
     weights.into_iter().map(|v| v / total).collect()
+}
+
+#[cfg(test)]
+mod outline_tests {
+    use super::*;
+
+    /// A bordered round picture keeps its shape: the border follows the circle, so the grown bitmap's corner stays
+    /// clear while the band beside the circle's edge is the border's colour (a square border filled the corners).
+    #[test]
+    fn a_border_follows_a_round_picture() {
+        let img = image::DynamicImage::ImageRgba8(image::RgbaImage::from_pixel(80, 80, image::Rgba([10, 120, 200, 255])));
+        let round = picture_style(img, "circle").unwrap();
+        let out = outline(round, 4, [200, 30, 30, 255]).unwrap().to_rgba8();
+        assert_eq!(out.dimensions(), (88, 88));
+        assert!(out.get_pixel(1, 1).0[3] < 10, "the corner outside the circle stays clear");
+        let edge = out.get_pixel(44, 2);
+        assert!(edge.0[3] > 200 && edge.0[0] > 150, "the band at the circle's top is the border: {edge:?}");
+    }
+
+    /// A picture with no clear pixels keeps the plain rectangular border.
+    #[test]
+    fn a_border_on_a_square_picture_stays_square() {
+        let img = image::DynamicImage::ImageRgba8(image::RgbaImage::from_pixel(40, 30, image::Rgba([10, 120, 200, 255])));
+        let out = outline(img, 3, [200, 30, 30, 255]).unwrap().to_rgba8();
+        assert_eq!(out.get_pixel(0, 0).0, [200, 30, 30, 255], "the corner is border");
+    }
 }

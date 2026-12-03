@@ -16,6 +16,21 @@
   "text.on_accent": "#ffffff"
  },
  "id": "webhookstudios.lantern",
+ "light": {
+  "accent.solid": "#996c14",
+  "accent.text": "#906513",
+  "line.border": "#d7d3cc",
+  "line.control_edge": "#746b58",
+  "line.divider": "#d7d3cc",
+  "surface.background": "#f8f8f6",
+  "surface.canvas": "#dcdad6",
+  "surface.chrome": "#ebe9e5",
+  "surface.panel": "#f8f8f6",
+  "surface.sunken": "#fcfbfb",
+  "text.muted": "#746b58",
+  "text.normal": "#2a261d",
+  "text.on_accent": "#ffffff"
+ },
  "name": "Lantern",
  "schema": "craft-design-theme",
  "schema_version": 1,
@@ -38,6 +53,6 @@
    "window": 12
   }
  },
- "variants": "dark",
+ "variants": "both",
  "version": 1
 }

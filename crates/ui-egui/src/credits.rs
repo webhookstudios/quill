@@ -65,23 +65,18 @@ pub fn credits() -> Credits {
     Credits::new(contributors, models, TOTAL_COMMITS)
 }
 
-/// The About tab's contents: name, blurb, version and build, and the project links in the old About's order (site,
-/// Discord, source), one to a line.
+/// The About tab's contents: name, blurb, version and build, and the project link.
 pub fn about_info() -> AboutInfo {
-    let build = option_env!("WORDCRAFT_BUILD_SHA").map(|s| s.get(..8).unwrap_or(s)).unwrap_or(tl!("development build"));
+    let build = option_env!("QUILL_BUILD_SHA").map(|s| s.get(..8).unwrap_or(s)).unwrap_or(tl!("development build"));
     // The dialog's own "Version {version}" words the line, so this is the number and the build only.
     let version = crate::i18n::fmt(tl!("{version} ({build})"), &[("version", env!("CARGO_PKG_VERSION")), ("build", build)]);
     AboutInfo::new(
         tl!("Quill").to_string(),
-        tl!("A free, open-source word processor written from scratch in Rust.\nPart of the Crafting Apps from the ArtCraft team.").to_string(),
+        tl!("A free, open-source word processor written in Rust.\nPart of the Sedge suite by Webhook Studios.").to_string(),
         version.to_string(),
     )
-    .links([
-        AboutLink::new(tl!("getartcraft.com/apps/wordcraft").to_string(), "https://getartcraft.com/apps/wordcraft"),
-        AboutLink::new(tl!("Join us on Discord: discord.gg/artcraft").to_string(), "https://discord.gg/artcraft"),
-        AboutLink::new(tl!("Source code: github.com/storytold/wordcraft").to_string(), "https://github.com/storytold/wordcraft"),
-    ])
-    .built_with(tl!("MIT OR Apache-2.0. Copyright (c) 2026 ArtCraft Team and the WordCraft contributors.").to_string())
+    .links([AboutLink::new(tl!("Source code: github.com/webhookstudios/quill").to_string(), "https://github.com/webhookstudios/quill")])
+    .built_with(tl!("MIT OR Apache-2.0. Copyright (c) 2026 Webhook Studios. Based on WordCraft (ArtCraft Team and contributors).").to_string())
 }
 
 /// The About dialog opened on `tab`, with the Language data tab after Models (`AboutTab::App(0)`). The name

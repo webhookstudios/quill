@@ -1,9 +1,9 @@
 //! Built-in sample documents and templates (original text, generated in code).
 
+use quill_doc::para::InlineObject;
+use quill_doc::props::{Align, Border, BorderStyle, Borders, CharProps, NumRef, Rgb, TabAlign, TabLeader, TabStop, TextColor};
+use quill_doc::{Block, Document, ListKind, Paragraph, PartKind, Table, para_block};
 use std::sync::Arc;
-use wordcraft_doc::para::InlineObject;
-use wordcraft_doc::props::{Align, Border, BorderStyle, Borders, CharProps, NumRef, Rgb, TabAlign, TabLeader, TabStop, TextColor};
-use wordcraft_doc::{Block, Document, ListKind, Paragraph, PartKind, Table, para_block};
 
 fn para(text: &str) -> Paragraph {
     Paragraph::with_text(text, CharProps::default())
@@ -57,7 +57,7 @@ pub fn sample_document() -> Document {
     d.numbering = Arc::new(num);
     for (lead, rest) in [
         ("Clean as you go. ", "Leave a table the way you would like to find it."),
-        ("Label what is yours. ", "Unlabelled supplies on the commons shelf are fair game."),
+        ("Label what is yours. ", "Unlabeled supplies on the commons shelf are fair game."),
         ("Ask before you borrow. ", "Even from the shelf, a quick note helps everyone keep track."),
         ("Quiet hours ", "run from 9 to 11 on weekday mornings."),
     ] {
@@ -113,7 +113,7 @@ pub fn sample_document() -> Document {
     add(
         &mut h,
         "Visit the community board",
-        CharProps { style: Some("Hyperlink".into()), link: Some("https://getartcraft.com/".into()), ..Default::default() },
+        CharProps { style: Some("Hyperlink".into()), link: Some("https://github.com/webhookstudios/quill".into()), ..Default::default() },
     );
     add(&mut h, " for events.", CharProps::default());
     b.push(Block::Para(h));
@@ -195,7 +195,7 @@ pub fn report() -> Document {
         Block::Para(styled("Report Title", "Title")),
         Block::Para(styled("Subtitle or date", "Subtitle")),
         Block::Para(styled("Summary", "Heading1")),
-        Block::Para(para("Summarise the findings in two or three sentences.")),
+        Block::Para(para("Summarize the findings in two or three sentences.")),
         Block::Para(styled("Background", "Heading1")),
         Block::Para(para("Describe the context and the question the report answers.")),
         Block::Para(styled("Findings", "Heading1")),
@@ -208,6 +208,105 @@ pub fn report() -> Document {
     d
 }
 
+/// A document of `(text, style)` lines; an empty style is Normal.
+fn lines(items: &[(&str, &str)]) -> Document {
+    let mut d = Document::new();
+    d.body =
+        items.iter().map(|(text, style)| std::sync::Arc::new(Block::Para(if style.is_empty() { para(text) } else { styled(text, style) }))).collect();
+    d
+}
+
+/// Meeting notes: who came, the agenda, the decisions and the actions.
+pub fn meeting_notes() -> Document {
+    lines(&[
+        ("Meeting Notes", "Title"),
+        ("Date, time and place", "Subtitle"),
+        ("Attendees", "Heading1"),
+        ("Names of the people who came.", ""),
+        ("Agenda", "Heading1"),
+        ("First topic", "Heading2"),
+        ("What was said about it.", ""),
+        ("Decisions", "Heading1"),
+        ("What the group agreed.", ""),
+        ("Action items", "Heading1"),
+        ("Who does what, and by when.", ""),
+    ])
+}
+
+/// An essay: a title, an introduction, the body and a conclusion.
+pub fn essay() -> Document {
+    lines(&[
+        ("Essay Title", "Title"),
+        ("Your name · Course · Date", "Subtitle"),
+        ("Introduction", "Heading1"),
+        ("Open with the question and state your answer in one sentence.", ""),
+        ("First point", "Heading1"),
+        ("Make the point, then give the evidence for it.", ""),
+        ("Second point", "Heading1"),
+        ("Make the next point and connect it to the first.", ""),
+        ("Conclusion", "Heading1"),
+        ("Sum up what the essay showed and why it matters.", ""),
+        ("Works cited", "Heading1"),
+        ("List your sources here.", ""),
+    ])
+}
+
+/// A proposal: the problem, the plan, the cost and the timeline.
+pub fn proposal() -> Document {
+    lines(&[
+        ("Project Proposal", "Title"),
+        ("Prepared for · Prepared by · Date", "Subtitle"),
+        ("The need", "Heading1"),
+        ("Describe the problem this project solves and who it helps.", ""),
+        ("The plan", "Heading1"),
+        ("Explain what you will do, step by step.", ""),
+        ("Budget", "Heading1"),
+        ("List the costs and what each one pays for.", ""),
+        ("Timeline", "Heading1"),
+        ("Give the main dates and what is done by each.", ""),
+        ("Next steps", "Heading1"),
+        ("Say what you need from the reader to begin.", ""),
+    ])
+}
+
+/// A lesson plan: goals, materials, the steps of the lesson and how learning is checked.
+pub fn lesson_plan() -> Document {
+    lines(&[
+        ("Lesson Plan", "Title"),
+        ("Subject · Level · Length of the lesson", "Subtitle"),
+        ("Learning goals", "Heading1"),
+        ("By the end of the lesson, learners will be able to…", ""),
+        ("Materials", "Heading1"),
+        ("What you and the learners need.", ""),
+        ("Steps", "Heading1"),
+        ("Opening", "Heading2"),
+        ("How the lesson starts and draws learners in.", ""),
+        ("Main activity", "Heading2"),
+        ("What learners do, and how you support them.", ""),
+        ("Wrap-up", "Heading2"),
+        ("How the lesson closes.", ""),
+        ("Checking learning", "Heading1"),
+        ("How you will know the goals were met.", ""),
+    ])
+}
+
+/// A newsletter: a masthead, a lead story and short items.
+pub fn newsletter() -> Document {
+    lines(&[
+        ("Newsletter Name", "Title"),
+        ("Issue · Month and year", "Subtitle"),
+        ("Lead story headline", "Heading1"),
+        ("Open with the most important news of this issue, in a few short paragraphs.", ""),
+        ("In brief", "Heading1"),
+        ("Short item", "Heading2"),
+        ("A sentence or two about it.", ""),
+        ("Another short item", "Heading2"),
+        ("A sentence or two about it.", ""),
+        ("Coming up", "Heading1"),
+        ("Dates and events readers should know about.", ""),
+    ])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -215,9 +314,9 @@ mod tests {
     #[test]
     fn samples_are_valid() {
         assert_eq!(sample_document().word_count(), 361);
-        for d in [sample_document(), letter(), resume(), report()] {
+        for d in [sample_document(), letter(), resume(), report(), meeting_notes(), essay(), proposal(), lesson_plan(), newsletter()] {
             assert!(d.word_count() > 5);
-            let l = wordcraft_layout::layout(&d, &mut wordcraft_layout::LayoutCache::new(), &Default::default());
+            let l = quill_layout::layout(&d, &mut quill_layout::LayoutCache::new(), &Default::default());
             assert!(!l.pages.is_empty());
         }
     }

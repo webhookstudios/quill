@@ -33,9 +33,9 @@ static APP_SIZES: std::sync::LazyLock<std::sync::Arc<craft::theme::AppSizes>> = 
     let all = [
         ("typography.display.size", 26.0),
         ("typography.display.line_height", 32.0),
-        // The docked canvas scroll bar takes its thickness from the small handle: 6 pt is too thin a drag
-        // target beside the inspector, so Quill widens it.
-        ("size.handle.sm", 12.0),
+        // The docked canvas scroll bar takes its thickness from the small handle: 6 pt is a thin drag target
+        // beside the Format panel and 12 pt looked heavy, so Quill uses 8.
+        ("size.handle.sm", 8.0),
     ]
     .into_iter()
     .map(|(path, value)| (path.to_owned(), SizeValue::Number(value)))
@@ -108,7 +108,7 @@ impl WordApp {
         crate::icons::register();
         // Numeral › System follows the system locale, found here rather than in layout.
         if let Some(tag) = sys_locale::get_locale() {
-            wordcraft_engine::set_system_locale(&tag);
+            quill_engine::set_system_locale(&tag);
         }
         // What the window shows starts as a new window's.
         let window_ui::WindowUi {
@@ -190,7 +190,7 @@ impl WordApp {
             autosave_path: None,
             saves_in_flight: Vec::new(),
             fallback_chooser: false,
-            font_generation: wordcraft_fonts::FontDb::global().generation(),
+            font_generation: quill_fonts::FontDb::global().generation(),
             recovery_seen: false,
             no_document: None,
             parked: Default::default(),
@@ -256,7 +256,7 @@ impl WordApp {
         #[cfg(windows)]
         let (ansi, oem) = craft::codepage::windows_code_pages(locale.as_deref());
         #[cfg(not(windows))]
-        let (ansi, oem) = (1252, wordcraft_engine::cmd::text::oem_code_page(locale.as_deref()));
+        let (ansi, oem) = (1252, quill_engine::cmd::text::oem_code_page(locale.as_deref()));
         let line = self.ui.scroll_speed.wheel_factor();
         #[cfg(not(target_arch = "wasm32"))]
         let point = self.ui.touchpad_scroll_speed.touchpad_factor();
@@ -383,8 +383,8 @@ impl WordApp {
         crate::language_packs::tick(self);
         // PDFs and prints show a page reference or a REF to a missing bookmark in the
         // interface's language, as Word prints them in its own.
-        wordcraft_engine::set_bookmark_error(i18n::tr(lang, "Error! Bookmark not defined."));
-        wordcraft_engine::set_reference_error(i18n::tr(lang, "Error! Reference source not found."));
+        quill_engine::set_bookmark_error(i18n::tr(lang, "Error! Bookmark not defined."));
+        quill_engine::set_reference_error(i18n::tr(lang, "Error! Reference source not found."));
         // New documents are written in the interface's language when WordCraft can proof it
         // (a Polish interface: Polish spelling, grammar and hyphenation from the first word).
         // An English interface writes the region's English (English (UK) on a British system,

@@ -10,9 +10,9 @@ use craft::pages::ui::{PageBody, PageRegion};
 use craft::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolKey, ToolPath, ToolPointer};
 use craft::ui::primitives::{Draw, PaintShape, StrokeColor, StrokeWidth};
 use egui::Pos2;
+use quill_engine::cmd::table_draw::{self, Stroke as Kind};
+use quill_layout::DocLayout;
 use serde_json::{Value, json};
-use wordcraft_engine::cmd::table_draw::{self, Stroke as Kind};
-use wordcraft_layout::DocLayout;
 
 use crate::WordApp;
 use crate::ink::{page_under, page_xy, placed};
@@ -227,7 +227,7 @@ mod tests {
     /// Deleting a table or removing its last cells turns off the eraser.
     #[test]
     fn deleting_table_turns_off_the_eraser() {
-        let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut a = WordApp::new(quill_engine::Session::new(quill_doc::Document::new()), crate::Services::default());
         a.run("insert.table", json!({"rows": 2, "cols": 2})).unwrap();
         a.run("table.eraser", json!({"on": true})).unwrap();
         assert_eq!(a.canvas.table_tool, Some(TableTool::Erase));

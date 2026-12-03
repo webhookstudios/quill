@@ -21,12 +21,12 @@ use craft::ui::sections::Section;
 use craft::ui::style::{UiTokens, rgba_color};
 use craft::ui::text::TextField;
 use egui::{Color32, Painter, Rect, Shape, Stroke, Ui, pos2, vec2};
+use quill_doc::props::{Align, Border, BorderStyle, Borders, TableLook, Underline, VAlign};
+use quill_doc::styles::{PartFormat, PartSet, TablePart, TableStyleProps};
+use quill_doc::{CharProps, Rgb, TextColor};
+use quill_engine::cmd::table_style::{self, CELL_ALIGNS};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use wordcraft_doc::props::{Align, Border, BorderStyle, Borders, TableLook, Underline, VAlign};
-use wordcraft_doc::styles::{PartFormat, PartSet, TablePart, TableStyleProps};
-use wordcraft_doc::{CharProps, Rgb, TextColor};
-use wordcraft_engine::cmd::table_style::{self, CELL_ALIGNS};
 
 use crate::WordApp;
 use crate::colors::{ColorFieldEmpty, Palette, color_field};
@@ -717,7 +717,7 @@ pub(crate) fn open(app: &mut WordApp, name: &str, params: &Value, parent: Option
         .styles
         .styles
         .iter()
-        .filter(|s| s.kind == wordcraft_doc::StyleKind::Table && Some(&s.id) != id.as_ref())
+        .filter(|s| s.kind == quill_doc::StyleKind::Table && Some(&s.id) != id.as_ref())
         .map(|s| Base { id: s.id.clone(), name: s.name.clone(), regions: table_regions(app, &s.id) })
         .collect();
     let look = app
@@ -749,14 +749,14 @@ fn current_table_style(app: &WordApp) -> Option<String> {
     let s = &app.session;
     let (tp, _, _) = s.sel.focus.path.cell()?;
     let id = s.doc.table(s.sel.focus.story, &tp)?.props.style.clone()?;
-    s.doc.styles.get(&id).filter(|st| st.kind == wordcraft_doc::StyleKind::Table).map(|st| st.id.clone())
+    s.doc.styles.get(&id).filter(|st| st.kind == quill_doc::StyleKind::Table).map(|st| st.id.clone())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use egui_kittest::kittest::Queryable;
-    use wordcraft_engine::Session;
+    use quill_engine::Session;
 
     fn steps(h: &mut egui_kittest::Harness<'_, WordApp>) {
         for _ in 0..4 {
@@ -782,7 +782,7 @@ mod tests {
     fn the_part_picker_edits_the_part_it_shows() {
         use egui::accesskit::Toggled;
         use egui_kittest::kittest::NodeT;
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut app = WordApp::new(Session::new(quill_doc::Document::new()), crate::Services::default());
         app.run("insert.table", json!({"rows": 4, "cols": 3})).unwrap();
         app.run("table.newStyle", json!({"name": "Parts"})).unwrap();
         assert!(crate::dialogs::open(&mut app, "modifyTableStyle", &json!({})).is_some());
@@ -842,8 +842,8 @@ mod tests {
     /// Table Grid) sends explicit "no line" edges, and the header row draws no lines.
     #[test]
     fn no_border_hides_inherited_lines() {
-        use wordcraft_layout::Placed;
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        use quill_layout::Placed;
+        let mut app = WordApp::new(Session::new(quill_doc::Document::new()), crate::Services::default());
         app.run("insert.table", json!({"rows": 2, "cols": 3})).unwrap();
         app.run("table.look", json!({"headerRow": true})).unwrap();
         app.run("table.newStyle", json!({"name": "Parts", "basedOn": "Table Grid"})).unwrap();

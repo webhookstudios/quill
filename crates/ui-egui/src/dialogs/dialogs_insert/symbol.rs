@@ -205,7 +205,7 @@ impl SymbolForm {
             .doc
             .para_at(&app.session.sel.focus)
             .map(|p| app.session.doc.styles.resolve_char(p.props.style.as_deref(), &app.session.typing_props()).font)
-            .unwrap_or_else(|| wordcraft_doc::styles::BODY_FONT.to_string())
+            .unwrap_or_else(|| quill_doc::styles::BODY_FONT.to_string())
     }
 
     /// The font the grid shows: the chosen one, or the text's.
@@ -220,7 +220,7 @@ impl SymbolForm {
             return;
         }
         // The face the document's text would use (with Word's font substitutes).
-        let face = wordcraft_fonts::word::resolve(&family, false, false).face.get();
+        let face = quill_fonts::word::resolve(&family, false, false).face.get();
         self.chars = face.chars().into_iter().map(|(c, _)| c).filter(|c| !c.is_control() && !(0xD800..=0xDFFF).contains(&(*c as u32))).collect();
         self.chars_of = Some(family);
         // Keep the selection when the new font has it; otherwise its first character.
@@ -518,24 +518,40 @@ fn symbol_body(
 }
 
 /// Paints `ch` in `font` as the tile's picture. The image comes from `previews::glyph_image`.
-fn paint_glyph(cx: &ContentPainterCx<'_>, rect: egui::Rect, ch: char, font: &str, dark: bool) {
+pub(crate) fn paint_glyph(cx: &ContentPainterCx<'_>, rect: egui::Rect, ch: char, font: &str, dark: bool) {
+    use egui::emath::GuiRounding as _;
     let ctx = cx.painter.ctx();
-    let chr = wordcraft_doc::props::CharProps { font: Some(font.to_string()).filter(|f| !f.is_empty()), ..Default::default() };
+    let chr = quill_doc::props::CharProps { font: Some(font.to_string()).filter(|f| !f.is_empty()), ..Default::default() };
     let ppp = ctx.pixels_per_point();
+    let target = rect.round_to_pixels(ppp);
     // The texture is kept by what makes the picture, so a settled grid paints without rendering again.
-    let key = egui::Id::unique(("symbol-glyph", ch, font, dark, rect.width().round() as i32, rect.height().round() as i32, (ppp * 100.0) as i32));
+    let key = egui::Id::unique(("symbol-glyph", ch, font, dark, target.width().round() as i32, target.height().round() as i32, (ppp * 100.0) as i32));
     let texture = match ctx.data(|d| d.get_temp::<egui::TextureHandle>(key)) {
         Some(texture) => texture,
         None => {
+            // Only a tile in view draws its glyph, and only so many new ones a frame: a long character set opens at
+            // once and fills in as it scrolls, instead of drawing every glyph before the window shows.
+            if !cx.painter.clip_rect().intersects(target) {
+                return;
+            }
+            let pass = ctx.cumulative_pass_nr();
+            let budget = egui::Id::unique("symbol-glyph-budget");
+            let (at, used) = ctx.data(|d| d.get_temp::<(u64, u32)>(budget)).unwrap_or((pass, 0));
+            let used = if at == pass { used } else { 0 };
+            if used >= 48 {
+                ctx.request_repaint();
+                return;
+            }
+            ctx.data_mut(|d| d.insert_temp(budget, (pass, used + 1)));
             // PLAN: assumed `previews::glyph_image(..)` (ribbon-w12, dg.A6); its image goes to a texture
             // here until the tile picture hook (ribbon-w4, S-L213) takes it.
-            let Some(image) = crate::previews::glyph_image(&ch.to_string(), &chr, (rect.width(), rect.height(), ppp), dark) else { return };
-            let texture = ctx.load_texture("symbol-glyph", image, egui::TextureOptions::LINEAR);
+            let Some(image) = crate::previews::glyph_image(&ch.to_string(), &chr, (target.width(), target.height(), ppp), dark) else { return };
+            let texture = ctx.load_texture("symbol-glyph", image, egui::TextureOptions::NEAREST);
             ctx.data_mut(|d| d.insert_temp(key, texture.clone()));
             texture
         }
     };
-    cx.picture(texture.id(), rect, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), 0.0);
+    cx.picture(texture.id(), target, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), 0.0);
 }
 
 /// The Special Characters table: the character, its name and the shortcut that inserts it. Whether a
@@ -682,17 +698,36 @@ fn glyph_grid(ui: &mut Ui, form: &mut SymbolForm, dark: bool) -> bool {
     let events = {
         let chars = &form.chars;
         let mut grid =
-            TileGrid::new(word("Symbols")).select(SelectMode::Single).max_rows(8).caption(CaptionPlace::None).selection(Bind::bound(&mut selection));
+            // Comfortable tiles across a wide grid so symbols are easy to tell apart.
+            TileGrid::new(word("Symbols"))
+                .select(SelectMode::Single)
+                .zoom(0.48)
+                .card_columns(10)
+                .natural_height(true)
+                .caption(CaptionPlace::None)
+                .selection(Bind::bound(&mut selection));
         if let Some(at) = reveal {
             grid = grid.reveal(at);
         }
-        grid.show_items(ui, &source, &mut |at, _| {
-            let ch = chars.get(*at).copied().unwrap_or(' ');
-            let font = font.clone();
-            Tile::new(ch.to_string()).thumb(ThumbAspect::SQUARE, move |cx, rect| paint_glyph(cx, rect, ch, &font, dark))
-        })
-        .response
-        .events
+        // A fixed-width box about six rows of cells tall; the grid takes its whole height and the box scrolls it.
+        let width = 600.0;
+        ui.set_min_width(width);
+        egui::ScrollArea::vertical()
+            .id_salt("symbol-grid")
+            .max_height(320.0)
+            .min_scrolled_height(320.0)
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                ui.set_width(width);
+                grid.show_items(ui, &source, &mut |at, _| {
+                    let ch = chars.get(*at).copied().unwrap_or(' ');
+                    let font = font.clone();
+                    Tile::new(ch.to_string()).thumb(ThumbAspect::SQUARE, move |cx, rect| paint_glyph(cx, rect, ch, &font, dark))
+                })
+            })
+            .inner
+            .response
+            .events
     };
     let (mut picked, mut activated) = (None, false);
     for event in events {

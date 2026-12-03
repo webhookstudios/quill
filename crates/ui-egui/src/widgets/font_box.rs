@@ -78,11 +78,29 @@ pub fn font_picker<'a>(
 /// The ribbon's and mini toolbar's font box over `family`. Add Font… and Load System Installed
 /// Fonts… run their commands here; the output carries the pick and its hover preview.
 pub fn font_box(ui: &mut Ui, app: &mut WordApp, label: impl Into<Label>, family: &mut String) -> FontPickerOutput {
+    font_box_sized(ui, app, label, family, None)
+}
+
+/// [`font_box`] with its own sizing: `Sizing::FillWidth` takes the width the caller gives it instead of the field's
+/// ideal width, for a bar that sets each box's width.
+pub fn font_box_sized(
+    ui: &mut Ui,
+    app: &mut WordApp,
+    label: impl Into<Label>,
+    family: &mut String,
+    sizing: Option<craft::ui::contract::Sizing>,
+) -> FontPickerOutput {
+    use craft::ui::contract::Props as _;
     let warning = app.font_box_warning(family);
     let rows = actions();
     let catalog = Catalog::global();
     // PLAN: assumed `UiState::font_picker: FontPickerSettings`, replacing `recent_fonts` (app-hub).
-    let out = font_picker(label, Bind::bound(family), catalog, Bind::bound(&mut app.ui.font_picker), &rows, warning.as_deref()).show(ui);
+    let picker = font_picker(label, Bind::bound(family), catalog, Bind::bound(&mut app.ui.font_picker), &rows, warning.as_deref());
+    let picker = match sizing {
+        Some(s) => picker.sizing(s),
+        None => picker,
+    };
+    let out = picker.show(ui);
     if let Some(command) = out.action.and_then(action_command) {
         let _ = app.run(command, json!({}));
     }

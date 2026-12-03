@@ -1,0 +1,29 @@
+[package]
+name = "quill-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Quill command line: convert, inspect, render, run commands, MCP server"
+
+[[bin]]
+name = "quill-cli"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+quill-doc = { workspace = true }
+quill-engine = { workspace = true }
+quill-render = { workspace = true }
+quill-mcp = { workspace = true }
+quill-zotero = { workspace = true }
+serde_json = { workspace = true }
+sys-locale = "0.3"
+
+[dev-dependencies]
+quill-fonts = { workspace = true }
+quill-geom = { workspace = true, features = ["image"] }
+image = { workspace = true }
+craft-zip = { workspace = true }

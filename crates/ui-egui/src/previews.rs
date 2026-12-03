@@ -13,8 +13,8 @@ use craft::ui::list::ThumbAspect;
 use craft::ui::primitives::textures::{LoadedPicture, Revision, ThumbRender, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails};
 use craft::ui::runtime::env::Label;
 use egui::{Color32, ColorImage, Vec2};
-use wordcraft_doc::props::CharProps;
-use wordcraft_doc::{Block, Document, Paragraph, Table, para_block};
+use quill_doc::props::CharProps;
+use quill_doc::{Block, Document, Paragraph, Table, para_block};
 
 use crate::WordApp;
 
@@ -35,7 +35,7 @@ pub struct Previews {
 impl Previews {
     /// Ensure the cached family lists match the current font generation.
     fn check_fonts(&mut self) {
-        let generation = wordcraft_fonts::FontDb::global().generation();
+        let generation = quill_fonts::FontDb::global().generation();
         if self.font_gen != generation {
             self.fonts_changed();
         }
@@ -47,9 +47,9 @@ impl Previews {
         self.check_fonts();
         let lang = crate::i18n::current().code();
         if self.families.as_ref().is_none_or(|(l, _)| *l != lang) {
-            let db = wordcraft_fonts::FontDb::global();
+            let db = quill_fonts::FontDb::global();
             let mut f: Vec<String> = db.families_in(lang).into_iter().filter(|f| !f.starts_with('.')).collect();
-            for w in [wordcraft_doc::styles::BODY_FONT, wordcraft_doc::styles::HEADING_FONT] {
+            for w in [quill_doc::styles::BODY_FONT, quill_doc::styles::HEADING_FONT] {
                 if !f.iter().any(|x| x == w) {
                     f.push(w.to_string());
                 }
@@ -70,7 +70,7 @@ impl Previews {
     pub fn east_asian_families(&mut self) -> Vec<String> {
         self.families();
         if self.east_asian.is_none() {
-            let mut f: Vec<String> = wordcraft_fonts::FontDb::global()
+            let mut f: Vec<String> = quill_fonts::FontDb::global()
                 .east_asian_families()
                 .into_iter()
                 .filter(|f| !f.starts_with('.'))
@@ -102,7 +102,7 @@ impl Previews {
     pub fn fonts_changed(&mut self) {
         self.families = None;
         self.east_asian = None;
-        self.font_gen = wordcraft_fonts::FontDb::global().generation();
+        self.font_gen = quill_fonts::FontDb::global().generation();
     }
 
     /// Another document is shown: its revisions count apart from the last one's.
@@ -144,7 +144,7 @@ pub(crate) fn style_revision(app: &mut WordApp, mode: Mode) -> Revision {
     let styles = app.previews.styles_key(&app.session.doc, rev);
     preview_revision(
         styles,
-        wordcraft_fonts::FontDb::global().generation(),
+        quill_fonts::FontDb::global().generation(),
         crate::i18n::current().code(),
         app.session.view.dark_mode,
         mode == Mode::Dark,
@@ -164,18 +164,18 @@ pub(crate) fn dim(img: &mut ColorImage) {
 /// Renders an equation off the frame for [`math_picture`]: the inputs of one tile, owned so the render job
 /// can run on a queue lane.
 pub(crate) struct MathSource {
-    nodes: Arc<wordcraft_doc::math::Arg>,
+    nodes: Arc<quill_doc::math::Arg>,
     display: bool,
     pt: f32,
     aspect: [u16; 2],
     ink: Color32,
+    paper: Color32,
 }
 
 impl MathSource {
-    /// An equation of `nodes` (`display` style, font size `pt`) for a picture `aspect[0]` wide to `aspect[1]` high,
-    /// inked `ink`. The picture is an ink mask baked in `ink`, so the theme's text colour is part of its revision.
-    pub(crate) fn new(nodes: wordcraft_doc::math::Arg, display: bool, pt: f32, aspect: [u16; 2], ink: Color32) -> Self {
-        MathSource { nodes: Arc::new(nodes), display, pt, aspect, ink }
+    /// An equation rendered onto an opaque `paper` background, scaled down only if needed so it fits inside the tile.
+    pub(crate) fn on_paper(nodes: quill_doc::math::Arg, display: bool, pt: f32, aspect: [u16; 2], ink: Color32, paper: Color32) -> Self {
+        MathSource { nodes: Arc::new(nodes), display, pt, aspect, ink, paper }
     }
 
     /// The shape the tile or button shows the picture in.
@@ -195,20 +195,24 @@ impl MathSource {
 impl ThumbSource<u64> for MathSource {
     fn revision(&self, key: &u64, request: &ThumbRequest) -> Revision {
         // The key names the equation; the rest is what draws it differently.
-        Revision::of(&(*key, self.display, self.pt.to_bits(), self.aspect, self.ink.to_array(), request.side, request.pixels_per_point.to_bits()))
+        Revision::of(&(
+            *key,
+            self.display,
+            self.pt.to_bits(),
+            self.aspect,
+            self.ink.to_array(),
+            self.paper.to_array(),
+            request.side,
+            request.pixels_per_point.to_bits(),
+        ))
     }
 
     fn render(&self, _key: &u64, request: &ThumbRequest) -> ThumbRender {
-        let (nodes, display, pt, size, ink, ppp) =
-            (Arc::clone(&self.nodes), self.display, self.pt, self.size_for(request), self.ink, request.pixels_per_point);
+        let (nodes, display, pt, size, ink, paper, ppp) =
+            (Arc::clone(&self.nodes), self.display, self.pt, self.size_for(request), self.ink, self.paper, request.pixels_per_point);
         ThumbRender::Later(Box::new(move |_| {
-            Ok(match math_image(&nodes, display, pt, size.x, size.y, ppp) {
-                Some(mut img) => {
-                    for p in &mut img.pixels {
-                        *p = Color32::from_rgba_unmultiplied(ink.r(), ink.g(), ink.b(), p.a());
-                    }
-                    LoadedPicture::Image(img)
-                }
+            Ok(match math_image_fitted(&nodes, display, pt, size.x, size.y, ppp) {
+                Some(img) => LoadedPicture::Image(paint_mask_on_paper(img, ink, paper)),
                 None => LoadedPicture::Blank,
             })
         }))
@@ -230,42 +234,91 @@ pub(crate) fn math_picture<'a>(label: impl Into<Label>, key: u64, thumbnails: &'
     Picture::rendered(label, key, thumbnails, source)
 }
 
-/// An equation rasterised for a tile of `w`×`h` points, as an ink mask.
-fn math_image(nodes: &wordcraft_doc::math::Arg, display: bool, pt: f32, w: f32, h: f32, ppp: f32) -> Option<ColorImage> {
-    use wordcraft_doc::math::{Math, to_linear};
+/// Composites a white ink mask onto opaque `paper` tinted in `ink`.
+pub(crate) fn paint_mask_on_paper(mut img: ColorImage, ink: Color32, paper: Color32) -> ColorImage {
+    let [pr, pg, pb, _] = paper.to_srgba_unmultiplied();
+    let [ir, ig, ib, _] = ink.to_srgba_unmultiplied();
+    let blend = |bg: u8, fg: u8, a: u16| -> u8 { ((u16::from(bg) * (255 - a) + u16::from(fg) * a + 127) / 255) as u8 };
+    for p in &mut img.pixels {
+        let a = u16::from(p.a());
+        *p = Color32::from_rgba_unmultiplied(blend(pr, ir, a), blend(pg, ig, a), blend(pb, ib, a), 255);
+    }
+    img
+}
+
+/// Builds a one-equation helper document laid out at font size `pt` inside `page_w`.
+fn layout_math(nodes: &quill_doc::math::Arg, display: bool, pt: f32, page_w: f32) -> Option<(Document, quill_layout::DocLayout)> {
+    use quill_doc::math::{Math, to_linear};
     let props = CharProps { size: Some(pt), ..Default::default() };
     let mut p = Paragraph::with_text("", props.clone());
-    p.props.align = Some(wordcraft_doc::props::Align::Center);
+    p.props.align = Some(quill_doc::props::Align::Center);
     p.props.space_before = Some(0.0);
     p.props.space_after = Some(0.0);
-    p.props.line_spacing = Some(wordcraft_doc::props::LineSpacing::Multiple(1.0));
-    let eq = wordcraft_doc::InlineObject::Equation { linear: to_linear(nodes), display, math: Math { nodes: nodes.clone(), ..Default::default() } };
+    p.props.line_spacing = Some(quill_doc::props::LineSpacing::Multiple(1.0));
+    let eq = quill_doc::InlineObject::Equation { linear: to_linear(nodes), display, math: Math { nodes: nodes.clone(), ..Default::default() } };
     p.insert_object(0, eq, &props).ok()?;
     let mut d = Document::new();
     d.body = vec![para_block(p)];
-    d.last_section.page_w = w;
+    d.last_section.page_w = page_w;
     d.last_section.page_h = 2000.0;
     d.last_section.margin_left = 0.0;
     d.last_section.margin_right = 0.0;
     d.last_section.margin_top = 0.0;
     d.last_section.margin_bottom = 0.0;
-    let l = wordcraft_layout::layout(&d, &mut wordcraft_layout::LayoutCache::new(), &Default::default());
+    let l = quill_layout::layout(&d, &mut quill_layout::LayoutCache::new(), &Default::default());
+    Some((d, l))
+}
+
+/// Renders an equation at up to `pt` (shrunk automatically if needed so it stays inside `w`×`h`), rasterised as an ink mask.
+pub(crate) fn math_image_fitted(nodes: &quill_doc::math::Arg, display: bool, pt: f32, w: f32, h: f32, ppp: f32) -> Option<ColorImage> {
+    math_image_inner(nodes, display, pt, w, h, ppp, true)
+}
+
+/// An equation rasterised for a tile of `w`×`h` points, as an ink mask.
+#[cfg(test)]
+pub(crate) fn math_image(nodes: &quill_doc::math::Arg, display: bool, pt: f32, w: f32, h: f32, ppp: f32) -> Option<ColorImage> {
+    math_image_inner(nodes, display, pt, w, h, ppp, false)
+}
+
+fn math_image_inner(nodes: &quill_doc::math::Arg, display: bool, mut pt: f32, w: f32, h: f32, ppp: f32, fit: bool) -> Option<ColorImage> {
+    if fit {
+        let (_, measured) = layout_math(nodes, display, pt, 2000.0)?;
+        if let Some(page) = measured.pages.first() {
+            let (mut natural_w, mut natural_h) = (0.0f32, 0.0f32);
+            for it in &page.items {
+                if let quill_layout::Placed::Lines { para, .. } = it {
+                    natural_h += para.height;
+                    for line in &para.lines {
+                        if let (Some(x0), Some(x1)) = (line.xs.first(), line.xs.last()) {
+                            natural_w = natural_w.max((x1 - x0).abs());
+                        }
+                    }
+                }
+            }
+            let (avail_w, avail_h) = ((w * 0.88).max(1.0), (h * 0.86).max(1.0));
+            if natural_w > avail_w || natural_h > avail_h {
+                let scale = (avail_w / natural_w.max(1.0)).min(avail_h / natural_h.max(1.0));
+                pt = (pt * scale).max(6.0);
+            }
+        }
+    }
+    let (d, l) = layout_math(nodes, display, pt, w)?;
     let page = l.pages.first()?;
     // Centre the equation's line in the tile.
     let mid = page
         .items
         .iter()
         .find_map(|it| match it {
-            wordcraft_layout::Placed::Lines { para, y, .. } => Some(y + para.height / 2.0),
+            quill_layout::Placed::Lines { para, y, .. } => Some(y + para.height / 2.0),
             _ => None,
         })
         .unwrap_or(h / 2.0);
-    let mut opts = wordcraft_render::RenderOptions::default();
+    let mut opts = quill_render::RenderOptions::default();
     opts.display.placeholders = true;
-    let img = wordcraft_render::render_area(&d, page, wordcraft_geom::Rect::new(0.0, mid - h / 2.0, w, h), ppp, &opts);
+    let img = quill_render::render_area(&d, page, quill_geom::Rect::new(0.0, mid - h / 2.0, w, h), ppp, &opts);
     let px = img.to_straight();
     let mut out = ColorImage::from_rgba_unmultiplied([img.width as usize, img.height as usize], &px);
-    // An ink mask, tinted with the theme's text colour by `MathSource`, so the pictures read on dark tiles (#817).
+    // An ink mask, tinted with the theme's text colour (or painted over opaque paper) by `MathSource` (#817).
     ink_mask(&mut out);
     Some(out)
 }
@@ -286,20 +339,20 @@ pub fn ink_mask(img: &mut ColorImage) {
 pub fn font_sample(
     text: &str,
     props: &CharProps,
-    mark: Option<wordcraft_doc::props::VertAlign>,
+    mark: Option<quill_doc::props::VertAlign>,
     (w, h, ppp): (f32, f32, f32),
-    paper: wordcraft_doc::Rgb,
+    paper: quill_doc::Rgb,
     dark: bool,
 ) -> Option<ColorImage> {
     let mut p = Paragraph::with_text(text, props.clone());
     if let Some(v) = mark {
         let tail = CharProps { vert_align: Some(v), ..props.clone() };
         p.text.push('2');
-        p.runs.push(wordcraft_doc::Run { len: 1, props: tail });
+        p.runs.push(quill_doc::Run { len: 1, props: tail });
     }
     p.props.space_before = Some(0.0);
     p.props.space_after = Some(0.0);
-    p.props.line_spacing = Some(wordcraft_doc::props::LineSpacing::Multiple(1.0));
+    p.props.line_spacing = Some(quill_doc::props::LineSpacing::Multiple(1.0));
     snippet_blocks(
         &Document::new(),
         vec![Block::Para(p)],
@@ -323,7 +376,7 @@ pub(crate) struct SnippetOptions {
     pub(crate) height: f32,
     pub(crate) pixels_per_point: f32,
     pub(crate) margin: f32,
-    pub(crate) paper: Option<wordcraft_doc::Rgb>,
+    pub(crate) paper: Option<quill_doc::Rgb>,
     pub(crate) dark: bool,
 }
 
@@ -340,14 +393,14 @@ pub(crate) fn snippet_blocks(base: &Document, blocks: Vec<Block>, options: Snipp
     d.last_section.margin_right = margin;
     d.last_section.margin_top = margin;
     d.last_section.margin_bottom = 0.0;
-    let l = wordcraft_layout::layout(&d, &mut wordcraft_layout::LayoutCache::new(), &Default::default());
+    let l = quill_layout::layout(&d, &mut quill_layout::LayoutCache::new(), &Default::default());
     let page = l.pages.first()?;
     let mut opts = crate::canvas::screen_render_options();
     if let Some(p) = paper {
         opts.paper = p;
     }
     opts.dark = dark;
-    let img = wordcraft_render::render_area(&d, page, wordcraft_geom::Rect::new(0.0, 0.0, w + 2.0 * margin, h + margin), ppp, &opts);
+    let img = quill_render::render_area(&d, page, quill_geom::Rect::new(0.0, 0.0, w + 2.0 * margin, h + margin), ppp, &opts);
     let px = img.to_straight();
     Some(ColorImage::from_rgba_unmultiplied([img.width as usize, img.height as usize], &px))
 }
@@ -357,7 +410,7 @@ pub(crate) fn snippet_blocks(base: &Document, blocks: Vec<Block>, options: Snipp
 pub fn glyph_image(ch: &str, chr: &CharProps, (w, h, ppp): (f32, f32, f32), dark: bool) -> Option<ColorImage> {
     let chr = CharProps { size: Some(chr.size.unwrap_or(h * 0.7)), ..chr.clone() };
     let mut p = Paragraph::with_text(ch, chr);
-    p.props.align = Some(wordcraft_doc::props::Align::Center);
+    p.props.align = Some(quill_doc::props::Align::Center);
     p.props.space_before = Some(0.0);
     p.props.space_after = Some(0.0);
     snippet_blocks(

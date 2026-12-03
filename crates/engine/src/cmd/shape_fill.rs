@@ -1,13 +1,13 @@
 //! Shape Format › Shape Fill (#1500): a solid colour with its transparency, or a gradient, for
 //! every selected shape, text box and drawing canvas.
 
+use quill_doc::Pos;
+use quill_doc::fill::{Fill, Gradient, GradientFlip, GradientKind, PathShape};
+use quill_doc::para::InlineObject;
+use quill_doc::props::Rgb;
+use quill_doc::wordart::GradStop;
 use serde_json::Value;
 use std::sync::Arc;
-use wordcraft_doc::Pos;
-use wordcraft_doc::fill::{Fill, Gradient, GradientFlip, GradientKind, PathShape};
-use wordcraft_doc::para::InlineObject;
-use wordcraft_doc::props::Rgb;
-use wordcraft_doc::wordart::GradStop;
 
 use super::objects::{edit_obj, picked_objects, selected_all};
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
@@ -21,7 +21,7 @@ pub fn specs() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("shape.fill", "Shape Fill", "Shape Format › Shape Styles", shape_fill)
             .params(
-                r#"{"color": "RRGGBB" | null, "transparency"?: %} | {"gradient": {"stops": [{"pos": %, "color": "RRGGBB", "transparency"?: %}], "type"?: "linear|radial|rectangular|path", "angle"?: deg, "focus"?: [l, t, r, b], "tile"?: [l, t, r, b], "scaled"?: bool, "rotateWithShape"?: bool}}  (tile: percent insets of the gradient's area; scaled: a linear angle scaled with the shape; a colour alone keeps the shape's transparency; angle: linear only, 0 = left to right, 90 = top to bottom; focus: percent insets of where a radial, rectangular or path gradient starts; applies to every selected shape, text box and canvas background)"#,
+                r#"{"color": "RRGGBB" | null, "transparency"?: %} | {"gradient": {"stops": [{"pos": %, "color": "RRGGBB", "transparency"?: %}], "type"?: "linear|radial|rectangular|path", "angle"?: deg, "focus"?: [l, t, r, b], "tile"?: [l, t, r, b], "scaled"?: bool, "rotateWithShape"?: bool}}  (tile: percent insets of the gradient's area; scaled: a linear angle scaled with the shape; a color alone keeps the shape's transparency; angle: linear only, 0 = left to right, 90 = top to bottom; focus: percent insets of where a radial, rectangular or path gradient starts; applies to every selected shape, text box and canvas background)"#,
             )
             .when(super::objects::has_shape_or_canvas),
     ]
@@ -305,8 +305,8 @@ pub fn path_direction_name(focus: [f32; 4]) -> String {
 /// Stop editing for the Format Shape pane's gradient stops bar. Stops stay in position order; a
 /// gradient keeps 2 to `MAX_STOPS` of them.
 pub mod stops {
-    use wordcraft_doc::props::Rgb;
-    use wordcraft_doc::wordart::{GradStop, MAX_STOPS};
+    use quill_doc::props::Rgb;
+    use quill_doc::wordart::{GradStop, MAX_STOPS};
 
     /// The gradient's colour and transparency at `pos` (percent).
     pub fn at(stops: &[GradStop], pos: f32) -> (Rgb, f32) {
@@ -360,8 +360,8 @@ pub mod stops {
 #[cfg(test)]
 mod tests {
     use super::{Change, params, parse, stops};
+    use quill_doc::fill::{Fill, Gradient, GradientFlip, GradientKind, PathShape};
     use std::sync::Arc;
-    use wordcraft_doc::fill::{Fill, Gradient, GradientFlip, GradientKind, PathShape};
 
     /// The variations Word writes for accent 1 (`tint`/`shade` with `satMod`, observed in Word 365).
     #[test]
@@ -386,7 +386,7 @@ mod tests {
         assert_eq!(g.stops[1].color, g.stops[2].color);
         assert!(g.stops.iter().all(|s| s.color.0 > c.0 && s.color.1 > c.1), "lighter than the accent");
         let Fill::Gradient(g) = &dark[1].0 else { panic!() };
-        assert_eq!(g.stops[2].color, c.modified("satMod", 1.15), "the last dark stop is the colour itself");
+        assert_eq!(g.stops[2].color, c.modified("satMod", 1.15), "the last dark stop is the color itself");
     }
 
     #[test]
@@ -420,8 +420,8 @@ mod tests {
         }
         assert!(matches!(parse(&params(None)), Ok(Change::None)));
     }
-    use wordcraft_doc::props::Rgb;
-    use wordcraft_doc::wordart::{GradStop, MAX_STOPS};
+    use quill_doc::props::Rgb;
+    use quill_doc::wordart::{GradStop, MAX_STOPS};
 
     fn st(pos: f32, c: u8, transparency: f32) -> GradStop {
         GradStop { pos, color: Rgb(c, c, c), transparency }

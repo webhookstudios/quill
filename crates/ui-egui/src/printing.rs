@@ -11,7 +11,7 @@ pub fn commands(app: &crate::WordApp) -> Vec<Value> {
         Some(_) => true,
         None => false,
     };
-    let submit_params = "pagesPerSheet?: 1|2|4|6|9|16|booklet|bookletReverse; range?: all|current|selection|custom; pages?: string (1-3,5); parity?: all|odd|even; copies?: integer 1..999; collate?: bool; orientation?: auto|portrait|landscape; paper?: none|Letter|Legal|A4|… (Layout › Size names: Scale to paper size, every page scaled onto that paper and centred; the document is unchanged). Native uses the selected printer, duplex and grayscale from ui.printSettings; omitted copies/collation use current settings. Browser printing opens its dialog. Submits only when explicitly executed.";
+    let submit_params = "pagesPerSheet?: 1|2|4|6|9|16|booklet|bookletReverse; range?: all|current|selection|custom; pages?: string (1-3,5); parity?: all|odd|even; copies?: integer 1..999; collate?: bool; orientation?: auto|portrait|landscape; paper?: none|Letter|Legal|A4|… (Layout › Size names: Scale to paper size, every page scaled onto that paper and centered; the document is unchanged). Native uses the selected printer, duplex and grayscale from ui.printSettings; omitted copies/collation use current settings. Browser printing opens its dialog. Submits only when explicitly executed.";
     vec![
         json!({"id":"ui.printSettings", "label":"Print settings", "location":"File › Print", "shortcut":null,
             "params":"printer?: discovered name; copies?: integer 1..999; duplex?: printerDefault|off|longEdge|shortEdge|null; grayscale?: bool; refresh?: bool. Empty params inspect printer/copies/duplex/grayscale, printers, busy/discovering/ready and status/detail. Updates are atomic; refresh discovers only on native hosts. Never submits or opens a dialog.",
@@ -22,7 +22,7 @@ pub fn commands(app: &crate::WordApp) -> Vec<Value> {
         json!({"id":"ui.printSubmit", "label":"Submit print job", "location":"File › Print", "shortcut":null, "params":submit_params, "enabled":enabled}),
         json!({"id":"ui.print", "label":"Print (alias of ui.printSubmit)", "location":"File › Print", "shortcut":null, "params":submit_params, "enabled":enabled}),
         json!({"id":"ui.printCancel", "label":"Cancel printing", "location":"File › Print", "shortcut":null,
-            "params":"none. Stops the job being submitted if it hasn't started reaching the spooler (it may wait on a sleeping printer's driver); returns cancelled: true when nothing will be sent, false when the job was already being sent (cancel it from the system's print queue).",
+            "params":"none. Stops the job being submitted if it hasn't started reaching the spooler (it may wait on a sleeping printer's driver); returns canceled: true when nothing will be sent, false when the job was already being sent (cancel it from the system's print queue).",
             "enabled": app.services.print.is_some() && app.printing.busy()}),
     ]
 }
@@ -129,12 +129,12 @@ pub(crate) fn print_page(app: &mut crate::WordApp, params: &Value) -> Result<Val
     }
     if let Some(value) = object.get("paper") {
         match value.as_str() {
-            Some(paper) if paper == NO_SCALING || wordcraft_geom::paper_by_name(paper).is_some() => next.paper = paper.to_owned(),
+            Some(paper) if paper == NO_SCALING || quill_geom::paper_by_name(paper).is_some() => next.paper = paper.to_owned(),
             _ => return Err("paper must be none or a Layout › Size name".into()),
         }
     }
     if let Some(value) = object.get("pages") {
-        let pages = value.as_str().filter(|pages| pages.chars().count() <= wordcraft_engine::print::MAX_SPEC_CHARS);
+        let pages = value.as_str().filter(|pages| pages.chars().count() <= quill_engine::print::MAX_SPEC_CHARS);
         next.pages = pages.ok_or("pages must be a page list of at most 500 characters")?.to_owned();
     }
     let restarts = next.range != app.print.settings.range || next.pages != app.print.settings.pages || next.parity != app.print.settings.parity;
@@ -195,7 +195,7 @@ pub fn cancel(app: &mut crate::WordApp) -> Result<Value, String> {
     if !app.printing.busy() {
         return Err("no print job is being submitted".into());
     }
-    let spool = app.services.print.clone().ok_or("cancelling a print job isn't available here")?;
+    let spool = app.services.print.clone().ok_or("canceling a print job isn't available here")?;
     if !spool.cancel_latest() {
         app.status(tl!("Cancellation could not be confirmed here. The printer driver may still be processing the job. If it appears in the system's print queue, cancel it there."));
         return Ok(json!({"cancelled": false}));
@@ -205,7 +205,7 @@ pub fn cancel(app: &mut crate::WordApp) -> Result<Value, String> {
     let old = std::mem::take(&mut app.printing);
     app.printing.settings = old.settings;
     app.printing.printers = old.printers;
-    app.status(tl!("Printing cancelled. Nothing was sent to the printer."));
+    app.status(tl!("Printing canceled. Nothing was sent to the printer."));
     Ok(json!({"cancelled": true}))
 }
 
@@ -289,17 +289,17 @@ pub fn submit(app: &mut crate::WordApp, params: &Value) -> Result<Value, String>
         app.session.doc.settings.page_picture = picture;
     }
     let result = pdf.and_then(|(bytes, plan)| {
-        if chooses && plan.chosen.checked_mul(settings.copies as usize).is_none_or(|pages| pages > wordcraft_engine::print::MAX_PRINT_PAGES) {
+        if chooses && plan.chosen.checked_mul(settings.copies as usize).is_none_or(|pages| pages > quill_engine::print::MAX_PRINT_PAGES) {
             return Err("the selected pages and copies exceed the print-job page limit".into());
         }
         let len = bytes.len();
         let mut print_options = Vec::new();
         let orientation = params.get("orientation").and_then(|v| v.as_str()).unwrap_or(&app.print.settings.orientation);
-        let mode = wordcraft_engine::print::imposition(params).map_err(|e| e.to_string())?;
-        let is_landscape = if mode != wordcraft_engine::print::Imposition::Single {
-            let markup = wordcraft_engine::cmd::file::export_options(&app.session, &pdf_params).markup;
+        let mode = quill_engine::print::imposition(params).map_err(|e| e.to_string())?;
+        let is_landscape = if mode != quill_engine::print::Imposition::Single {
+            let markup = quill_engine::cmd::file::export_options(&app.session, &pdf_params).markup;
             let lay = app.session.export_layout_with(markup);
-            wordcraft_engine::print::sheets(params, &lay, app.session.current_pages(&lay))
+            quill_engine::print::sheets(params, &lay, app.session.current_pages(&lay))
                 .map_err(|e| e.to_string())?
                 .first()
                 .is_some_and(|s| s.width > s.height)
@@ -312,7 +312,7 @@ pub fn submit(app: &mut crate::WordApp, params: &Value) -> Result<Value, String>
             lay.pages.first().is_some_and(|p| p.w > p.h)
         };
         // Scale to paper size: ask the printer for that paper too, so it takes it from the right tray.
-        if let Some(media) = wordcraft_engine::print::paper(params).ok().flatten().and_then(|(name, _, _)| pwg_media(name)) {
+        if let Some(media) = quill_engine::print::paper(params).ok().flatten().and_then(|(name, _, _)| pwg_media(name)) {
             print_options.push(("media".into(), media.into()));
         }
         if is_landscape {
@@ -346,7 +346,7 @@ mod tests {
     /// Every Layout › Size paper has a printer media name (#2108) the spooler accepts as a keyword.
     #[test]
     fn every_paper_size_has_a_media_name() {
-        for (name, _, _) in wordcraft_geom::PAPER_SIZES {
+        for (name, _, _) in quill_geom::PAPER_SIZES {
             let media = super::pwg_media(name).unwrap_or_else(|| panic!("{name} has no media name"));
             assert!(media.len() <= 64 && media.bytes().all(|b| b.is_ascii_graphic() && !matches!(b, b'/' | b':' | b'=' | b'"')), "{media}");
         }

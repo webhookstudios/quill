@@ -3,14 +3,14 @@
 //! {"button": n}` to answer a question Zotero is asking (agents; people click the dialog).
 //!
 //! A command runs on a background thread that holds the socket to Zotero. Each call Zotero makes
-//! is handed to the UI thread, answered against the session by [`wordcraft_zotero::Bridge`] in
+//! is handed to the UI thread, answered against the session by [`quill_zotero::Bridge`] in
 //! [`poll`], and the answer goes back to the thread. Zotero's questions (`Document_displayAlert`)
 //! become a dialog; the thread waits until the user answers.
 
 use std::sync::mpsc::{Receiver, Sender};
 
+use quill_zotero::{Bridge, Call, Command, Host};
 use serde_json::{Value, json};
-use wordcraft_zotero::{Bridge, Call, Command, Host};
 
 // PLAN: assumed `dialogs::host` is visible to `zotero` (dg.A1, dialogs-w13).
 use craft::ui::dialog::{DialogId, PromptChoice, StandardPrompt, dialog_id};
@@ -35,10 +35,10 @@ struct Alert {
 #[derive(Default)]
 pub struct ZoteroLink {
     /// Where Zotero listens (default `127.0.0.1:23116`).
-    pub options: wordcraft_zotero::client::Options,
+    pub options: quill_zotero::client::Options,
     bridge: Bridge,
     calls: Option<Receiver<Pending>>,
-    done: Option<Receiver<Result<wordcraft_zotero::Outcome, String>>>,
+    done: Option<Receiver<Result<quill_zotero::Outcome, String>>>,
     alert: Option<Alert>,
     /// The command in flight.
     pub busy: Option<Command>,
@@ -110,7 +110,7 @@ fn start(app: &mut WordApp, cmd: Command, ctx: Option<egui::Context>) -> Result<
     app.host.jobs().spawn(
         "zotero",
         Box::new(move || {
-            let r = wordcraft_zotero::client::run_command(&opts, cmd, &mut |call| {
+            let r = quill_zotero::client::run_command(&opts, cmd, &mut |call| {
                 let (tx, rx) = channel();
                 if call_tx.send(Pending { call: call.clone(), reply: tx }).is_err() {
                     return Err("Quill closed the document".into());
@@ -212,7 +212,7 @@ pub fn poll(app: &mut WordApp, ctx: &egui::Context) {
         match r {
             Ok(o) => {
                 app.zotero.last = Some(json!({"command": name, "completed": o.completed, "calls": o.calls, "errors": o.errors}));
-                app.status(if o.completed { tl!("Zotero: done") } else { tl!("Zotero: cancelled") });
+                app.status(if o.completed { tl!("Zotero: done") } else { tl!("Zotero: canceled") });
             }
             Err(e) => {
                 app.zotero.last = Some(json!({"command": name, "error": e}));
@@ -279,10 +279,10 @@ fn settle_question(app: &mut WordApp, _ctx: &egui::Context, id: DialogId) -> Set
 mod tests {
     use std::net::TcpListener;
 
+    use quill_doc::{Document, StoryRef};
+    use quill_engine::Session;
+    use quill_zotero::wire;
     use serde_json::{Value, json};
-    use wordcraft_doc::{Document, StoryRef};
-    use wordcraft_engine::Session;
-    use wordcraft_zotero::wire;
 
     use crate::{Services, WordApp};
 
@@ -326,7 +326,7 @@ mod tests {
             json!(["Document_complete", [1]]),
         ]);
         let mut app = WordApp::new(Session::new(Document::from_text("Cite: ")), Services::default());
-        app.session.sel = wordcraft_engine::Selection::caret(wordcraft_doc::Pos::body(0, 6));
+        app.session.sel = quill_engine::Selection::caret(quill_doc::Pos::body(0, 6));
         app.zotero.options.addr = addr;
         let ctx = egui::Context::default();
         app.ctx = Some(ctx.clone());

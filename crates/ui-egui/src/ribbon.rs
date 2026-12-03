@@ -34,14 +34,14 @@ mod tabs;
 mod underline;
 mod view;
 
-pub(crate) use arrange::wrap_text_items;
+pub(crate) use arrange::{WRAP_STYLES, wrap_text_items};
 use charts::{chart_design, smart_art_design};
 use common::custom_groups;
 pub(crate) use common::weight_menu;
 pub(crate) use context_menu::command_menu;
 use design::design;
 use draw::draw;
-pub(crate) use galleries::clear_white_paper;
+pub(crate) use galleries::table_style_image;
 use home::home;
 use insert::insert;
 #[cfg(test)]
@@ -100,7 +100,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
         app.ui.tab = prev;
     }
     // Outline view brings up the Outlining tab; closing it goes back.
-    if app.session.view.mode == wordcraft_layout::ViewMode::Outline {
+    if app.session.view.mode == quill_layout::ViewMode::Outline {
         if app.outline_prev_tab.is_none() {
             app.outline_prev_tab = Some(app.ui.tab.clone());
             app.ui.tab = "Outlining".into();
@@ -137,7 +137,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
             // A custom tab's name is the user's own text: shown as typed.
             let label = if *custom { name.clone() } else { tl!(name.as_str()).to_string() };
             let tab = RibbonTab::new(name.clone(), label);
-            let contextual = wordcraft_engine::ribbon::CONTEXTUAL_TABS.contains(&name.as_str()) && !user_tabs.iter().any(|e| e.name == *name);
+            let contextual = quill_engine::ribbon::CONTEXTUAL_TABS.contains(&name.as_str()) && !user_tabs.iter().any(|e| e.name == *name);
             if contextual { tab.contextual() } else { tab }
         })
         .collect();

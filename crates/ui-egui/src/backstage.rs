@@ -81,7 +81,7 @@ pub(crate) fn scope() -> craft::ui::runtime::commands::CommandScope {
 }
 
 /// A personal template: what the gallery needs of a listing entry.
-type PersonalTemplate = wordcraft_engine::cmd::user_templates::PersonalTemplate;
+type PersonalTemplate = quill_engine::cmd::user_templates::PersonalTemplate;
 
 /// The templates folder setting and the listing File › New shows for it.
 #[derive(Clone)]

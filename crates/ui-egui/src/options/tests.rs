@@ -1,5 +1,5 @@
+use quill_geom::Unit;
 use serde_json::json;
-use wordcraft_geom::Unit;
 
 use craft::ui::patterns::preferences::{PrefValue, PreferencesModel};
 
@@ -8,7 +8,7 @@ use crate::prefs::{Prefs, legacy_ui_json};
 use crate::{Services, StatusCount, WordApp};
 
 fn app() -> WordApp {
-    WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Services::default())
+    WordApp::new(quill_engine::Session::new(quill_doc::Document::new()), Services::default())
 }
 
 /// Runs `f` over a model of `app` inside one frame of a headless harness.
@@ -94,11 +94,11 @@ fn the_dictionaries_folder_survives_a_restart() {
     let mut a = app();
     a.run("file.options", json!({"dictionariesFolder": dir.to_string_lossy()})).unwrap();
     let saved = serde_json::to_vec(&a.prefs()).unwrap();
-    wordcraft_engine::proof::hunspell::set_dictionary_dir(None);
+    quill_engine::proof::hunspell::set_dictionary_dir(None);
     let mut b = app();
     b.apply_prefs(serde_json::from_slice::<Prefs>(&saved).unwrap());
     assert_eq!(b.session.prefs.dictionaries_folder.as_deref(), Some(dir.to_string_lossy().as_ref()));
-    assert_eq!(wordcraft_engine::proof::hunspell::search_dirs(None).first(), Some(&dir), "searched first");
+    assert_eq!(quill_engine::proof::hunspell::search_dirs(None).first(), Some(&dir), "searched first");
 }
 
 /// #1792: Check spelling as you type is saved with the other proofing choices.
@@ -247,7 +247,7 @@ fn length_units_follow_the_interface_language() {
 
 #[test]
 fn screen_paper_color_options_round_trip_and_work_without_a_document() {
-    use wordcraft_engine::cmd::view::PaperColor;
+    use quill_engine::cmd::view::PaperColor;
     let mut a = app();
     a.start_screen();
     a.run("view.paperColor", json!({"value":"green"})).unwrap();

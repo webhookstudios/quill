@@ -2,17 +2,17 @@
 //! Text Pane, Add Shape, Promote, Demote), change its layout and colours, reset it.
 //!
 //! A SmartArt graphic is an inline [`InlineObject::Graphic`] whose graphic keeps its model
-//! ([`SmartArtSpec`]); WordCraft lays it out and draws it (see `wordcraft_docx::smart_art_items`)
+//! ([`SmartArtSpec`]); WordCraft lays it out and draws it (see `quill_docx::smart_art_items`)
 //! and saves it as diagram parts. SmartArt made by other programs is shown as it is; these
 //! commands only edit graphics with a model. Each command is one undo step.
 
 use std::sync::Arc;
 
+use quill_doc::graphic::{Graphic, GraphicKind};
+use quill_doc::para::{Float, InlineObject};
+use quill_doc::props::Rgb;
+use quill_doc::smart_art::{MAX_ITEMS, MAX_LEVEL, SmartArtColors, SmartArtItem, SmartArtLayout, SmartArtSpec, clean_text};
 use serde_json::{Value, json};
-use wordcraft_doc::graphic::{Graphic, GraphicKind};
-use wordcraft_doc::para::{Float, InlineObject};
-use wordcraft_doc::props::Rgb;
-use wordcraft_doc::smart_art::{MAX_ITEMS, MAX_LEVEL, SmartArtColors, SmartArtItem, SmartArtLayout, SmartArtSpec, clean_text};
 
 use super::delete_selection;
 use super::objects::selected;
@@ -128,7 +128,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 Ok(())
             })
         })
-        .params(r#"{"variant": "accent1|accent2|accent3|accent4|accent5|accent6|colorful"} (the items' own colours are dropped)"#)
+        .params(r#"{"variant": "accent1|accent2|accent3|accent4|accent5|accent6|colorful"} (the items' own colors are dropped)"#)
         .when(has_smart_art),
         CommandSpec::new("smartArt.itemColor", "Item Color", "SmartArt Design › Diagram Styles", |s, v| {
             let i = index(v, "index")?;
@@ -148,7 +148,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 Ok(())
             })
         })
-        .params(r#"{"index"?: item index (default: the last), "color"?: "RRGGBB" (none: the style's colour)}"#)
+        .params(r#"{"index"?: item index (default: the last), "color"?: "RRGGBB" (none: the style's color)}"#)
         .when(has_smart_art),
         CommandSpec::new("smartArt.reset", "Reset Graphic", "SmartArt Design › Reset", |s, _| {
             edit(s, |g| {
@@ -157,7 +157,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 Ok(())
             })
         })
-        .params("{} (back to the default colours; the items and layout stay)")
+        .params("{} (back to the default colors; the items and layout stay)")
         .when(has_smart_art),
     ]
 }
@@ -183,7 +183,7 @@ fn has_smart_art(s: &Session) -> Option<&'static str> {
 /// The graphic for `spec` laid out `w` × `h` points in the theme's colours.
 pub fn smart_art_graphic(spec: SmartArtSpec, theme: &[Rgb], w: f32, h: f32) -> Graphic {
     let spec = spec.sanitized();
-    let items = wordcraft_docx::smart_art_items(&spec, theme, w, h);
+    let items = quill_docx::smart_art_items(&spec, theme, w, h);
     Graphic { kind: GraphicKind::Diagram, items, w, h, source: None, chart: None, smart_art: Some(Arc::new(spec)) }
 }
 
@@ -212,7 +212,7 @@ fn colors_of(v: &Value) -> Result<Option<SmartArtColors>, CmdError> {
     match v.get("variant").or_else(|| v.get("colors")) {
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(id)) => {
-            SmartArtColors::from_id(id).map(Some).ok_or_else(|| CmdError::Params(format!("unknown colours `{}`: {COLORS}", clean_text(id))))
+            SmartArtColors::from_id(id).map(Some).ok_or_else(|| CmdError::Params(format!("unknown colors `{}`: {COLORS}", clean_text(id))))
         }
         Some(_) => Err(CmdError::Params(format!("`variant`: {COLORS}"))),
     }

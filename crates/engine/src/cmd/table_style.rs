@@ -4,10 +4,10 @@
 
 use std::sync::Arc;
 
+use quill_doc::props::{Align, Border, BorderStyle, Borders, ParaProps, Rgb, TextColor, Underline, VAlign};
+use quill_doc::styles::{PartFormat, Style, StyleKind, TablePart, TableStyleParts, TableStyleProps};
+use quill_doc::{Block, Table};
 use serde_json::{Value, json};
-use wordcraft_doc::props::{Align, Border, BorderStyle, Borders, ParaProps, Rgb, TextColor, Underline, VAlign};
-use wordcraft_doc::styles::{PartFormat, Style, StyleKind, TablePart, TableStyleParts, TableStyleProps};
-use wordcraft_doc::{Block, Table};
 
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
 
@@ -351,7 +351,7 @@ fn edit_part(st: &mut Style, part: TablePart, r: &Value) -> Result<(), CmdError>
 fn color_param(r: &Value, k: &str) -> Result<Option<Rgb>, CmdError> {
     match r.get(k) {
         None | Some(Value::Null) => Ok(None),
-        Some(Value::String(h)) => Rgb::parse(h).map(Some).ok_or_else(|| CmdError::Params(format!("`{k}`: bad colour `{h}`"))),
+        Some(Value::String(h)) => Rgb::parse(h).map(Some).ok_or_else(|| CmdError::Params(format!("`{k}`: bad color `{h}`"))),
         Some(_) => Err(CmdError::Params(format!("`{k}` is \"RRGGBB\" or null"))),
     }
 }

@@ -20,10 +20,10 @@ use craft::ui::runtime::env::Env;
 use craft::ui::runtime::focus::{self, FocusTarget};
 use craft::ui::style::DataColor;
 use egui::{Color32, Pos2, Rect, Ui, pos2, vec2};
+use quill_doc::{PartKind, Pos, StoryRef};
+use quill_layout::display::CommentDisplay;
+use quill_layout::{DocLayout, Page, Placed};
 use serde_json::json;
-use wordcraft_doc::{PartKind, Pos, StoryRef};
-use wordcraft_layout::display::CommentDisplay;
-use wordcraft_layout::{DocLayout, Page, Placed};
 
 use crate::WordApp;
 
@@ -147,6 +147,9 @@ pub struct CanvasState {
     /// revision: finding out walks every paragraph, too slow for every frame (#811).
     markup_facts: Cell<Option<((u64, u64), [bool; 3])>>,
     pub scroll_to_caret: bool,
+    /// A press on the vertical scroll bar: the pointer's y at the press and the scroll offset the press left. While the
+    /// button stays down the view follows the pointer from there (`follow_bar_drag`).
+    bar_grab: Option<(f32, f64)>,
     /// Set while a command runs for a mouse drag on a table: the pointer is already
     /// on the target, so the view stays put instead of following the caret (#1738).
     pub keep_view: bool,
@@ -190,9 +193,9 @@ pub struct CanvasState {
     pub mini_anchor: Option<Rect>,
     /// The selection the mini toolbar was put away for by a click outside the document (the
     /// ribbon, a pane, the status bar); it comes back when the selection changes.
-    pub mini_dismissed: Option<wordcraft_engine::Selection>,
+    pub mini_dismissed: Option<quill_engine::Selection>,
     /// Crop mode (Picture Format › Crop) is on for the picture here (`crop`).
-    pub(crate) crop: Option<wordcraft_doc::Pos>,
+    pub(crate) crop: Option<quill_doc::Pos>,
     /// An ink stroke being drawn with a pen (Draw tab).
     pub(crate) ink: Option<crate::ink::InkDrag>,
     /// The eraser is down: whether it has erased anything in this drag yet.
@@ -213,7 +216,7 @@ pub struct CanvasState {
     /// An input method's `DeleteSurrounding` just erased text with this formatting: the text it
     /// sends next replaces it, keeps the formatting and joins the same undo step
     /// (`keys::delete_surrounding`, #1480).
-    pub(crate) ime_join_text: Option<wordcraft_doc::props::CharProps>,
+    pub(crate) ime_join_text: Option<quill_doc::props::CharProps>,
     /// An automatic change (AutoCorrect, AutoFormat) altered the text around the caret: the
     /// input method is asked to start afresh (#1480).
     pub(crate) ime_reset: bool,
@@ -225,11 +228,11 @@ pub struct CanvasState {
     pub(crate) ime_interrupted_preedit: bool,
     /// The last bounded surrounding window and the `(revision, cursor, anchor)` it was built
     /// from. An idle pass reuses it instead of walking a long paragraph again.
-    pub(crate) ime_window_cache: Option<(u64, wordcraft_doc::Pos, wordcraft_doc::Pos, Option<wordcraft_doc::ime_text::ImeWindow>)>,
+    pub(crate) ime_window_cache: Option<(u64, quill_doc::Pos, quill_doc::Pos, Option<quill_doc::ime_text::ImeWindow>)>,
     /// Create Link is waiting for a click on the text box to link to: the linking box's object.
-    pub(crate) link_from: Option<wordcraft_doc::Pos>,
+    pub(crate) link_from: Option<quill_doc::Pos>,
     /// The kind of tab stop a click on the ruler sets (the selector in the rulers' corner).
-    pub tab_kind: wordcraft_doc::props::TabAlign,
+    pub tab_kind: quill_doc::props::TabAlign,
     /// The rows and columns hovered in Insert › Table's grid this frame: the page shows that
     /// table where it would go (#3931). Set by the grid each frame, taken by [`show`].
     pub(crate) table_preview: Option<(usize, usize)>,
@@ -249,10 +252,10 @@ pub struct CanvasState {
     /// copy's selection, with what it was laid out for (command, params, document id, revision,
     /// selection, and the document's own layout, which a view change replaces), so a still pointer
     /// doesn't lay the document out every frame. Set only while the page shows the preview.
-    table_preview_layout: Option<(TablePreviewKey, wordcraft_doc::Document, wordcraft_engine::Selection, Arc<DocLayout>)>,
+    table_preview_layout: Option<(TablePreviewKey, quill_doc::Document, quill_engine::Selection, Arc<DocLayout>)>,
 }
 
-type TablePreviewKey = ((String, serde_json::Value, u64, u64, wordcraft_engine::Selection), Arc<DocLayout>);
+type TablePreviewKey = ((String, serde_json::Value, u64, u64, quill_engine::Selection), Arc<DocLayout>);
 
 impl CanvasState {
     /// Another document is shown in the window: everything about the page that was shown (drags,
@@ -401,6 +404,7 @@ impl Default for CanvasState {
             caret_bg: None,
             markup_facts: Cell::new(None),
             scroll_to_caret: true,
+            bar_grab: None,
             keep_view: false,
             nav_to_caret: false,
             read_force_reflow: false,
@@ -466,7 +470,7 @@ fn update_viewport(app: &mut WordApp, full: Rect, metrics: &ReadingMetrics, side
             app.canvas.scroll_to_caret |= reflow_anchor.is_none();
         }
     } else {
-        if app.session.view.mode == wordcraft_layout::ViewMode::Web {
+        if app.session.view.mode == quill_layout::ViewMode::Web {
             // Web Layout wraps to the work area (#1876).
             let scale = app.session.view.zoom.clamp(0.1, 5.0) * PX_PER_PT;
             // The page view keeps its side gutter (the rail width) clear on both sides of a page, so the page
@@ -521,20 +525,20 @@ fn hold_scroll_for_preview(app: &mut WordApp, offset: &mut (f64, f64)) -> bool {
 }
 
 /// The selection's rects by page, in page points, from the layout `layout` is of (the preview's while one shows).
-fn selection_page_rects(app: &mut WordApp, layout: &DocLayout) -> Vec<(usize, wordcraft_geom::Rect)> {
+fn selection_page_rects(app: &mut WordApp, layout: &DocLayout) -> Vec<(usize, quill_geom::Rect)> {
     if let Some(sel) = preview_sel(app) {
         let (a, b) = sel.ordered();
-        if a == b { Vec::new() } else { wordcraft_engine::cmd::table_mouse::selection_rects(layout, page_doc(app), &a, &b, app.session.page_hint) }
+        if a == b { Vec::new() } else { quill_engine::cmd::table_mouse::selection_rects(layout, page_doc(app), &a, &b, app.session.page_hint) }
     } else if crate::objects::selected(app).is_some() {
         Vec::new()
     } else if let Some(range) = app.session.cell_range() {
-        wordcraft_engine::cmd::table_mouse::cell_rects(layout, &app.session.doc, range)
+        quill_engine::cmd::table_mouse::cell_rects(layout, &app.session.doc, range)
     } else if !app.session.sel.is_collapsed() {
         match app.session.column_segments() {
             Some(segs) => segs.iter().flat_map(|(a, b)| layout.selection_rects(&app.session.doc, a, b, app.session.page_hint)).collect(),
             None => {
                 let (a, b) = app.session.sel.ordered();
-                wordcraft_engine::cmd::table_mouse::selection_rects(layout, &app.session.doc, &a, &b, app.session.page_hint)
+                quill_engine::cmd::table_mouse::selection_rects(layout, &app.session.doc, &a, &b, app.session.page_hint)
             }
         }
     } else {
@@ -549,13 +553,13 @@ fn live_selection_screen_rects(app: &mut WordApp, pages: &[PlacedPage]) -> Vec<R
     let selected: Vec<_> = if crate::objects::selected(app).is_some() {
         Vec::new()
     } else if let Some(range) = app.session.cell_range() {
-        wordcraft_engine::cmd::table_mouse::cell_rects(&layout, &app.session.doc, range)
+        quill_engine::cmd::table_mouse::cell_rects(&layout, &app.session.doc, range)
     } else if !app.session.sel.is_collapsed() {
         match app.session.column_segments() {
             Some(segs) => segs.iter().flat_map(|(a, b)| layout.selection_rects(&app.session.doc, a, b, app.session.page_hint)).collect(),
             None => {
                 let (a, b) = app.session.sel.ordered();
-                wordcraft_engine::cmd::table_mouse::selection_rects(&layout, &app.session.doc, &a, &b, app.session.page_hint)
+                quill_engine::cmd::table_mouse::selection_rects(&layout, &app.session.doc, &a, &b, app.session.page_hint)
             }
         }
     } else {
@@ -565,7 +569,7 @@ fn live_selection_screen_rects(app: &mut WordApp, pages: &[PlacedPage]) -> Vec<R
 }
 
 /// Page-point rects on the pages that are on screen, as screen rects.
-fn screen_rects(rects: &[(usize, wordcraft_geom::Rect)], pages: &[PlacedPage]) -> Vec<Rect> {
+fn screen_rects(rects: &[(usize, quill_geom::Rect)], pages: &[PlacedPage]) -> Vec<Rect> {
     rects
         .iter()
         .filter_map(|(page, r)| {
@@ -578,13 +582,13 @@ fn screen_rects(rects: &[(usize, wordcraft_geom::Rect)], pages: &[PlacedPage]) -
 }
 
 /// A page-point rect as a mark area.
-fn mark_area(page: usize, r: &wordcraft_geom::Rect, kind: MarkKind) -> MarkArea {
+fn mark_area(page: usize, r: &quill_geom::Rect, kind: MarkKind) -> MarkArea {
     let rect = craft::behavior::kurbo::Rect::new(f64::from(r.x), f64::from(r.y), f64::from(r.x + r.w), f64::from(r.y + r.h));
     MarkArea::new(page, rect, kind)
 }
 
 /// The selection, Find › Reading Highlight and Read Aloud marks, in page points.
-fn mark_areas(app: &mut WordApp, layout: &DocLayout, selected: &[(usize, wordcraft_geom::Rect)]) -> Vec<MarkArea> {
+fn mark_areas(app: &mut WordApp, layout: &DocLayout, selected: &[(usize, quill_geom::Rect)]) -> Vec<MarkArea> {
     let mut areas: Vec<MarkArea> = selected.iter().map(|(page, r)| mark_area(*page, r, MarkKind::Selection)).collect();
     // Find's places are the document's, not the preview's.
     if preview_sel(app).is_none() {
@@ -617,7 +621,7 @@ fn navigation_options() -> NavigationOptions {
 /// The session's view settings as the page view's state for this pass.
 fn sync_view_state(app: &WordApp, state: &mut PageViewState) {
     let v = &app.session.view;
-    let web = v.mode != wordcraft_layout::ViewMode::Print;
+    let web = v.mode != quill_layout::ViewMode::Print;
     let editing_part = matches!(app.session.sel.focus.story, StoryRef::Part(_));
     state.continuous = true;
     state.cover = false;
@@ -639,7 +643,7 @@ fn sync_view_state(app: &WordApp, state: &mut PageViewState) {
         state.zoom = session_zoom;
     }
     state.display = if web || v.fit == "onePage" || v.fit == "pageWidth" || v.single_column { PageDisplay::Single } else { PageDisplay::Columns };
-    state.hide_white_space = v.hide_white_space && v.mode == wordcraft_layout::ViewMode::Print && !editing_part;
+    state.hide_white_space = v.hide_white_space && v.mode == quill_layout::ViewMode::Print && !editing_part;
 }
 
 /// Every page of the pass's layout on screen: the layout's content rects moved by where a placed page shows.
@@ -671,6 +675,45 @@ fn overshoot(target: (f32, f32), view: (f32, f32)) -> f64 {
         f64::from(target.1 - view.1)
     } else {
         0.0
+    }
+}
+
+/// The vertical scroll bar's drag, held by the page itself. The framework's thumb took only the first move of a
+/// drag whose pointer moves a few points per frame (a hand on a mouse), so the bar could be clicked but not dragged.
+/// Here the view's offset follows the pointer's whole travel since the press, at the thumb's rate: content past the
+/// view over the track the thumb can travel. A press on the track pages first (the framework's) and a drag from
+/// there carries on from the paged view.
+fn follow_bar_drag(app: &mut WordApp, ui: &Ui, out: &craft::pages::ui::PageViewOutput, state: &mut PageViewState, body: Rect) {
+    let tokens = &Env::of(ui).tokens;
+    let thick = tokens.size.handle.sm;
+    let bar = Rect::from_min_max(pos2(body.right() - thick, body.top()), pos2(body.right(), body.bottom() - thick));
+    let (pressed, down, origin, pos) =
+        ui.input(|i| (i.pointer.primary_pressed(), i.pointer.primary_down(), i.pointer.press_origin(), i.pointer.latest_pos()));
+    if pressed && !app.modal_open() && origin.is_some_and(|o| bar.contains(o)) {
+        app.canvas.bar_grab = origin.map(|o| (o.y, state.offset.1));
+        return;
+    }
+    if !down {
+        app.canvas.bar_grab = None;
+        return;
+    }
+    let (Some((grab_y, grab_offset)), Some(at)) = (app.canvas.bar_grab, pos) else { return };
+    let content = out.layout.size.height;
+    let seen = f64::from(out.canvas.view.map_or(body.height(), |v| v.rect.height()));
+    let track = f64::from(bar.height());
+    if content <= seen || track <= 0.0 {
+        return;
+    }
+    let least = f64::from(tokens.size.handle.md * 2.0).min(track);
+    let thumb = (track * seen / content).clamp(least, track);
+    let travel = track - thumb;
+    if travel <= 0.0 {
+        return;
+    }
+    let offset = grab_offset + f64::from(at.y - grab_y) * (content - seen) / travel;
+    if (offset - state.offset.1).abs() > 1e-6 {
+        state.offset.1 = offset;
+        ui.ctx().request_repaint();
     }
 }
 
@@ -777,7 +820,7 @@ fn show_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: Rec
     let areas = mark_areas(app, layout, &selected);
     let bodies: Vec<(f64, f64)> = layout.pages.iter().map(|p| (f64::from(p.body.y), f64::from(p.body.bottom()))).collect();
     let show_rulers = app.session.view.ruler
-        && app.session.view.mode == wordcraft_layout::ViewMode::Print
+        && app.session.view.mode == quill_layout::ViewMode::Print
         && crate::chrome::Screen::of(&app.session.view) == crate::chrome::Screen::Normal;
     let options =
         LayoutOptions { markup: f64::from(markup_width(app)), min_columns: if app.session.view.multi_page { 2 } else { 1 }, ..LayoutOptions::WORD };
@@ -911,6 +954,7 @@ fn show_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: Rec
         state.go_to = Some(go);
         ui.ctx().request_repaint();
     }
+    follow_bar_drag(app, ui, &out, &mut state, body_rect);
     // Dragging a selection past the view's edge scrolls on.
     if let Some(step) = tool_response.as_ref().and_then(|r| r.scroll)
         && let Some(view) = body_view

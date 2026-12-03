@@ -1,5 +1,20 @@
 {
  "contrast_intent": "standard",
+ "dark": {
+  "accent.solid": "#914927",
+  "accent.text": "#d68b66",
+  "line.border": "#443b34",
+  "line.control_edge": "#a6978c",
+  "line.divider": "#443b34",
+  "surface.background": "#25211d",
+  "surface.canvas": "#161311",
+  "surface.chrome": "#2b2621",
+  "surface.panel": "#25211d",
+  "surface.sunken": "#312b26",
+  "text.muted": "#a6978c",
+  "text.normal": "#e9e5e2",
+  "text.on_accent": "#ffffff"
+ },
  "id": "webhookstudios.driftwood",
  "light": {
   "accent.solid": "#a4532c",
@@ -38,6 +53,6 @@
    "window": 12
   }
  },
- "variants": "light",
+ "variants": "both",
  "version": 1
 }

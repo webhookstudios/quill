@@ -8,7 +8,7 @@ use crate::{Services, WordApp};
 
 /// A window with an empty document.
 fn new_app() -> WordApp {
-    WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Services::default())
+    WordApp::new(quill_engine::Session::new(quill_doc::Document::new()), Services::default())
 }
 
 /// A window whose file service is `files`: every pick and save of the page goes to it.
@@ -50,7 +50,7 @@ fn every_side_menu_item_has_a_drawn_icon() {
     let mut names = std::collections::HashSet::new();
     for (id, _, icon) in super::PAGES {
         assert!(names.insert(icon), "{id}: {icon} is used twice");
-        let app_has = crate::icons::WORDCRAFT_ICONS.icons.iter().any(|(name, _)| *name == icon);
+        let app_has = crate::icons::QUILL_ICONS.icons.iter().any(|(name, _)| *name == icon);
         let catalogue_has = craft::ui::primitives::icon_names().contains(&icon);
         assert!(app_has || catalogue_has, "{id}: {icon} is in neither the app's icon set nor the catalogue");
     }
@@ -90,7 +90,7 @@ fn recovery_fixture() -> (WordApp, std::path::PathBuf) {
         dir.join("snapshot-00000000000000000001.json"),
         serde_json::to_vec(&json!({
             "version": 1, "generation": 1, "info": {"id": id, "name": "Synthetic draft", "savedAt": "2026-10-11T10:42:00Z"},
-            "document": wordcraft_doc::Document::from_text("Recovered synthetic work")
+            "document": quill_doc::Document::from_text("Recovered synthetic work")
         }))
         .unwrap(),
     )
@@ -173,13 +173,13 @@ fn recovery_does_not_replace_an_explicit_new_document() {
         h.run_steps(4);
         assert!(!h.state().session.recovery_ready());
         let document = h.state().session.document_id();
-        let text = h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body);
+        let text = h.state().session.doc.plain_text(quill_doc::StoryRef::Body);
         assert_ne!(document, previous);
         poll.set(true);
         settle_recovery(&mut h);
         assert!(!h.state().ui.backstage, "the requested template must stay visible");
         assert_eq!(h.state().session.document_id(), document);
-        assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body), text);
+        assert_eq!(h.state().session.doc.plain_text(quill_doc::StoryRef::Body), text);
         assert_eq!(h.state().session.recovery_documents().len(), 1, "older copies remain available");
         h.state_mut().ui.backstage = true;
         h.run_steps(4);
@@ -216,7 +216,7 @@ fn recovery_does_not_replace_an_explicitly_opened_file() {
     settle_recovery(&mut h);
     assert!(!h.state().ui.backstage);
     assert_eq!(h.state().session.document_id(), document);
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body), "Requested synthetic document");
+    assert_eq!(h.state().session.doc.plain_text(quill_doc::StoryRef::Body), "Requested synthetic document");
     assert_eq!(h.state().session.recovery_documents().len(), 1);
     h.state_mut().ui.backstage = true;
     h.run_steps(4);
@@ -272,11 +272,11 @@ fn recovery_restore_opens_beside_unsaved_work_without_autosave_permission() {
     settle_recovery(&mut h);
     assert!(h.state().dialog_host.open_dialogs().is_empty(), "nothing is replaced, so nothing to ask");
     assert_ne!(h.state().session.document_id(), work);
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body), "Recovered synthetic work");
+    assert_eq!(h.state().session.doc.plain_text(quill_doc::StoryRef::Body), "Recovered synthetic work");
     assert!(h.state().session.dirty && h.state().session.path.is_none());
     assert!(h.state().autosave_path.is_none());
     assert!(!h.state().ui.backstage);
-    let kept = h.state_mut().session.with_document(work, |s| s.doc.plain_text(wordcraft_doc::StoryRef::Body)).unwrap();
+    let kept = h.state_mut().session.with_document(work, |s| s.doc.plain_text(quill_doc::StoryRef::Body)).unwrap();
     assert_eq!(kept, "Current unsaved work");
     assert!(h.state().session.recovery_documents().is_empty(), "the restored document keeps the copy");
     assert!(!root.join("must-not-write.docx").exists());
@@ -292,14 +292,14 @@ fn personal_dir(tag: &str) -> std::path::PathBuf {
 }
 
 fn write_template(path: &std::path::Path, text: &str) {
-    let mut s = wordcraft_engine::Session::new(wordcraft_doc::Document::new());
+    let mut s = quill_engine::Session::new(quill_doc::Document::new());
     s.run("document.setText", &json!({"text": text})).unwrap();
-    wordcraft_engine::io::save_path(path, &s.doc).unwrap();
+    quill_engine::io::save_path(path, &s.doc).unwrap();
 }
 
 fn new_page_harness(templates: Option<std::path::PathBuf>) -> egui_kittest::Harness<'static, WordApp> {
     let services = Services { templates_dir: templates, ..Default::default() };
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), services);
+    let mut a = WordApp::new(quill_engine::Session::new(quill_doc::Document::new()), services);
     a.run("ui.backstage", json!({"value": true, "page": "new"})).unwrap();
     harness(a, egui::vec2(1440.0, 1100.0))
 }
@@ -348,7 +348,7 @@ fn new_lists_personal_templates_and_opens_one() {
     assert!(!a.ui.backstage, "File closes");
     assert_eq!(a.session.path, None, "an untitled document");
     assert_eq!(a.session.doc.settings.attached_template.as_deref(), Some(memo.to_string_lossy().as_ref()));
-    assert!(a.session.doc.plain_text(wordcraft_doc::StoryRef::Body).contains("Memo from the template"));
+    assert!(a.session.doc.plain_text(quill_doc::StoryRef::Body).contains("Memo from the template"));
     drop(h);
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -396,7 +396,7 @@ fn a_personal_template_opens_beside_unsaved_work() {
     let first = h.state().session.document_id();
     h.get_by_label("Memo").click();
     h.run_steps(3);
-    let body = |h: &egui_kittest::Harness<'static, WordApp>| h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body);
+    let body = |h: &egui_kittest::Harness<'static, WordApp>| h.state().session.doc.plain_text(quill_doc::StoryRef::Body);
     assert!(h.state().dialog_host.open_dialogs().is_empty(), "nothing is asked");
     assert!(body(&h).contains("From the template"));
     assert_eq!(h.state().session.doc.settings.attached_template.as_deref(), Some(memo.to_string_lossy().as_ref()));
@@ -439,7 +439,7 @@ fn personal_templates_are_listed_once_per_visit_and_on_refresh() {
 fn an_unusable_saved_folder_falls_back_to_the_apps_own() {
     let own = personal_dir("fallback");
     let services = Services { templates_dir: Some(own.clone()), ..Default::default() };
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), services);
+    let mut a = WordApp::new(quill_engine::Session::new(quill_doc::Document::new()), services);
     for bad in [r"\\host\share".to_string(), "//host/share".into(), own.join("gone").to_string_lossy().into_owned(), "relative".into()] {
         a.session.prefs.user_templates_folder = Some(bad.clone());
         assert_eq!(a.user_templates_dir(), Some(own.clone()), "{bad}");
@@ -483,7 +483,7 @@ fn info_fields_keep_typed_properties_through_a_web_save() {
     // A browser host: the save is a download, answered with the suggested name.
     let files = Arc::new(ScriptedFiles::new().in_browser().saving_suggested());
     let mut a = app_with_files(&files);
-    a.session = wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("XYZ"));
+    a.session = quill_engine::Session::new(quill_doc::Document::from_text("XYZ"));
     a.session.author = "GAMMA".into();
     let mut h = file_page(a, "info");
     for (field, text) in [("Title", "ALPHA"), ("Author", "BETA")] {
@@ -506,7 +506,7 @@ fn info_fields_keep_typed_properties_through_a_web_save() {
     a.run("file.save", json!({})).unwrap();
     let name = files.requests().last().and_then(|r| r.file_name.clone()).expect("the save asked for a name");
     let bytes = files.file(std::path::Path::new(&name)).expect("the save handed over its bytes");
-    let back = wordcraft_engine::io::open_bytes(&name, &bytes).unwrap();
+    let back = quill_engine::io::open_bytes(&name, &bytes).unwrap();
     assert_eq!((back.core.title.as_str(), back.core.creator.as_str()), ("ALPHA", "BETA"));
     assert_eq!(back.core.last_modified_by, "GAMMA");
     assert_eq!(back.core.revision, core.revision + 2, "each save advances the revision");
@@ -547,8 +547,8 @@ fn save_as_saves_in_wordcraft_when_the_system_dialog_never_shows() {
     assert!(!h.state().ui.backstage, "the page closes once saved");
     let bytes = std::fs::read(&saved).expect("the picked path holds the saved document");
     let _ = std::fs::remove_dir_all(&dir);
-    let back = wordcraft_engine::io::open_bytes("kept.docx", &bytes).unwrap();
-    assert!(back.plain_text(wordcraft_doc::StoryRef::Body).contains("Saved past a silent portal"));
+    let back = quill_engine::io::open_bytes("kept.docx", &bytes).unwrap();
+    assert!(back.plain_text(quill_doc::StoryRef::Body).contains("Saved past a silent portal"));
 }
 
 /// #3535: File › Export offers WordCraft's own chooser as well, for its formats: the request

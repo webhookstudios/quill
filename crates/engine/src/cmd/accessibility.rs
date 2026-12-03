@@ -7,11 +7,11 @@
 //! "params"}`) that fixes it, run with the caret at `pos` (or the object selected). The rules and
 //! their wording are our own; the contrast rule uses the WCAG 2 contrast ratio.
 
+use quill_doc::para::{InlineObject, OBJ};
+use quill_doc::props::{Rgb, TextColor, VMerge};
+use quill_doc::table::Table;
+use quill_doc::{Block, Document, Paragraph, Path, Pos, StoryRef};
 use serde_json::{Value, json};
-use wordcraft_doc::para::{InlineObject, OBJ};
-use wordcraft_doc::props::{Rgb, TextColor, VMerge};
-use wordcraft_doc::table::Table;
-use wordcraft_doc::{Block, Document, Paragraph, Path, Pos, StoryRef};
 
 /// Most issues reported (a hostile document can't make the report huge).
 const MAX_ISSUES: usize = 500;
@@ -176,7 +176,7 @@ impl Checker<'_> {
             let need = if large { 3.0 } else { 4.5 };
             if ratio < need {
                 let kind = if ratio < 3.0 { "warning" } else { "tip" };
-                self.push(json!({"kind": kind, "rule": "contrast", "issue": format!("Text is hard to read: contrast {:.1}:1, {need}:1 needed", ratio), "where": path.0, "pos": at(path, 0), "fix": "Use a darker or lighter text colour, or change the shading behind it"}));
+                self.push(json!({"kind": kind, "rule": "contrast", "issue": format!("Text is hard to read: contrast {:.1}:1, {need}:1 needed", ratio), "where": path.0, "pos": at(path, 0), "fix": "Use a darker or lighter text color, or change the shading behind it"}));
                 return;
             }
         }
@@ -198,7 +198,7 @@ impl Checker<'_> {
                 "action": {"label": "Repeat Header Rows", "command": "table.repeatHeader", "params": {"value": true}},
             }));
         }
-        let empty = |c: &wordcraft_doc::table::Cell| {
+        let empty = |c: &quill_doc::table::Cell| {
             c.blocks.iter().all(|b| match &**b {
                 Block::Para(p) => p.text.trim().is_empty(),
                 _ => false,
@@ -257,9 +257,9 @@ pub fn contrast_ratio(a: Rgb, b: Rgb) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    use quill_doc::Document;
+    use quill_doc::props::Rgb;
     use serde_json::json;
-    use wordcraft_doc::Document;
-    use wordcraft_doc::props::Rgb;
 
     use crate::Session;
 

@@ -1,0 +1,199 @@
+# Quill's own interface words, part 2. Columns: English <TAB> de <TAB> es <TAB> fr <TAB> it <TAB> pt-br
+Hunspell .aff and .dic files here (pl_PL, pt_BR, it_IT, hr_HR, tr_TR) are used before the system's.\nAn installed Language pack is used after this folder.	Hunspell-Dateien (.aff und .dic) hier (pl_PL, pt_BR, it_IT, hr_HR, tr_TR) werden vor denen des Systems verwendet.\nEin installiertes Sprachpaket wird nach diesem Ordner verwendet.	Los archivos Hunspell .aff y .dic de aquí (pl_PL, pt_BR, it_IT, hr_HR, tr_TR) se usan antes que los del sistema.\nUn paquete de idioma instalado se usa después de esta carpeta.	Les fichiers Hunspell .aff et .dic placés ici (pl_PL, pt_BR, it_IT, hr_HR, tr_TR) passent avant ceux du système.\nUn module de langue installé est utilisé après ce dossier.	I file Hunspell .aff e .dic qui (pl_PL, pt_BR, it_IT, hr_HR, tr_TR) vengono usati prima di quelli di sistema.\nUn pacchetto di lingua installato viene usato dopo questa cartella.	Os arquivos Hunspell .aff e .dic aqui (pl_PL, pt_BR, it_IT, hr_HR, tr_TR) são usados antes dos do sistema.\nUm pacote de idioma instalado é usado depois desta pasta.
+Hyphenate long words	Lange Wörter trennen	Dividir palabras largas con guiones	Couper les mots longs	Sillaba le parole lunghe	Hifenizar palavras longas
+Hyphenation options…	Silbentrennungsoptionen…	Opciones de guiones…	Options de coupure de mots…	Opzioni di sillabazione…	Opções de hifenização…
+I. / A. / 1. headings	I. / A. / 1. Überschriften	Títulos I. / A. / 1.	Titres I. / A. / 1.	Titoli I. / A. / 1.	Títulos I. / A. / 1.
+If… then… else…	Wenn… dann… sonst…	Si… entonces… si no…	Si… alors… sinon…	Se… allora… altrimenti…	Se… então… senão…
+Immersive reader	Plastischer Reader	Lector inmersivo	Lecteur immersif	Lettura immersiva	Leitura imersiva
+In the line of text	In der Textzeile	En la línea de texto	Dans la ligne de texte	Nella riga di testo	Na linha de texto
+Initials	Initialen	Iniciales	Initiales	Iniziali	Iniciais
+Ink to shape	Freihand in Form	Tinta a forma	Encre en forme	Da inchiostro a forma	Tinta para forma
+Insert a column to the left	Spalte links einfügen	Insertar una columna a la izquierda	Insérer une colonne à gauche	Inserisci una colonna a sinistra	Inserir uma coluna à esquerda
+Insert a column to the right	Spalte rechts einfügen	Insertar una columna a la derecha	Insérer une colonne à droite	Inserisci una colonna a destra	Inserir uma coluna à direita
+Insert a merge field…	Seriendruckfeld einfügen…	Insertar un campo de combinación…	Insérer un champ de fusion…	Inserisci un campo unione…	Inserir um campo de mesclagem…
+Insert a row above	Zeile oberhalb einfügen	Insertar una fila arriba	Insérer une ligne au-dessus	Inserisci una riga sopra	Inserir uma linha acima
+Insert a row below	Zeile unterhalb einfügen	Insertar una fila abajo	Insérer une ligne en dessous	Inserisci una riga sotto	Inserir uma linha abaixo
+Insert a table of contents	Inhaltsverzeichnis einfügen	Insertar una tabla de contenido	Insérer une table des matières	Inserisci un sommario	Inserir um sumário
+Insert bibliography	Literaturverzeichnis einfügen	Insertar bibliografía	Insérer la bibliographie	Inserisci bibliografia	Inserir bibliografia
+Insert caption…	Beschriftung einfügen…	Insertar título…	Insérer une légende…	Inserisci didascalia…	Inserir legenda…
+Insert citation	Zitat einfügen	Insertar cita	Insérer une citation	Inserisci citazione	Inserir citação
+Insert endnote	Endnote einfügen	Insertar nota al final	Insérer une note de fin	Inserisci nota di chiusura	Inserir nota de fim
+Insert footnote	Fußnote einfügen	Insertar nota al pie	Insérer une note de bas de page	Inserisci nota a piè di pagina	Inserir nota de rodapé
+Insert index	Index einfügen	Insertar índice	Insérer l'index	Inserisci indice analitico	Inserir índice remissivo
+Insert table of authorities	Rechtsgrundlagenverzeichnis einfügen	Insertar tabla de autoridades	Insérer une table des références	Inserisci indice delle autorità	Inserir índice de autoridades
+Insert table of figures	Abbildungsverzeichnis einfügen	Insertar tabla de ilustraciones	Insérer une table des illustrations	Inserisci indice delle figure	Inserir índice de ilustrações
+Install	Installieren	Instalar	Installer	Installa	Instalar
+Install ({size})	Installieren ({size})	Instalar ({size})	Installer ({size})	Installa ({size})	Instalar ({size})
+Installed	Installiert	Instalado	Installé	Installato	Instalado
+Installing turns on downloading of fonts and Language packs from GitHub.	Die Installation aktiviert Downloads von Schriftarten und Sprachpaketen von GitHub.	Instalar activa la descarga de fuentes y paquetes de idioma desde GitHub.	L'installation active le téléchargement de polices et de modules de langue depuis GitHub.	L'installazione attiva il download di caratteri e pacchetti di lingua da GitHub.	Instalar ativa o download de fontes e pacotes de idioma do GitHub.
+Installing… {percent}%	Wird installiert… {percent} %	Instalando… {percent} %	Installation… {percent} %	Installazione… {percent}%	Instalando… {percent}%
+Instant photo	Sofortbild	Foto instantánea	Photo instantanée	Foto istantanea	Foto instantânea
+Introduction, points, conclusion and sources	Einleitung, Argumente, Schluss und Quellen	Introducción, argumentos, conclusión y fuentes	Introduction, arguments, conclusion et sources	Introduzione, argomenti, conclusione e fonti	Introdução, argumentos, conclusão e fontes
+Items	Elemente	Elementos	Éléments	Elementi	Itens
+Justify the text	Text im Blocksatz	Justificar el texto	Justifier le texte	Giustifica il testo	Justificar o texto
+Keep its lines on one page	Zeilen auf einer Seite halten	Mantener sus líneas en una página	Garder ses lignes sur une page	Mantieni le righe su una pagina	Manter as linhas em uma página
+Keep together	Zusammenhalten	Conservar juntos	Garder ensemble	Mantieni insieme	Manter juntos
+Keep with the next paragraph	Mit dem nächsten Absatz zusammenhalten	Conservar con el párrafo siguiente	Lier au paragraphe suivant	Mantieni con il paragrafo successivo	Manter com o próximo parágrafo
+LaTeX	LaTeX	LaTeX	LaTeX	LaTeX	LaTeX
+Labels…	Etiketten…	Etiquetas…	Étiquettes…	Etichette…	Etiquetas…
+Language data	Sprachdaten	Datos de idioma	Données linguistiques	Dati linguistici	Dados de idioma
+Language packs aren't available in the browser.	Sprachpakete sind im Browser nicht verfügbar.	Los paquetes de idioma no están disponibles en el navegador.	Les modules de langue ne sont pas disponibles dans le navigateur.	I pacchetti di lingua non sono disponibili nel browser.	Os pacotes de idioma não estão disponíveis no navegador.
+Language packs come from a test source: {source}	Sprachpakete stammen aus einer Testquelle: {source}	Los paquetes de idioma vienen de una fuente de prueba: {source}	Les modules de langue proviennent d'une source de test : {source}	I pacchetti di lingua provengono da una fonte di prova: {source}	Os pacotes de idioma vêm de uma fonte de teste: {source}
+Language packs need the font store folder, and there is none on this computer.	Sprachpakete benötigen den Schriftartenspeicher-Ordner, und auf diesem Computer gibt es keinen.	Los paquetes de idioma necesitan la carpeta del almacén de fuentes, y no hay ninguna en este equipo.	Les modules de langue ont besoin du dossier de stockage des polices, et il n'y en a pas sur cet ordinateur.	I pacchetti di lingua richiedono la cartella dei caratteri, che su questo computer non c'è.	Os pacotes de idioma precisam da pasta de fontes, e não há nenhuma neste computador.
+Languages	Sprachen	Idiomas	Langues	Lingue	Idiomas
+Leave blank pages empty	Leere Seiten leer lassen	Dejar vacías las páginas en blanco	Laisser les pages blanches vides	Lascia vuote le pagine bianche	Deixar vazias as páginas em branco
+Leave the equation	Formel verlassen	Salir de la ecuación	Quitter l'équation	Esci dall'equazione	Sair da equação
+Left to right	Von links nach rechts	De izquierda a derecha	De gauche à droite	Da sinistra a destra	Da esquerda para a direita
+Less Contrast −20%	Weniger Kontrast −20 %	Menos contraste −20 %	Moins de contraste −20 %	Meno contrasto −20%	Menos contraste −20%
+Lesson plan	Unterrichtsplan	Plan de clase	Plan de cours	Piano di lezione	Plano de aula
+License: {licence}. Source: {source}	Lizenz: {licence}. Quelle: {source}	Licencia: {licence}. Fuente: {source}	Licence : {licence}. Source : {source}	Licenza: {licence}. Fonte: {source}	Licença: {licence}. Fonte: {source}
+Light / Dark	Hell / Dunkel	Claro / Oscuro	Clair / Sombre	Chiaro / Scuro	Claro / Escuro
+Line breaks to paragraphs	Zeilenumbrüche in Absätze	Saltos de línea a párrafos	Sauts de ligne en paragraphes	Interruzioni di riga in paragrafi	Quebras de linha em parágrafos
+Line numbering options…	Zeilennummerierungsoptionen…	Opciones de numeración de líneas…	Options de numérotation des lignes…	Opzioni di numerazione righe…	Opções de numeração de linhas…
+Line numbers	Zeilennummern	Números de línea	Numéros de ligne	Numeri di riga	Números de linha
+Line spacing presets	Zeilenabstand-Vorgaben	Interlineados predefinidos	Interlignes prédéfinis	Interlinee predefinite	Espaçamentos predefinidos
+Linear math	Lineare Mathematik	Matemáticas lineales	Mathématiques linéaires	Formato matematico lineare	Matemática linear
+Link to the previous section	Mit vorherigem Abschnitt verknüpfen	Vincular a la sección anterior	Lier à la section précédente	Collega alla sezione precedente	Vincular à seção anterior
+Linux display server	Linux-Anzeigeserver	Servidor de pantalla de Linux	Serveur d'affichage Linux	Server grafico Linux	Servidor de exibição do Linux
+Main menu	Hauptmenü	Menú principal	Menu principal	Menu principale	Menu principal
+Make Quill the default for Word documents…	Quill als Standard für Word-Dokumente festlegen…	Hacer que Quill sea la aplicación predeterminada para documentos de Word…	Faire de Quill l'application par défaut pour les documents Word…	Imposta Quill come predefinito per i documenti Word…	Tornar o Quill o padrão para documentos do Word…
+Make letters, envelopes or labels for a list of people, one for each.	Erstellen Sie Briefe, Umschläge oder Etiketten für eine Liste von Personen, je eines pro Person.	Crea cartas, sobres o etiquetas para una lista de personas, uno para cada una.	Créez des lettres, des enveloppes ou des étiquettes pour une liste de personnes, une pour chacune.	Crea lettere, buste o etichette per un elenco di persone, una per ciascuna.	Crie cartas, envelopes ou etiquetas para uma lista de pessoas, um para cada.
+Make the canvas bigger	Zeichenbereich vergrößern	Agrandar el lienzo	Agrandir la zone de dessin	Ingrandisci l'area di disegno	Aumentar a tela
+Manage sources…	Quellen verwalten…	Administrar fuentes…	Gérer les sources…	Gestisci fonti…	Gerenciar fontes…
+Mark citation…	Zitat markieren…	Marcar cita…	Marquer la citation…	Contrassegna citazione…	Marcar citação…
+Mark entry…	Eintrag markieren…	Marcar entrada…	Marquer l'entrée…	Segna voce…	Marcar entrada…
+Markdown source	Markdown-Quelltext	Código Markdown	Source Markdown	Sorgente Markdown	Código Markdown
+Masthead, lead story and short items	Kopf, Aufmacher und Kurzmeldungen	Cabecera, noticia principal y breves	Bandeau, article principal et brèves	Testata, articolo principale e brevi	Cabeçalho, matéria principal e notas
+Match fields…	Felder zuordnen…	Asignar campos…	Faire correspondre les champs…	Associa campi…	Corresponder campos…
+Measure in	Maßeinheit	Medir en	Mesurer en	Misura in	Medir em
+Media	Medien	Multimedia	Médias	Elementi multimediali	Mídia
+Meeting notes	Besprechungsnotizen	Notas de reunión	Compte rendu de réunion	Note della riunione	Notas de reunião
+Merge record number	Datensatznummer	Número de registro de combinación	Numéro d'enregistrement de fusion	Numero record unione	Número do registro de mesclagem
+Merge the selected cells	Ausgewählte Zellen verbinden	Combinar las celdas seleccionadas	Fusionner les cellules sélectionnées	Unisci le celle selezionate	Mesclar as células selecionadas
+Model name	Modellname	Nombre del modelo	Nom du modèle	Nome del modello	Nome do modelo
+More Contrast +20%	Mehr Kontrast +20 %	Más contraste +20 %	Plus de contraste +20 %	Più contrasto +20%	Mais contraste +20%
+More Sizes…	Weitere Größen…	Más tamaños…	Autres tailles…	Altre dimensioni…	Mais tamanhos…
+More colors…	Weitere Farben…	Más colores…	Autres couleurs…	Altri colori…	Mais cores…
+More page settings	Weitere Seiteneinstellungen	Más ajustes de página	Autres réglages de page	Altre impostazioni della pagina	Mais configurações de página
+More paragraph settings…	Weitere Absatzeinstellungen…	Más ajustes de párrafo…	Autres réglages de paragraphe…	Altre impostazioni del paragrafo…	Mais configurações de parágrafo…
+More paragraph tools	Weitere Absatzwerkzeuge	Más herramientas de párrafo	Autres outils de paragraphe	Altri strumenti per i paragrafi	Mais ferramentas de parágrafo
+More shape settings…	Weitere Formeinstellungen…	Más ajustes de forma…	Autres réglages de forme…	Altre impostazioni della forma…	Mais configurações de forma…
+More special characters…	Weitere Sonderzeichen…	Más caracteres especiales…	Autres caractères spéciaux…	Altri caratteri speciali…	Mais caracteres especiais…
+More text formatting	Weitere Textformatierung	Más formato de texto	Autre mise en forme du texte	Altra formattazione del testo	Mais formatação de texto
+Mouse wheel scroll speed:	Bildlaufgeschwindigkeit des Mausrads:	Velocidad de desplazamiento de la rueda del ratón:	Vitesse de défilement de la molette :	Velocità di scorrimento della rotellina:	Velocidade de rolagem da roda do mouse:
+Move down	Nach unten	Bajar	Descendre	Sposta giù	Mover para baixo
+Move paragraph down	Absatz nach unten	Bajar el párrafo	Descendre le paragraphe	Sposta il paragrafo giù	Mover parágrafo para baixo
+Move paragraph up	Absatz nach oben	Subir el párrafo	Monter le paragraphe	Sposta il paragrafo su	Mover parágrafo para cima
+Move past citation	Hinter das Zitat springen	Ir después de la cita	Passer la citation	Vai oltre la citazione	Ir para depois da citação
+Move up	Nach oben	Subir	Monter	Sposta su	Mover para cima
+Move {panel} down	{panel} nach unten	Bajar {panel}	Descendre {panel}	Sposta {panel} giù	Mover {panel} para baixo
+Move {panel} up	{panel} nach oben	Subir {panel}	Monter {panel}	Sposta {panel} su	Mover {panel} para cima
+Multilevel list	Liste mit mehreren Ebenen	Lista multinivel	Liste à plusieurs niveaux	Elenco a più livelli	Lista de vários níveis
+Muted 50%	Gedämpft 50 %	Atenuado 50 %	Atténué 50 %	Attenuato 50%	Suave 50%
+Name, contact line and sections	Name, Kontaktzeile und Abschnitte	Nombre, línea de contacto y secciones	Nom, ligne de contact et sections	Nome, riga dei contatti e sezioni	Nome, linha de contato e seções
+Need, plan, budget and timeline	Bedarf, Plan, Budget und Zeitplan	Necesidad, plan, presupuesto y calendario	Besoin, plan, budget et calendrier	Esigenza, piano, budget e tempistica	Necessidade, plano, orçamento e cronograma
+New comment	Neuer Kommentar	Comentario nuevo	Nouveau commentaire	Nuovo commento	Novo comentário
+New conversation	Neue Unterhaltung	Conversación nueva	Nouvelle conversation	Nuova conversazione	Nova conversa
+New documents	Neue Dokumente	Documentos nuevos	Nouveaux documents	Nuovi documenti	Novos documentos
+New window	Neues Fenster	Ventana nueva	Nouvelle fenêtre	Nuova finestra	Nova janela
+Newsletter	Newsletter	Boletín	Lettre d'information	Newsletter	Boletim informativo
+Next footnote	Nächste Fußnote	Siguiente nota al pie	Note de bas de page suivante	Nota a piè di pagina successiva	Próxima nota de rodapé
+Next record	Nächster Datensatz	Registro siguiente	Enregistrement suivant	Record successivo	Próximo registro
+No comments yet. Select some text and add one.	Noch keine Kommentare. Markieren Sie Text und fügen Sie einen hinzu.	Aún no hay comentarios. Selecciona texto y añade uno.	Aucun commentaire pour l'instant. Sélectionnez du texte et ajoutez-en un.	Ancora nessun commento. Seleziona del testo e aggiungine uno.	Ainda não há comentários. Selecione um texto e adicione um.
+No effects	Keine Effekte	Sin efectos	Aucun effet	Nessun effetto	Sem efeitos
+No frame	Kein Rahmen	Sin marco	Sans cadre	Nessuna cornice	Sem moldura
+No markup	Keine Markups	Sin marcas	Aucune marque	Nessun commento o revisione	Sem marcações
+No outline	Keine Kontur	Sin contorno	Sans contour	Nessun contorno	Sem contorno
+No page color	Keine Seitenfarbe	Sin color de página	Sans couleur de page	Nessun colore pagina	Sem cor de página
+No tracked changes yet. Edits you make now are marked for review.	Noch keine nachverfolgten Änderungen. Was Sie jetzt bearbeiten, wird zur Prüfung markiert.	Aún no hay cambios marcados. Lo que edites ahora se marcará para revisión.	Aucune modification suivie pour l'instant. Vos modifications seront désormais marquées pour relecture.	Ancora nessuna revisione. Le modifiche che fai ora vengono segnate per la revisione.	Ainda não há alterações controladas. O que você editar agora será marcado para revisão.
+Nonbreaking hyphen	Geschützter Bindestrich	Guion de no separación	Trait d'union insécable	Trattino unificatore	Hífen inseparável
+Nonbreaking space	Geschütztes Leerzeichen	Espacio de no separación	Espace insécable	Spazio unificatore	Espaço inseparável
+Normal document	Normales Dokument	Documento normal	Document normal	Documento normale	Documento normal
+Normal text on or off	Normaler Text ein oder aus	Texto normal sí o no	Texte normal activé ou non	Testo normale sì o no	Texto normal ligado ou desligado
+Note options…	Notizoptionen…	Opciones de notas…	Options des notes…	Opzioni delle note…	Opções de notas…
+Note: something readers should not miss.	Hinweis: etwas, das Lesende nicht übersehen sollten.	Nota: algo que los lectores no deben pasar por alto.	Remarque : une chose que les lecteurs ne doivent pas manquer.	Nota: qualcosa che chi legge non deve perdere.	Nota: algo que os leitores não devem perder.
+Number the equation	Formel nummerieren	Numerar la ecuación	Numéroter l'équation	Numera l'equazione	Numerar a equação
+Number the front matter i, ii, iii	Titelei mit i, ii, iii nummerieren	Numerar las páginas preliminares i, ii, iii	Numéroter les pages liminaires i, ii, iii	Numera le pagine preliminari i, ii, iii	Numerar os elementos pré-textuais i, ii, iii
+Off: the References panel keeps its own citations and bibliography, without the Zotero section.	Aus: Der Verweisbereich behält seine eigenen Zitate und das Literaturverzeichnis, ohne den Zotero-Abschnitt.	Desactivado: el panel Referencias conserva sus propias citas y bibliografía, sin la sección de Zotero.	Désactivé : le volet Références garde ses propres citations et bibliographie, sans la section Zotero.	Disattivato: il pannello Riferimenti mantiene le sue citazioni e la bibliografia, senza la sezione Zotero.	Desativado: o painel Referências mantém as próprias citações e bibliografia, sem a seção do Zotero.
+On X11, the touchpad follows the mouse wheel speed.	Unter X11 folgt das Touchpad der Mausrad-Geschwindigkeit.	En X11, el panel táctil sigue la velocidad de la rueda del ratón.	Sous X11, le pavé tactile suit la vitesse de la molette.	Su X11, il touchpad segue la velocità della rotellina.	No X11, o touchpad segue a velocidade da roda do mouse.
+On its own line	In eigener Zeile	En su propia línea	Sur sa propre ligne	Su una riga a sé	Em uma linha própria
+On the left	Links	A la izquierda	À gauche	A sinistra	À esquerda
+On the right	Rechts	A la derecha	À droite	A destra	À direita
+On: Format is a button on the left rail, beside Templates and Blocks. Off: it has its own column on the right.	Ein: Format ist eine Schaltfläche in der linken Leiste neben Vorlagen und Bausteinen. Aus: Es hat eine eigene Spalte rechts.	Activado: Formato es un botón de la barra izquierda, junto a Plantillas y Bloques. Desactivado: tiene su propia columna a la derecha.	Activé : Format est un bouton de la barre de gauche, à côté de Modèles et Blocs. Désactivé : il a sa propre colonne à droite.	Attivato: Formato è un pulsante della barra a sinistra, accanto a Modelli e Blocchi. Disattivato: ha una sua colonna a destra.	Ativado: Formatar é um botão da barra à esquerda, ao lado de Modelos e Blocos. Desativado: tem sua própria coluna à direita.
+On: Quill opens on File › Home, with a blank document, the templates and your recent documents. Off: it opens a blank document.	Ein: Quill öffnet mit Datei › Start, mit leerem Dokument, Vorlagen und zuletzt verwendeten Dokumenten. Aus: Es öffnet ein leeres Dokument.	Activado: Quill se abre en Archivo › Inicio, con un documento en blanco, las plantillas y tus documentos recientes. Desactivado: abre un documento en blanco.	Activé : Quill s'ouvre sur Fichier › Accueil, avec un document vierge, les modèles et vos documents récents. Désactivé : il ouvre un document vierge.	Attivato: Quill si apre su File › Home, con un documento vuoto, i modelli e i documenti recenti. Disattivato: apre un documento vuoto.	Ativado: o Quill abre em Arquivo › Início, com um documento em branco, os modelos e seus documentos recentes. Desativado: abre um documento em branco.
+Only you can turn on downloading: click the button yourself. Agents can install once it is on.	Nur Sie können Downloads aktivieren: Klicken Sie selbst auf die Schaltfläche. Agenten können installieren, sobald sie aktiv sind.	Solo tú puedes activar las descargas: haz clic en el botón tú mismo. Los agentes pueden instalar cuando estén activadas.	Vous seul pouvez activer les téléchargements : cliquez vous-même sur le bouton. Les agents peuvent installer une fois qu'ils sont activés.	Solo tu puoi attivare i download: fai clic sul pulsante. Gli agenti possono installare quando sono attivi.	Só você pode ativar os downloads: clique no botão você mesmo. Os agentes podem instalar quando estiverem ativados.
+Opens .docx, .doc, .rtf and .odt files and Word templates with Quill from now on.	Öffnet .docx-, .doc-, .rtf- und .odt-Dateien und Word-Vorlagen ab jetzt mit Quill.	Abre a partir de ahora los archivos .docx, .doc, .rtf y .odt y las plantillas de Word con Quill.	Ouvre désormais les fichiers .docx, .doc, .rtf et .odt et les modèles Word avec Quill.	D'ora in poi apre con Quill i file .docx, .doc, .rtf e .odt e i modelli di Word.	Abre a partir de agora arquivos .docx, .doc, .rtf e .odt e modelos do Word com o Quill.
+Opens Settings › Default apps, where you choose Quill for .docx and the other document types.	Öffnet Einstellungen › Standard-Apps, wo Sie Quill für .docx und die anderen Dokumenttypen wählen.	Abre Configuración › Aplicaciones predeterminadas, donde eliges Quill para .docx y los demás tipos de documento.	Ouvre Paramètres › Applications par défaut, où vous choisissez Quill pour .docx et les autres types de documents.	Apre Impostazioni › App predefinite, dove scegli Quill per .docx e gli altri tipi di documento.	Abre Configurações › Apps padrão, onde você escolhe o Quill para .docx e os outros tipos de documento.
+Optional hyphen	Bedingter Trennstrich	Guion opcional	Trait d'union conditionnel	Trattino facoltativo	Hífen opcional
+Outline width	Konturbreite	Ancho del contorno	Épaisseur du contour	Spessore del contorno	Espessura do contorno
+Own name and code	Eigener Name und Code	Nombre y código propios	Nom et code propres	Nome e codice propri	Nome e código próprios
+PDF…	PDF…	PDF…	PDF…	PDF…	PDF…
+Page background	Seitenhintergrund	Fondo de página	Arrière-plan de page	Sfondo pagina	Plano de fundo da página
+Page borders…	Seitenränder…	Bordes de página…	Bordures de page…	Bordi pagina…	Bordas de página…
+Page break	Seitenumbruch	Salto de página	Saut de page	Interruzione di pagina	Quebra de página
+Page color	Seitenfarbe	Color de página	Couleur de page	Colore pagina	Cor da página
+Page number	Seitenzahl	Número de página	Numéro de page	Numero di pagina	Número de página
+Page number (updates)	Seitenzahl (wird aktualisiert)	Número de página (se actualiza)	Numéro de page (mis à jour)	Numero di pagina (si aggiorna)	Número de página (atualiza)
+Page number format…	Seitenzahlenformat…	Formato del número de página…	Format des numéros de page…	Formato numeri di pagina…	Formato do número de página…
+Page numbers	Seitenzahlen	Números de página	Numéros de page	Numeri di pagina	Números de página
+Page setup…	Seite einrichten…	Configurar página…	Mise en page…	Imposta pagina…	Configurar página…
+Page text direction	Textrichtung der Seite	Dirección del texto de la página	Orientation du texte de la page	Direzione del testo della pagina	Direção do texto da página
+Pages on screen	Seiten auf dem Bildschirm	Páginas en pantalla	Pages à l'écran	Pagine sullo schermo	Páginas na tela
+Paragraph spacing	Absatzabstand	Espaciado entre párrafos	Espacement des paragraphes	Spaziatura paragrafi	Espaçamento entre parágrafos
+Paste your API key	API-Schlüssel einfügen	Pega tu clave de API	Collez votre clé API	Incolla la tua chiave API	Cole sua chave de API
+Phonetic guide…	Phonetischer Leitfaden…	Guía fonética…	Guide phonétique…	Guida fonetica…	Guia fonético…
+Pick a pen, then draw on the page with the mouse, a pen or a finger.	Wählen Sie einen Stift und zeichnen Sie mit Maus, Stift oder Finger auf der Seite.	Elige un bolígrafo y dibuja en la página con el ratón, un lápiz o el dedo.	Choisissez un stylo, puis dessinez sur la page avec la souris, un stylet ou le doigt.	Scegli una penna, poi disegna sulla pagina con il mouse, una penna o un dito.	Escolha uma caneta e desenhe na página com o mouse, uma caneta ou o dedo.
+Pick any letter color…	Beliebige Buchstabenfarbe wählen…	Elegir cualquier color de letra…	Choisir une couleur de lettres…	Scegli un colore delle lettere…	Escolher qualquer cor de letra…
+Pick any outline color…	Beliebige Konturfarbe wählen…	Elegir cualquier color de contorno…	Choisir une couleur de contour…	Scegli un colore del contorno…	Escolher qualquer cor de contorno…
+Pick fonts and a palette; the look is yours.	Wählen Sie Schriftarten und eine Palette – die Gestaltung gehört Ihnen.	Elige fuentes y una paleta; el estilo es tuyo.	Choisissez des polices et une palette ; le style est à vous.	Scegli caratteri e una tavolozza: lo stile è tuo.	Escolha fontes e uma paleta; o estilo é seu.
+Pick how Quill looks and how new documents start. You can change all of this later from the main menu, Change defaults.	Legen Sie fest, wie Quill aussieht und wie neue Dokumente beginnen. Sie können alles später im Hauptmenü unter „Standardwerte ändern“ ändern.	Elige cómo se ve Quill y cómo empiezan los documentos nuevos. Puedes cambiarlo todo después desde el menú principal, en Cambiar valores predeterminados.	Choisissez l'apparence de Quill et le départ des nouveaux documents. Vous pourrez tout modifier plus tard depuis le menu principal, Modifier les valeurs par défaut.	Scegli l'aspetto di Quill e come iniziano i nuovi documenti. Puoi cambiare tutto più tardi dal menu principale, Cambia impostazioni predefinite.	Escolha a aparência do Quill e como os novos documentos começam. Você pode mudar tudo depois no menu principal, em Alterar padrões.
+Picture (PNG)…	Bild (PNG)…	Imagen (PNG)…	Image (PNG)…	Immagine (PNG)…	Imagem (PNG)…
+Place on the page	Platzierung auf der Seite	Posición en la página	Position sur la page	Posizione sulla pagina	Posição na página
+Position…	Position…	Posición…	Position…	Posizione…	Posição…
+Preview results	Vorschau der Ergebnisse	Vista previa de resultados	Aperçu des résultats	Anteprima risultati	Visualizar resultados
+Print the documents…	Dokumente drucken…	Imprimir los documentos…	Imprimer les documents…	Stampa i documenti…	Imprimir os documentos…
+Properties…	Eigenschaften…	Propiedades…	Propriétés…	Proprietà…	Propriedades…
+Proposal	Angebot	Propuesta	Proposition	Proposta	Proposta
+Proposed changes	Vorgeschlagene Änderungen	Cambios propuestos	Modifications proposées	Modifiche proposte	Alterações propostas
+Protect with a password…	Mit Kennwort schützen…	Proteger con contraseña…	Protéger par mot de passe…	Proteggi con password…	Proteger com senha…
+Provider	Anbieter	Proveedor	Fournisseur	Fornitore	Provedor
+Put the cursor in a table to change it here.	Setzen Sie den Cursor in eine Tabelle, um sie hier zu ändern.	Coloca el cursor en una tabla para cambiarla aquí.	Placez le curseur dans un tableau pour le modifier ici.	Metti il cursore in una tabella per modificarla qui.	Coloque o cursor em uma tabela para alterá-la aqui.
+Range: {range}	Bereich: {range}	Rango: {range}	Plage : {range}	Intervallo: {range}	Intervalo: {range}
+Read aloud	Laut vorlesen	Leer en voz alta	Lire à voix haute	Leggi ad alta voce	Ler em voz alta
+Reading speed	Lesegeschwindigkeit	Velocidad de lectura	Vitesse de lecture	Velocità di lettura	Velocidade de leitura
+Registered ®	Eingetragen ®	Registrado ®	Marque déposée ®	Registrato ®	Registrado ®
+Reject all changes	Alle Änderungen ablehnen	Rechazar todos los cambios	Refuser toutes les modifications	Rifiuta tutte le modifiche	Rejeitar todas as alterações
+Rejected.	Abgelehnt.	Rechazados.	Refusées.	Rifiutate.	Rejeitadas.
+Remove extra spaces	Überzählige Leerzeichen entfernen	Quitar espacios de más	Supprimer les espaces en trop	Rimuovi spazi in eccesso	Remover espaços extras
+Remove leading spaces	Führende Leerzeichen entfernen	Quitar espacios iniciales	Supprimer les espaces de début	Rimuovi spazi iniziali	Remover espaços iniciais
+Remove line breaks	Zeilenumbrüche entfernen	Quitar saltos de línea	Supprimer les sauts de ligne	Rimuovi interruzioni di riga	Remover quebras de linha
+Remove my API key	Meinen API-Schlüssel entfernen	Quitar mi clave de API	Supprimer ma clé API	Rimuovi la mia chiave API	Remover minha chave de API
+Remove space after	Abstand danach entfernen	Quitar espacio después	Supprimer l'espace après	Rimuovi spazio dopo	Remover espaço depois
+Remove the footer	Fußzeile entfernen	Quitar el pie de página	Supprimer le pied de page	Rimuovi il piè di pagina	Remover o rodapé
+Remove the header	Kopfzeile entfernen	Quitar el encabezado	Supprimer l'en-tête	Rimuovi l'intestazione	Remover o cabeçalho
+Remove the table of contents	Inhaltsverzeichnis entfernen	Quitar la tabla de contenido	Supprimer la table des matières	Rimuovi il sommario	Remover o sumário
+Remove watermark	Wasserzeichen entfernen	Quitar marca de agua	Supprimer le filigrane	Rimuovi filigrana	Remover marca-d'água
+Repeat header row on each page	Überschriftszeile auf jeder Seite wiederholen	Repetir la fila de encabezado en cada página	Répéter la ligne d'en-tête sur chaque page	Ripeti la riga di intestazione su ogni pagina	Repetir a linha de cabeçalho em cada página
+Repeated word	Wiederholtes Wort	Palabra repetida	Mot répété	Parola ripetuta	Palavra repetida
+Replay the drawing	Zeichnung wiedergeben	Reproducir el dibujo	Rejouer le dessin	Riproduci il disegno	Reproduzir o desenho
+Research a topic…	Thema recherchieren…	Investigar un tema…	Rechercher un sujet…	Ricerca un argomento…	Pesquisar um tema…
+Reset picture	Bild zurücksetzen	Restablecer imagen	Réinitialiser l'image	Reimposta immagine	Redefinir imagem
+Reset the colors	Farben zurücksetzen	Restablecer los colores	Réinitialiser les couleurs	Reimposta i colori	Redefinir as cores
+Restart each page	Auf jeder Seite neu beginnen	Reiniciar en cada página	Recommencer à chaque page	Ricomincia a ogni pagina	Reiniciar em cada página
+Restart each section	In jedem Abschnitt neu beginnen	Reiniciar en cada sección	Recommencer à chaque section	Ricomincia a ogni sezione	Reiniciar em cada seção
+Restart numbering at 1	Nummerierung bei 1 neu beginnen	Reiniciar la numeración en 1	Recommencer la numérotation à 1	Ricomincia la numerazione da 1	Reiniciar a numeração em 1
+Restrict editing…	Bearbeitung einschränken…	Restringir la edición…	Restreindre la modification…	Limita modifica…	Restringir edição…
+Review accessibility	Barrierefreiheit prüfen	Revisar la accesibilidad	Vérifier l'accessibilité	Verifica l'accessibilità	Revisar a acessibilidade
+Review changes	Änderungen prüfen	Revisar cambios	Relire les modifications	Rivedi modifiche	Revisar alterações
+Review changes ({count})	Änderungen prüfen ({count})	Revisar cambios ({count})	Relire les modifications ({count})	Rivedi modifiche ({count})	Revisar alterações ({count})
+Right to left	Von rechts nach links	De derecha a izquierda	De droite à gauche	Da destra a sinistra	Da direita para a esquerda
+Rotate 270°	Um 270° drehen	Girar 270°	Rotation de 270°	Ruota di 270°	Girar 270°
+Rotate 90°	Um 90° drehen	Girar 90°	Rotation de 90°	Ruota di 90°	Girar 90°
+Rotate left 90°	90° nach links drehen	Girar 90° a la izquierda	Faire pivoter de 90° à gauche	Ruota a sinistra di 90°	Girar 90° para a esquerda
+Rotate or flip	Drehen oder spiegeln	Girar o voltear	Faire pivoter ou retourner	Ruota o capovolgi	Girar ou inverter
+Rotate right 90°	90° nach rechts drehen	Girar 90° a la derecha	Faire pivoter de 90° à droite	Ruota a destra di 90°	Girar 90° para a direita
+Rounded	Abgerundet	Redondeado	Arrondi	Arrotondato	Arredondado
+Row above	Zeile oberhalb	Fila arriba	Ligne au-dessus	Riga sopra	Linha acima
+Row below	Zeile unterhalb	Fila abajo	Ligne en dessous	Riga sotto	Linha abaixo
+Rows and columns	Zeilen und Spalten	Filas y columnas	Lignes et colonnes	Righe e colonne	Linhas e colunas
+Running heads and page numbers	Kolumnentitel und Seitenzahlen	Encabezados de página y números	Titres courants et numéros de page	Testatine e numeri di pagina	Cabeçalhos correntes e números de página

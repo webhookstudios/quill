@@ -1,4 +1,4 @@
-//! The bridge to a running WordCraft app: a control-channel client over loopback TCP. Native only
+//! The bridge to a running Quill app: a control-channel client over loopback TCP. Native only
 //! (the control channel and its client do not build for wasm32).
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, ToSocketAddrs};
@@ -22,12 +22,12 @@ struct Token {
 /// Looks up the control token for an address (`HOST:PORT`).
 type TokenFinder = Box<dyn Fn(&str) -> Result<Token, Connect> + Send>;
 
-/// The environment variable names of the control channel (`WORDCRAFT_CONTROL_TOKEN`, …).
+/// The environment variable names of the control channel (`QUILL_CONTROL_TOKEN`, …).
 fn env_names() -> EnvNames {
-    EnvNames::for_app("WORDCRAFT")
+    EnvNames::for_app("QUILL")
 }
 
-/// The control token: `env` (`WORDCRAFT_CONTROL_TOKEN`) when set and not empty, else the app's
+/// The control token: `env` (`QUILL_CONTROL_TOKEN`) when set and not empty, else the app's
 /// token file for `port` in `settings`. The error says where it looked. A missing token file means
 /// the app has not started (it writes the file before it serves, and removes it on exit), so it
 /// reads as unreachable and a lazy bridge keeps retrying (#4078).
@@ -37,7 +37,7 @@ fn lookup_token(env: Option<String>, settings: Option<&Path>, port: Option<u16>)
     let file = match (&supplied, settings.zip(port)) {
         (Some(_), _) => None,
         (None, Some((dir, port))) => {
-            let path = wordcraft_control_key::key_path(dir, port);
+            let path = quill_control_key::key_path(dir, port);
             if !path.is_file() {
                 return Err(Connect::Unreachable(format!(
                     "no control token yet: set {}, or start the app with --control {port} (it writes {})",
@@ -64,7 +64,7 @@ fn port_of(addr: &str) -> Option<u16> {
 
 /// The token for the app at `addr`, from the environment or the app's token file.
 fn find_token(addr: &str) -> Result<Token, Connect> {
-    lookup_token(std::env::var(env_names().token).ok(), wordcraft_control_key::settings_dir().as_deref(), port_of(addr))
+    lookup_token(std::env::var(env_names().token).ok(), quill_control_key::settings_dir().as_deref(), port_of(addr))
 }
 
 /// The only address the app's control server binds (`apps/wordcraft/src/control_server.rs`).
@@ -127,7 +127,7 @@ enum Connect {
     Token(String),
 }
 
-/// A running WordCraft app, reached through its loopback control port.
+/// A running Quill app, reached through its loopback control port.
 pub struct Remote {
     addr: String,
     client: Option<ControlClient>,
@@ -221,10 +221,10 @@ impl Remote {
         match why {
             Connect::Unreachable(e) => {
                 let retry = if will_retry { "; will retry on each call" } else { "" };
-                format!("WordCraft app at {} is not reachable: {e}{retry}", self.addr)
+                format!("Quill app at {} is not reachable: {e}{retry}", self.addr)
             }
             Connect::Refused(e) => format!(
-                "unauthorized: the WordCraft app at {} refused the control token ({e}); it came from {} or the app's token file",
+                "unauthorized: the Quill app at {} refused the control token ({e}); it came from {} or the app's token file",
                 self.addr,
                 env_names().token
             ),
@@ -245,7 +245,7 @@ impl Remote {
                 return Err(not_app_address(&self.addr));
             }
             let Some(client) = self.client.as_mut() else {
-                return Err(format!("WordCraft app at {} is not connected", self.addr));
+                return Err(format!("Quill app at {} is not connected", self.addr));
             };
             match client.call(method, params.clone()) {
                 Ok(v) => return Ok(v),
@@ -255,12 +255,12 @@ impl Remote {
                     self.client = None;
                     if !is_read_only(method, params) {
                         return Err(format!(
-                            "outcome unknown: the connection to the WordCraft app at {} failed while sending `{method}` or waiting for its reply ({e}); it may have been executed, so it is not sent again. Inspect the document to check",
+                            "outcome unknown: the connection to the Quill app at {} failed while sending `{method}` or waiting for its reply ({e}); it may have been executed, so it is not sent again. Inspect the document to check",
                             self.addr
                         ));
                     }
                     if replayed {
-                        return Err(format!("WordCraft app at {} is not reachable: {e}", self.addr));
+                        return Err(format!("Quill app at {} is not reachable: {e}", self.addr));
                     }
                     replayed = true;
                 }
@@ -289,9 +289,9 @@ impl Backend for Remote {
 
     fn describe(&self) -> String {
         if self.connected {
-            format!("connected to the WordCraft app at {}", self.addr)
+            format!("connected to the Quill app at {}", self.addr)
         } else {
-            format!("will connect to the WordCraft app at {} when it opens", self.addr)
+            format!("will connect to the Quill app at {} when it opens", self.addr)
         }
     }
 }
@@ -331,15 +331,15 @@ mod tests {
 
     #[test]
     fn token_from_env_then_token_file() {
-        let dir = std::env::temp_dir().join(format!("wordcraft-mcp-token-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("quill-mcp-token-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let path = wordcraft_control_key::key_path(&dir, 7981);
+        let path = quill_control_key::key_path(&dir, 7981);
         // Neither: the app has not started; the error names the variable and the file it looked for.
         let Connect::Unreachable(e) = lookup_token(None, Some(&dir), Some(7981)).unwrap_err() else {
             panic!("a missing token file must read as unreachable");
         };
-        assert!(e.contains("WORDCRAFT_CONTROL_TOKEN") && e.contains(&path.display().to_string()), "{e}");
+        assert!(e.contains("QUILL_CONTROL_TOKEN") && e.contains(&path.display().to_string()), "{e}");
         // The token file, trimmed; an empty variable does not count.
         write_token_file(&path, format!("  {}\n", tok('a')));
         let file = Token { value: tok('a'), from_file: true };
@@ -471,7 +471,7 @@ mod tests {
     fn a_lazy_remote_serves_once_the_app_opens() {
         // The app is not running, so it has written no token file: the call fails, but the server
         // stays up and says it will retry.
-        let dir = std::env::temp_dir().join(format!("wordcraft-mcp-lazy-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("quill-mcp-lazy-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let mut r = Remote::lazy("127.0.0.1:1");
@@ -482,7 +482,7 @@ mod tests {
         assert!(r.describe().contains("will connect to"));
         // The app opens later and writes its token file: the next call connects and answers.
         let app = fake_app(|_| true, |_| ok(7));
-        write_token_file(&wordcraft_control_key::key_path(&dir, app.port), tok('1'));
+        write_token_file(&quill_control_key::key_path(&dir, app.port), tok('1'));
         r.addr = format!("127.0.0.1:{}", app.port);
         assert_eq!(r.call("document.inspect", json!({})).unwrap(), json!(7));
         assert!(r.key_warning().is_none());

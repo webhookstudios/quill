@@ -76,9 +76,9 @@ changed by this migration. The app remains `Session`-driven; egui remains a thin
 `Cargo.toml` declares one workspace, `members = ["crates/*", "apps/*", "xtask"]`, with no nested
 workspace and no vendor directory. `cargo metadata --no-deps` lists these packages:
 
-- application: `wordcraft` (`apps/wordcraft`, native eframe app), `wordcraft-web`
-  (`apps/wordcraft-web`, wasm eframe app), `wordcraft-cli` (no egui dependency).
-- UI: `wordcraft-ui-egui` (`crates/ui-egui`, the only direct egui/eframe consumer in the
+- application: `wordcraft` (`apps/wordcraft`, native eframe app), `quill-web`
+  (`apps/quill-web`, wasm eframe app), `quill-cli` (no egui dependency).
+- UI: `quill-ui-egui` (`crates/ui-egui`, the only direct egui/eframe consumer in the
   workspace). It also depends on `craft-ui` for print-page controls and on `egui_kittest` as a
   dev-dependency.
 - lower layers and stand-alone crates: `wordcraft-{geom,doc,fonts,layout,docx,docbin,formats,
@@ -93,7 +93,7 @@ Direct egui-family declarations are only:
 | root `Cargo.toml` | `egui = "0.36"`, `egui_extras = { version = "0.36", default-features = false }`, `eframe = { version = "0.36", default-features = false }`, `egui_kittest = "0.36"` | `egui_extras` is currently unused by source; remove it or pin it deliberately. |
 | `crates/ui-egui/Cargo.toml` | `egui = { workspace = true }`; dev: `egui_kittest = { workspace = true, features = ["wgpu", "snapshot"] }` | `egui` is not given `default_fonts` here; production gets it from the app roots' eframe feature, while the UI test root must declare egui's font features itself because kittest's own dev-dependencies do not propagate. |
 | `apps/wordcraft/Cargo.toml` | `eframe` with `default_fonts`, `wgpu`, `accesskit`, `wayland`, `x11`, `links`; `egui`; Linux/BSD `winit = "0.30"` with `x11` | `eframe` is the native renderer; S1 adds `clipboard` to preserve 0.36’s integration-forced OS text clipboard. |
-| `apps/wordcraft-web/Cargo.toml` | `egui`; wasm `eframe` with `default_fonts`, `wgpu`, `accesskit` | web runner and browser download/inbox shell. |
+| `apps/quill-web/Cargo.toml` | `egui`; wasm `eframe` with `default_fonts`, `wgpu`, `accesskit` | web runner and browser download/inbox shell. |
 
 `craft-libs` is pinned in two places: `craft-ui` and `craft-print` at
 `d27646a5f7c8b4fc85d9dd3213b8c88b58e0088d`, and `craft-pdf` at
@@ -107,7 +107,7 @@ strings look uniform.
   `logic`, `raw_input_hook`, `ui` and `on_exit` (`main.rs:45-120`). `NativeOptions` and the
   winit/platform setup are at `main.rs:376-420`; Windows wgpu backend/probe code is
   `apps/wordcraft/src/graphics.rs:26-180`.
-- Web: `apps/wordcraft-web/src/web.rs`. `WebShell` implements `eframe::App` at `web.rs:117`;
+- Web: `apps/quill-web/src/web.rs`. `WebShell` implements `eframe::App` at `web.rs:117`;
   `logic` drains browser drops/messages and calls `WordApp::logic`, `ui` calls `WordApp::ui`;
   `WebOptions`/WebGPU-WebGL2 selection is at `web.rs:35-65`.
 - UI library: `WordApp::logic` at `crates/ui-egui/src/lib.rs:2087`, `WordApp::ui` at
@@ -117,7 +117,7 @@ strings look uniform.
 - Performance probe: `crates/ui-egui/examples/perf_probe.rs` (open, typing, wheel/trackpad
   scrolling, zoom, ribbon tabs, resize, accept-all; returns medians, p95 and max, not p99).
 - Large-table benchmark: `crates/ui-egui/src/tests/perf.rs` (`big_table_scroll_bench`, ignored,
-  2000x8 synthetic table by default, `WORDCRAFT_BENCH_DOCX` override).
+  2000x8 synthetic table by default, `QUILL_BENCH_DOCX` override).
 - Control protocol: `crates/ui-egui/src/control.rs`, documented in `docs/control-protocol.md`.
   `ui.screenshot`/`ui.render` reply shapes, request ids, timeouts and paths are public contracts.
 
@@ -285,7 +285,7 @@ Proposed checks, to run through the managed `task.py` workflow after the plans l
    that is not reachable from the approved fork ref. This turns the manual checks into a
    regression.
 5. Feature-identity checks, not just version metadata: `cargo tree -e features --target
-   wasm32-unknown-unknown -p wordcraft-web` and the native `-p wordcraft` tree must show the
+   wasm32-unknown-unknown -p quill-web` and the native `-p wordcraft` tree must show the
    expected `egui/default_fonts`, `egui-winit/clipboard` (required on native, with arboard resolved),
    `accesskit`, `wgpu` and no `system_fonts` resolution for the app root. Record the exact
    feature sets in the lock/evidence manifest.
@@ -504,7 +504,7 @@ wrong and would force an unintended fallback reorder.
 Concrete fix:
 
 - Keep eframe's `default_fonts` feature in both app manifests.
-- Make `wordcraft-ui-egui` test features explicit with `egui` dev-dependency features
+- Make `quill-ui-egui` test features explicit with `egui` dev-dependency features
   `default_fonts` and `monochrome_emoji_fonts`; these are egui features, not kittest features.
   Do not rely on kittest's private dev-dependencies: without this explicit declaration the
   test root is font-empty apart from WordCraft's own assets. Do not enable
@@ -703,7 +703,7 @@ ownership. Do not route `Event::PasteImage` into a new app-level paste path. Ver
   then copy back to the other process; an in-process fallback must fail this regression;
 - no double clipboard owner or last-writer race on X11/Wayland when both egui and the app write;
 - macOS/Windows native pasteboard formats (HTML, MathML, RTF) unchanged;
-- browser paste picture path in `apps/wordcraft-web/src/web.rs:160-220` still receives events;
+- browser paste picture path in `apps/quill-web/src/web.rs:160-220` still receives events;
 - a regression that middle-click on the canvas starts autoscroll and never pastes PRIMARY.
 
 ## 5. Lifecycle, root `Ui`, hidden windows and repeated passes
@@ -734,7 +734,7 @@ because they `take`/`recv`. The audit must prove, not assume:
 - **Dropped files are stale in hidden/forced logic passes.** `lib.rs:2208-2230` reads
   `ctx.input(|i| i.raw.dropped_files.clone())` without taking. A hidden `run_logic` frame or a
   forced hidden full pass can see the last shown frame's drops and open/insert them again.
-  The browser shell already takes the vector in `apps/wordcraft-web/src/web.rs:119`; native
+  The browser shell already takes the vector in `apps/quill-web/src/web.rs:119`; native
   `WordApp::logic` still clones it. Change `WordApp::logic` to
   `ctx.input_mut(|i| std::mem::take(&mut i.raw.dropped_files))` and handle the drained vector.
   Apply the same rule to any future input-derived queue read in `logic`; never poll a
@@ -835,7 +835,7 @@ The engine and command registry are not migrated. Tests must still prove the UI 
 
 ### 6.2 UI geometry and screenshots
 
-Fixtures: `wordcraft_engine::sample::sample_document()`, a large synthetic table
+Fixtures: `quill_engine::sample::sample_document()`, a large synthetic table
 (`tests::perf::big_table_doc`), and a durable evidence `.docx` with Latin/Arabic/Hebrew/CJK/
 Vietnamese/emoji/comments/headers. Fixtures and fonts are licensed and pinned: use
 `CRAFT_FONTS_DIR` at `b076417b5880bd4154bd22f00695b1d28c6bea83` for the app's CI text faces,
@@ -955,28 +955,28 @@ Proposed `task.py run` command bodies (the parent supplies task/job/evidence):
 - `cargo check --workspace --all-targets --locked`
 - `cargo clippy --workspace --all-targets --locked -- -D warnings`
 - `cargo test --workspace --locked`
-- `cargo test -p wordcraft-ui-egui --locked`
-- `cargo test -p wordcraft-engine tests::typing --locked`
-- `cargo test -p wordcraft-ui-egui --release big_table_scroll_bench -- --ignored --nocapture`
-- `cargo run --release -p wordcraft-ui-egui --example perf_probe -- <fixture.docx>`
-- `cargo run --release -p wordcraft-ui-egui --example ui_shot -- <script.jsonl>`
-- `cargo check -p wordcraft-web --target wasm32-unknown-unknown --locked`
+- `cargo test -p quill-ui-egui --locked`
+- `cargo test -p quill-engine tests::typing --locked`
+- `cargo test -p quill-ui-egui --release big_table_scroll_bench -- --ignored --nocapture`
+- `cargo run --release -p quill-ui-egui --example perf_probe -- <fixture.docx>`
+- `cargo run --release -p quill-ui-egui --example ui_shot -- <script.jsonl>`
+- `cargo check -p quill-web --target wasm32-unknown-unknown --locked`
 - `cargo build --release -p wordcraft --locked`
 - `cargo xtask ci` (fmt, clippy, tests, assets, layers, wasm)
 - `cargo xtask parity`, `cargo xtask assets`, `cargo xtask layers`
 - `cargo xtask deps` (proposed new gate) and its negative tests
 
-`cargo xtask wasm` does not include `apps/wordcraft-web`; the separate
-`printing.yml` browser check (`cargo check -p wordcraft-web --target wasm32-unknown-unknown
+`cargo xtask wasm` does not include `apps/quill-web`; the separate
+`printing.yml` browser check (`cargo check -p quill-web --target wasm32-unknown-unknown
 --locked`) is mandatory. A real browser run uses `packaging/web/package.sh` (trunk) or a local
 `dist/web` server, with WebGPU and `?webgl` fallback, and the control/inbox workflows.
 
 ### 7.2 Native Linux
 
 Run the release app with `--sample --control 7981` and a temporary settings dir
-(`WORDCRAFT_NO_PREFS` for agent runs where appropriate). Use `ui.screenshot`, `ui.inspect`,
+(`QUILL_NO_PREFS` for agent runs where appropriate). Use `ui.screenshot`, `ui.inspect`,
 `ui.click`, `ui.key`, `ui.text`, `ui.wheel`, save/open. Observe X11 and a real Wayland
-compositor (record compositor identity); use `WORDCRAFT_WAYLAND=1` where needed. Check regular
+compositor (record compositor identity); use `QUILL_WAYLAND=1` where needed. Check regular
 clipboard, middle-click autoscroll (no PRIMARY paste), file drop, native IME and
 DeleteSurroundingBytes/outgoing surrounding text, real Russian/Arabic/Hebrew keyboard layouts,
 mixed DPI, window resize, a forced hidden screenshot pass, screenshot timeout/cancel and page
@@ -1215,8 +1215,8 @@ Immutable or primary sources used for the API and behavior statements above:
   `8b35388bd719e8cc86a95971ba0bc026c9a8f058`, `ai-lang` in `storytold/winit`.
 - Final patch inventories will be linked from the approved published `storytold` revisions
   after publication; do not use the candidate SHAs as immutable production links.
-- craft-libs PR 199: <https://github.com/storytold/craft-libs/pull/199>
-- craft-libs language-support issue 198: <https://github.com/storytold/craft-libs/issues/198>
+- craft-libs PR 199: <https://github.com/webhookstudios/craft-libs/pull/199>
+- craft-libs language-support issue 198: <https://github.com/webhookstudios/craft-libs/issues/198>
 - craft-libs current main used for the port:
   `49190884278f16c9a9f5823d7698a8ffb5deb062`.
 - Shared suite rollout/performance contract:

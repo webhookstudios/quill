@@ -1,5 +1,5 @@
 [package]
-name = "wordcraft-engine"
+name = "quill-engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -18,16 +18,16 @@ test-support = []
 craft-mime.workspace = true
 craft-keymap.workspace = true
 craft-codepage.workspace = true
-wordcraft-geom = { workspace = true, features = ["image"] }
-wordcraft-doc = { workspace = true }
-wordcraft-fonts = { workspace = true }
-wordcraft-layout = { workspace = true }
-wordcraft-render = { workspace = true }
-wordcraft-proof = { workspace = true }
-wordcraft-docx = { workspace = true }
-wordcraft-docbin = { workspace = true }
-wordcraft-pdf = { workspace = true }
-wordcraft-formats = { workspace = true }
+quill-geom = { workspace = true, features = ["image"] }
+quill-doc = { workspace = true }
+quill-fonts = { workspace = true }
+quill-layout = { workspace = true }
+quill-render = { workspace = true }
+quill-proof = { workspace = true }
+quill-docx = { workspace = true }
+quill-docbin = { workspace = true }
+quill-pdf = { workspace = true }
+quill-formats = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -64,8 +64,8 @@ libc = { workspace = true }
 rustix = { version = "1.1", default-features = false, features = ["std", "fs"] }
 
 [dev-dependencies]
-wordcraft-doc = { workspace = true, features = ["test-support"] }
-wordcraft-formats = { workspace = true, features = ["test-support"] }
+quill-doc = { workspace = true, features = ["test-support"] }
+quill-formats = { workspace = true, features = ["test-support"] }
 encoding_rs = { workspace = true }
 craft-zip = { workspace = true }
 cfb = { workspace = true }

@@ -2,13 +2,13 @@
 //! document keeps its own text, selection, undo and find state, and work addressed to a document
 //! by id lands in that document whichever one is active.
 
+use quill_doc::StoryRef;
 use serde_json::{Value, json};
-use wordcraft_doc::StoryRef;
 
 use crate::Session;
 
 fn s() -> Session {
-    Session::new(wordcraft_doc::Document::new())
+    Session::new(quill_doc::Document::new())
 }
 
 fn run(s: &mut Session, id: &str, v: Value) -> Value {
@@ -24,7 +24,7 @@ fn ids(s: &Session) -> Vec<u64> {
 }
 
 fn temp_dir(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("wordcraft-engine-docs-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("quill-engine-docs-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -63,7 +63,7 @@ fn undo_and_find_stay_with_their_document_across_switches() {
     let a = s.document_id();
     run(&mut s, "text.insert", json!({"text": "Alpha"}));
     s.find.query = "Alpha".into();
-    let b = s.add_document(wordcraft_doc::Document::new());
+    let b = s.add_document(quill_doc::Document::new());
     assert_eq!(s.find.query, "", "a new document has its own find state");
     run(&mut s, "text.insert", json!({"text": "Beta"}));
     s.find.query = "Beta".into();
@@ -128,8 +128,8 @@ fn open_replaces_an_untouched_blank_document_and_otherwise_opens_beside() {
 fn close_activates_the_previous_document_and_the_last_leaves_a_blank_one() {
     let mut s = s();
     let a = s.document_id();
-    let b = s.add_document(wordcraft_doc::Document::from_text("B"));
-    let c = s.add_document(wordcraft_doc::Document::from_text("C"));
+    let b = s.add_document(quill_doc::Document::from_text("B"));
+    let c = s.add_document(quill_doc::Document::from_text("C"));
     s.activate(b).unwrap();
     s.close_document(b).unwrap();
     assert_eq!((ids(&s), s.document_id()), (vec![a, c], a), "the one opened before it");
@@ -142,7 +142,7 @@ fn close_activates_the_previous_document_and_the_last_leaves_a_blank_one() {
 
     // Closing the first makes the next one active.
     let d = s.document_id();
-    let e = s.add_document(wordcraft_doc::Document::new());
+    let e = s.add_document(quill_doc::Document::new());
     s.activate(d).unwrap();
     s.close_document(d).unwrap();
     assert_eq!(s.document_id(), e);
@@ -153,7 +153,7 @@ fn close_document_refuses_unsaved_changes_unless_forced() {
     let mut s = s();
     let a = s.document_id();
     run(&mut s, "text.insert", json!({"text": "Draft"}));
-    let b = s.add_document(wordcraft_doc::Document::new());
+    let b = s.add_document(quill_doc::Document::new());
     assert!(s.run("file.closeDocument", &json!({"id": a})).is_err());
     assert_eq!(ids(&s), vec![a, b], "still open");
     let r = run(&mut s, "file.closeDocument", json!({}));
@@ -174,7 +174,7 @@ fn with_document_works_on_the_given_document_and_keeps_the_active_one() {
     let mut s = s();
     let a = s.document_id();
     run(&mut s, "text.insert", json!({"text": "Alpha"}));
-    let b = s.add_document(wordcraft_doc::Document::new());
+    let b = s.add_document(quill_doc::Document::new());
     run(&mut s, "text.insert", json!({"text": "Beta"}));
     let (b_rev, b_undo) = (s.rev(), s.undo_depth());
 
@@ -206,7 +206,7 @@ fn read_aloud_belongs_to_its_document() {
     run(&mut s, "caret.docStart", json!({}));
     run(&mut s, "review.readAloud", json!({}));
     assert_eq!(s.read_aloud.document, Some(a));
-    let b = s.add_document(wordcraft_doc::Document::from_text("Other text."));
+    let b = s.add_document(quill_doc::Document::from_text("Other text."));
     assert_eq!(s.read_aloud.state(), crate::speech::State::Stopped, "the reading of A stopped");
     run(&mut s, "readAloud.skipCitations", json!({"value": false}));
     assert_eq!(s.read_aloud.document, Some(a), "nothing restarted in B");
@@ -219,7 +219,7 @@ fn read_aloud_belongs_to_its_document() {
 fn switch_windows_lists_and_activates() {
     let mut s = s();
     let a = s.document_id();
-    let b = s.add_document(wordcraft_doc::Document::new());
+    let b = s.add_document(quill_doc::Document::new());
     let r = run(&mut s, "view.switchWindows", json!({}));
     let list = r["documents"].as_array().unwrap();
     assert_eq!(
@@ -263,7 +263,7 @@ fn document_ids_are_unique_across_sessions_and_replacements() {
     let two = s();
     assert_ne!(one.document_id(), two.document_id());
     let before = one.document_id();
-    one.set_document(wordcraft_doc::Document::new());
+    one.set_document(quill_doc::Document::new());
     assert_ne!(one.document_id(), before);
     assert_eq!(ids(&one), vec![one.document_id()], "the replacement takes its place in the list");
 }
@@ -407,4 +407,44 @@ fn a_window_view_put_back_follows_the_spelling_setting() {
     run(&mut s, "review.proofing", json!({"value": true}));
     s.put_view(held);
     assert!(s.view.proofing);
+}
+
+/// The defaults the user chose (first-run setup) shape the next blank document: its body font and size, and its
+/// paper; a template keeps its own.
+#[test]
+fn new_blank_documents_follow_the_chosen_defaults() {
+    let mut s = s();
+    s.prefs.default_font = Some("Georgia".into());
+    s.prefs.default_size = Some(14.0);
+    s.prefs.default_paper = Some("A4".into());
+    run(&mut s, "file.new", json!({}));
+    let chr = &s.doc.styles.default_chr;
+    assert_eq!(chr.font.as_deref(), Some("Georgia"));
+    assert_eq!(chr.size, Some(14.0));
+    assert!((s.doc.last_section.page_w - 595.28).abs() < 0.1, "A4 paper: {}", s.doc.last_section.page_w);
+    run(&mut s, "file.new", json!({"template": "report"}));
+    assert_ne!(s.doc.styles.default_chr.font.as_deref(), Some("Georgia"), "a template keeps its own font");
+}
+
+/// The ready-made header and footer looks fill the part with their pieces: the page number and page count as fields,
+/// the date as a field, and the title over a rule.
+#[test]
+fn header_and_footer_looks_fill_their_parts() {
+    let mut s = s();
+    run(&mut s, "text.insert", json!({"text": "Body"}));
+    for (cmd, preset, needs) in [
+        ("insert.footer", "pageOfTotal", vec!["PAGE", "NUMPAGES"]),
+        ("insert.footer", "authorPage", vec!["PAGE"]),
+        ("insert.header", "titleDate", vec!["DATE"]),
+    ] {
+        run(&mut s, "caret.set", json!({"pos": {"story": "body", "path": [0], "off": 0}}));
+        let id = run(&mut s, cmd, json!({"preset": preset}))["story"].as_u64().unwrap() as u32;
+        let json = serde_json::to_string(&s.doc.parts[&id]).unwrap();
+        for instr in needs {
+            assert!(json.contains(instr), "{preset}: a {instr} field");
+        }
+    }
+    run(&mut s, "caret.set", json!({"pos": {"story": "body", "path": [0], "off": 0}}));
+    let id = run(&mut s, "insert.header", json!({"preset": "titleRule"}))["story"].as_u64().unwrap() as u32;
+    assert!(serde_json::to_string(&s.doc.parts[&id]).unwrap().contains("bottom"), "titleRule: a rule under the title");
 }

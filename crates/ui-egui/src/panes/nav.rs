@@ -9,10 +9,10 @@ use craft::ui::runtime::focus::{self, FocusTarget};
 use craft::ui::tabs::{Tab, TabKind, TabStrip};
 use craft::ui::text::TextField;
 use egui::Ui;
+use quill_doc::numbering::{Counters, LevelSuffix};
+use quill_doc::section::NumFormat;
+use quill_doc::{Document, Path, Pos, StoryRef};
 use serde_json::json;
-use wordcraft_doc::numbering::{Counters, LevelSuffix};
-use wordcraft_doc::section::NumFormat;
-use wordcraft_doc::{Document, Path, Pos, StoryRef};
 
 use super::WordApp;
 
@@ -31,6 +31,12 @@ fn places(rows: &[Place]) -> impl ItemSource<usize> + '_ {
 pub(super) fn nav(app: &mut WordApp, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
     search(app, ui, &ctx);
+    // Replacing is one press away from finding.
+    craft::ui::buttons::Button::command(craft::keymap::CommandRef::with_params("ui.dialog", serde_json::json!({"name": "replace"})))
+        .icon(craft::behavior::IconId::new("replace"))
+        .label(tl!("Find and replace…").to_string())
+        .variant(craft::theme::Variant::GHOST)
+        .show(ui);
     tabs(app, ui);
     match app.ui.nav_tab.as_str() {
         "pages" => pages(app, ui),

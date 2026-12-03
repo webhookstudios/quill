@@ -696,7 +696,7 @@ mod tests {
         let at = got.iter().position(|l| l == "SPEAK").unwrap();
         assert_eq!(got[at + 1..at + 3], ["!-!QUIT".to_string(), ".".to_string()], "the text went as data");
         assert_eq!(speaks(&got), 1);
-        assert!(!got.iter().any(|l| l.starts_with("CANCEL")), "nothing cancelled");
+        assert!(!got.iter().any(|l| l.starts_with("CANCEL")), "nothing canceled");
         assert_eq!(got.last().map(String::as_str), Some("QUIT"));
     }
 

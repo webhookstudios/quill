@@ -7,12 +7,12 @@
 //! so every drag is one undo step. A right-to-left table's rows resize; its columns and corner
 //! don't yet (`ResizeTarget::resizable_columns`).
 
+use quill_doc::props::{Align, HeightRule, VMerge};
+use quill_doc::table::MAX_COLS;
+use quill_doc::{Cell, Document, Path, StoryRef, Table};
+use quill_geom::Rect;
+use quill_layout::{DocLayout, Placed};
 use serde_json::Value;
-use wordcraft_doc::props::{Align, HeightRule, VMerge};
-use wordcraft_doc::table::MAX_COLS;
-use wordcraft_doc::{Cell, Document, Path, StoryRef, Table};
-use wordcraft_geom::Rect;
-use wordcraft_layout::{DocLayout, Placed};
 
 use super::sel_result;
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
@@ -30,7 +30,7 @@ const MAX_LEN: f32 = 1584.0;
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![CommandSpec::new("table.resizeDrag", "Resize Table by Dragging", "Table Layout › Cell Size", resize_drag).params(
-        r#"{"page": n, "x": pt, "y": pt, "toX": pt, "toY": pt, "shift"?: bool, "ctrl"?: bool, "reach"?: pt} (a mouse drag in page points, 0-based page, starting on a table border or the resize handle: a column border moves (the column to its right gives or takes the difference, so the table keeps its width; with ctrl the columns right of it share it in proportion; with shift, or on the table's right edge, only the column left of it changes); the table's left edge moves a left-aligned table's indent, the first column making up the difference (a centred or right-aligned table keeps its alignment: only the first column changes); with cells of the table selected, a border of theirs moves only in their rows; a row's bottom border sets that row's height; the handle just outside the bottom-right corner scales every column and the rows on that page. `reach` (default 3) is how near the start has to be.)"#,
+        r#"{"page": n, "x": pt, "y": pt, "toX": pt, "toY": pt, "shift"?: bool, "ctrl"?: bool, "reach"?: pt} (a mouse drag in page points, 0-based page, starting on a table border or the resize handle: a column border moves (the column to its right gives or takes the difference, so the table keeps its width; with ctrl the columns right of it share it in proportion; with shift, or on the table's right edge, only the column left of it changes); the table's left edge moves a left-aligned table's indent, the first column making up the difference (a centered or right-aligned table keeps its alignment: only the first column changes); with cells of the table selected, a border of theirs moves only in their rows; a row's bottom border sets that row's height; the handle just outside the bottom-right corner scales every column and the rows on that page. `reach` (default 3) is how near the start has to be.)"#,
     )]
 }
 
@@ -366,7 +366,7 @@ pub(crate) fn cell_boxes(l: &DocLayout, page: usize) -> Vec<CellBox> {
 /// left to right, and its rows.
 fn geometry(t: &Table, boxes: &[&CellBox]) -> Option<(Vec<f32>, Vec<DrawnRow>)> {
     let n = t.cols();
-    if n == 0 || n > wordcraft_doc::table::MAX_COLS || boxes.is_empty() {
+    if n == 0 || n > quill_doc::table::MAX_COLS || boxes.is_empty() {
         return None;
     }
     // Lines are counted from the left as drawn. A right-to-left table's grid runs from its right
@@ -376,7 +376,7 @@ fn geometry(t: &Table, boxes: &[&CellBox]) -> Option<(Vec<f32>, Vec<DrawnRow>)> 
     let mut rows: Vec<DrawnRow> = Vec::new();
     for b in boxes {
         let g = t.grid_col(b.row, b.cell);
-        let span = t.rows.get(b.row).and_then(|r| r.cells.get(b.cell)).map_or(1, wordcraft_doc::Cell::span);
+        let span = t.rows.get(b.row).and_then(|r| r.cells.get(b.cell)).map_or(1, quill_doc::Cell::span);
         let end = g.saturating_add(span).min(n);
         let (g, end) = if rtl { (n.saturating_sub(end), n.saturating_sub(g)) } else { (g, end) };
         if let Some(x) = lines.get_mut(g) {

@@ -16,10 +16,10 @@ use craft::ui::primitives::TextureCache;
 use craft::ui::runtime::env::Label;
 use craft::ui::style::{ComponentStyle, StyleCx};
 use egui::{Rect, Response, TextureId, Ui, pos2, vec2};
+use quill_doc::Pos;
+use quill_doc::para::InlineObject;
+use quill_layout::DocLayout;
 use serde_json::{Value, json};
-use wordcraft_doc::Pos;
-use wordcraft_doc::para::InlineObject;
-use wordcraft_layout::DocLayout;
 
 use crate::WordApp;
 
@@ -116,8 +116,10 @@ struct Picture {
 
 fn picture(app: &WordApp) -> Option<Picture> {
     match crate::objects::selected(app)? {
-        (pos, InlineObject::Image { crop, float, media, .. }) if wordcraft_geom::normalize_degrees(float.rot) == 0.0 => {
-            Some(Picture { pos, media: media.clone(), crop: *crop, flip_h: float.flip_h, flip_v: float.flip_v })
+        (pos, InlineObject::Image { crop, float, media, .. }) if quill_geom::normalize_degrees(float.rot) == 0.0 => {
+            // A framed picture shows the bitmap under its frame, with the crop cut from it.
+            let (media, crop) = quill_engine::cmd::objects::crop_source(&app.session, media).unwrap_or_else(|| (media.clone(), *crop));
+            Some(Picture { pos, media, crop, flip_h: float.flip_h, flip_v: float.flip_v })
         }
         _ => None,
     }
@@ -183,7 +185,7 @@ fn from_doc_rect(page: &PlacedPage, view: &CanvasView, r: DocRect) -> Rect {
 fn source_texture(app: &WordApp, ctx: &egui::Context, media: &str) -> Option<TextureId> {
     let bytes = app.session.doc.media.get(media)?;
     Some(TextureCache::texture(ctx, (media.to_owned(), bytes.len()), || {
-        let Ok(img) = wordcraft_geom::picture::decode(bytes, wordcraft_geom::MAX_DECODED_BYTES) else {
+        let Ok(img) = quill_geom::picture::decode(bytes, quill_geom::MAX_DECODED_BYTES) else {
             return egui::ColorImage::filled([1, 1], egui::Color32::TRANSPARENT);
         };
         let img = if img.width().max(img.height()) > SOURCE_MAX_PX { img.thumbnail(SOURCE_MAX_PX, SOURCE_MAX_PX) } else { img };
@@ -278,6 +280,23 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, layout: &DocLayout, body: &Pa
     // the box stays at its pass-start value while a drag runs; a bound value that differs from the drag's last update
     // reads as the document moving under the gesture, which cancels it.
     let out = CropOverlay::new(tl!("Crop").to_string(), Bind::given(crop_box)).scope(scope).show_at(ui, body.rect);
+    // The frame where the drag has it now (the overlay reports each move), else where the document has it.
+    let live_key = egui::Id::unique("crop.live");
+    let mut live = if out.dragging { ui.ctx().data(|d| d.get_temp::<CropBox>(live_key)) } else { None };
+    for event in &out.edit.events {
+        if let EditEvent::Update { value, .. } = event {
+            live = Some(*value);
+        }
+    }
+    match live.filter(|_| out.dragging) {
+        Some(b) => ui.ctx().data_mut(|d| {
+            d.insert_temp(live_key, b);
+        }),
+        None => ui.ctx().data_mut(|d| d.remove::<CropBox>(live_key)),
+    }
+    let shown = from_doc_rect(placed, &body.view, live.map_or(crop_box.rect, |b| b.rect));
+    let at = |p: egui::Pos2| placed.to_screen(Point::new(f64::from(p.x), f64::from(p.y)));
+    paint_marks(ui, Rect::from_two_pos(at(shown.min), at(shown.max)));
     for event in out.edit.events {
         if let EditEvent::Commit { after, .. } = event {
             let c = crop_of(source, from_doc_rect(placed, &body.view, after.rect), pic.crop, (pic.flip_h, pic.flip_v));
@@ -292,11 +311,47 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, layout: &DocLayout, body: &Pa
     }
 }
 
+/// The crop frame drawn so it reads on any picture: a white line with a dark edge on both sides, and heavy
+/// corner and side marks where the handles are.
+fn paint_marks(ui: &Ui, r: Rect) {
+    use egui::{Color32, Stroke, StrokeKind};
+    let p = ui.painter().clone().with_layer_id(egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("crop.marks")));
+    let (dark, light) = (Color32::from_black_alpha(200), Color32::WHITE);
+    p.rect_stroke(r, 0.0, Stroke::new(4.0, dark), StrokeKind::Middle);
+    p.rect_stroke(r, 0.0, Stroke::new(2.0, light), StrokeKind::Middle);
+    // Thirds, faint, to help compose.
+    for i in 1..3 {
+        let t = i as f32 / 3.0;
+        let x = r.left() + r.width() * t;
+        let y = r.top() + r.height() * t;
+        p.line_segment([pos2(x, r.top()), pos2(x, r.bottom())], Stroke::new(1.0, Color32::from_white_alpha(140)));
+        p.line_segment([pos2(r.left(), y), pos2(r.right(), y)], Stroke::new(1.0, Color32::from_white_alpha(140)));
+    }
+    let arm = 18.0_f32.min(r.width() / 3.0).min(r.height() / 3.0);
+    let corners = [(r.left_top(), 1.0, 1.0), (r.right_top(), -1.0, 1.0), (r.left_bottom(), 1.0, -1.0), (r.right_bottom(), -1.0, -1.0)];
+    for (c, sx, sy) in corners {
+        let pts = [pos2(c.x + sx * arm, c.y), c, pos2(c.x, c.y + sy * arm)];
+        p.add(egui::Shape::line(pts.to_vec(), Stroke::new(8.0, dark)));
+        p.add(egui::Shape::line(pts.to_vec(), Stroke::new(5.0, light)));
+    }
+    let half = arm / 2.0;
+    let sides = [
+        [pos2(r.center().x - half, r.top()), pos2(r.center().x + half, r.top())],
+        [pos2(r.center().x - half, r.bottom()), pos2(r.center().x + half, r.bottom())],
+        [pos2(r.left(), r.center().y - half), pos2(r.left(), r.center().y + half)],
+        [pos2(r.right(), r.center().y - half), pos2(r.right(), r.center().y + half)],
+    ];
+    for seg in sides {
+        p.line_segment(seg, Stroke::new(8.0, dark));
+        p.line_segment(seg, Stroke::new(5.0, light));
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use quill_doc::para::{InlineObject, OBJ};
+    use quill_doc::{Document, Pos};
     use serde_json::json;
-    use wordcraft_doc::para::{InlineObject, OBJ};
-    use wordcraft_doc::{Document, Pos};
 
     use super::*;
     use crate::WordApp;
@@ -400,8 +455,8 @@ mod tests {
 
     /// An app whose first paragraph holds a picture, selected.
     fn app_with_picture(rot: f32) -> WordApp {
-        let mut app = WordApp::new(wordcraft_engine::Session::new(Document::new()), crate::Services::default());
-        let float = wordcraft_doc::para::Float { rot, ..Default::default() };
+        let mut app = WordApp::new(quill_engine::Session::new(Document::new()), crate::Services::default());
+        let float = quill_doc::para::Float { rot, ..Default::default() };
         let pic = InlineObject::Image {
             media: "m".into(),
             w: 200.0,
@@ -446,7 +501,7 @@ mod tests {
 
     #[test]
     fn ui_crop_needs_an_unturned_selected_picture() {
-        let mut app = WordApp::new(wordcraft_engine::Session::new(Document::new()), crate::Services::default());
+        let mut app = WordApp::new(quill_engine::Session::new(Document::new()), crate::Services::default());
         assert!(app.run("ui.crop", json!({})).is_err());
         assert!(active(&app).is_none());
         let mut app = app_with_picture(30.0);
@@ -462,7 +517,7 @@ mod tests {
     fn png(w: u32, h: u32) -> Vec<u8> {
         let img = image::RgbaImage::from_pixel(w, h, image::Rgba([200, 30, 30, 255]));
 
-        wordcraft_geom::picture::encode_format(&image::DynamicImage::from(img.clone()), image::ImageFormat::Png).unwrap()
+        quill_geom::picture::encode_format(&image::DynamicImage::from(img.clone()), image::ImageFormat::Png).unwrap()
     }
 
     fn test_picture() -> InlineObject {
@@ -481,7 +536,7 @@ mod tests {
     /// The whole window with `n` 200×100 pt pictures in the first paragraph, the first one
     /// selected and in crop mode.
     fn crop_window(n: usize) -> H {
-        let mut a = WordApp::new(wordcraft_engine::Session::new(Document::new()), crate::Services::default());
+        let mut a = WordApp::new(quill_engine::Session::new(Document::new()), crate::Services::default());
         a.session.doc.media.insert("m".into(), std::sync::Arc::new(png(40, 20)));
         for _ in 0..n {
             a.session.doc.insert_object(&Pos::body(0, 0), test_picture(), &Default::default()).unwrap();
@@ -500,7 +555,7 @@ mod tests {
         h
     }
 
-    fn rect_of(h: &mut H, off: usize) -> wordcraft_geom::Rect {
+    fn rect_of(h: &mut H, off: usize) -> quill_geom::Rect {
         h.state_mut().session.layout().object(&Pos::body(0, off), 0).expect("laid out").rect
     }
 

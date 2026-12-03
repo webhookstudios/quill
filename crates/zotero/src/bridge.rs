@@ -7,14 +7,14 @@
 
 use std::collections::HashMap;
 
+use quill_doc::edit::Fragment;
+use quill_doc::para::OBJ;
+use quill_doc::props::{LineSpacing, TabAlign, TabLeader, TabStop};
+use quill_doc::styles::{Style, StyleKind};
+use quill_doc::{CharProps, InlineObject, ParaProps, PartKind, Pos, StoryRef};
+use quill_engine::{Selection, Session};
 use serde_json::{Value, json};
 use std::sync::Arc;
-use wordcraft_doc::edit::Fragment;
-use wordcraft_doc::para::OBJ;
-use wordcraft_doc::props::{LineSpacing, TabAlign, TabLeader, TabStop};
-use wordcraft_doc::styles::{Style, StyleKind};
-use wordcraft_doc::{CharProps, InlineObject, ParaProps, PartKind, Pos, StoryRef};
-use wordcraft_engine::{Selection, Session};
 
 use crate::fields::{self, ZField};
 use crate::rich;
@@ -531,7 +531,7 @@ impl Bridge {
             let text = s.doc.copy_range(&a, &b);
             let mut text = text;
             for blk in &mut text.blocks {
-                if let wordcraft_doc::Block::Para(p) = blk {
+                if let quill_doc::Block::Para(p) = blk {
                     let n = p.len();
                     let _ = p.format(0, n, &|c| c.link = None);
                 }

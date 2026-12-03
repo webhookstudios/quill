@@ -13,8 +13,8 @@ use craft::ui::display::{Divider, Text};
 use craft::ui::menu::{Menu, MenuItem};
 use craft::ui::value_drag::{Slider, SliderScale};
 use egui::Ui;
+use quill_doc::{PartKind, StoryRef};
 use serde_json::json;
-use wordcraft_doc::{PartKind, StoryRef};
 
 use super::{dictionary_problem, status_count_text};
 use crate::WordApp;
@@ -225,8 +225,8 @@ fn controls(app: &mut WordApp, ui: &mut Ui, fit: usize) -> Option<egui::Rect> {
     let (mode, read) = (app.session.view.mode, app.session.view.read_mode);
     for (id, icon, name, on) in [
         ("view.readMode", "readMode", tl!("Read Mode"), read),
-        ("view.printLayout", "printLayout", tl!("Print Layout"), mode == wordcraft_layout::ViewMode::Print && !read),
-        ("view.webLayout", "webLayout", tl!("Web Layout"), mode == wordcraft_layout::ViewMode::Web),
+        ("view.printLayout", "printLayout", tl!("Print Layout"), mode == quill_layout::ViewMode::Print && !read),
+        ("view.webLayout", "webLayout", tl!("Web Layout"), mode == quill_layout::ViewMode::Web),
     ] {
         // No command carries a checked state, so the view is given at the button (S-L415).
         let out = ToggleButton::new(name.to_string(), Bind::given(on))

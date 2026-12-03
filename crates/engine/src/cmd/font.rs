@@ -7,10 +7,10 @@
 //! embeds in PDFs like any other. Where it is kept between runs is [`FontDb::load_user_fonts`]'s
 //! folder (desktop); without one it lasts for the session (the web shell stores it itself).
 
+use quill_doc::Document;
+use quill_fonts::{FontDb, UserFont};
+use quill_layout::DocLayout;
 use serde_json::{Value, json};
-use wordcraft_doc::Document;
-use wordcraft_fonts::{FontDb, UserFont};
-use wordcraft_layout::DocLayout;
 
 use crate::cmd::insert::base64_decode;
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
@@ -24,7 +24,7 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("font.remove", "Remove Added Font", "Home › Font", remove).params(r#"{"family": string}"#).pure(),
         CommandSpec::new("font.loadSystem", "Load System Installed Fonts…", "Home › Font", load_system).pure(),
         CommandSpec::new("font.missing", "Missing Fonts", "Status Bar", missing)
-            .params(r#"{} → {"missing": [{"font": string, "shownAs": [string] (the families drawn instead), "metricCompatible": bool (its substitute measures like the font), "download"?: {"name": string, "publisher": string, "url": string, "restricted": bool (the publisher limits who may use it: check its licence terms)} (its publisher's download page, when it offers the font at no charge)}]} — the text the current view shows"#)
+            .params(r#"{} → {"missing": [{"font": string, "shownAs": [string] (the families drawn instead), "metricCompatible": bool (its substitute measures like the font), "download"?: {"name": string, "publisher": string, "url": string, "restricted": bool (the publisher limits who may use it: check its license terms)} (its publisher's download page, when it offers the font at no charge)}]} — the text the current view shows"#)
             .pure(),
     ]
 }
@@ -47,7 +47,7 @@ fn font_json(f: &UserFont) -> Value {
 #[cfg(not(target_arch = "wasm32"))]
 fn read_font_file(path: &str) -> Result<Vec<u8>, CmdError> {
     // Through `io`, which keeps automation inside its read root (#769).
-    crate::io::read_file_capped(path, wordcraft_fonts::MAX_FONT_FILE_BYTES as u64, "font file").map_err(CmdError::Failed)
+    crate::io::read_file_capped(path, quill_fonts::MAX_FONT_FILE_BYTES as u64, "font file").map_err(CmdError::Failed)
 }
 
 /// Adding or removing a font writes to the user font folder: automation confined to a write root
@@ -67,8 +67,8 @@ fn add(s: &mut Session, v: &Value) -> CmdResult {
     }
     let (name, bytes) = if let Some(d) = p::str(v, "data") {
         // Base64 is a third larger than the file: refuse before decoding an oversized one.
-        if d.len() / 4 * 3 > wordcraft_fonts::MAX_FONT_FILE_BYTES + 3 {
-            return Err(CmdError::Failed(format!("the font file is larger than {} MB", wordcraft_fonts::MAX_FONT_FILE_BYTES >> 20)));
+        if d.len() / 4 * 3 > quill_fonts::MAX_FONT_FILE_BYTES + 3 {
+            return Err(CmdError::Failed(format!("the font file is larger than {} MB", quill_fonts::MAX_FONT_FILE_BYTES >> 20)));
         }
         let bytes = base64_decode(d).ok_or_else(|| CmdError::Params("bad base64 data".into()))?;
         (p::str(v, "name").unwrap_or("font").to_string(), bytes)
@@ -137,20 +137,20 @@ pub struct MissingFont {
     /// lack them too (an emoji in Calibri text).
     pub metric_compatible: bool,
     /// Its publisher's download page, when the publisher offers the font at no charge
-    /// ([`wordcraft_fonts::download`]): installing it shows the document as it was written.
-    pub download: Option<&'static wordcraft_fonts::download::FontDownload>,
+    /// ([`quill_fonts::download`]): installing it shows the document as it was written.
+    pub download: Option<&'static quill_fonts::download::FontDownload>,
 }
 
 /// The family text set in `font` is drawn in when `font` isn't installed (None when it is), as
 /// layout picks it for `doc`.
 pub fn shown_as(doc: &Document, font: &str) -> Option<String> {
-    wordcraft_layout::para::substitute_face(doc, font).map(|f| f.get().family.clone())
+    quill_layout::para::substitute_face(doc, font).map(|f| f.get().family.clone())
 }
 
 /// The family Chinese, Japanese and Korean text is drawn in when its East Asian font `font_ea`
 /// isn't installed (None when it is), the run's font being `font`, as layout picks it for `doc`.
 pub fn east_asian_shown_as(doc: &Document, font_ea: &str, font: &str) -> Option<String> {
-    wordcraft_layout::para::east_asian_substitute_face(doc, font_ea, font).map(|f| f.get().family.clone())
+    quill_layout::para::east_asian_substitute_face(doc, font_ea, font).map(|f| f.get().family.clone())
 }
 
 /// Whether text in `font` drawn in `substitute` is worth a warning: the substitute measures
@@ -158,7 +158,7 @@ pub fn east_asian_shown_as(doc: &Document, font_ea: &str, font: &str) -> Option<
 /// Unicode equivalents on purpose, which layout leaves out of [`missing_fonts`] too). Decides
 /// [`MissingFont::metric_compatible`], which the font box and the status bar both read.
 pub fn warns(font: &str, substitute: &str) -> bool {
-    !wordcraft_doc::symbol_fonts::is_symbol_font(font) && !wordcraft_fonts::word::metric_compatible(font, substitute)
+    !quill_doc::symbol_fonts::is_symbol_font(font) && !quill_fonts::word::metric_compatible(font, substitute)
 }
 
 /// The fonts `doc`'s laid-out text asks for that aren't installed, from what layout drew
@@ -177,7 +177,7 @@ pub fn missing_fonts(doc: &Document, layout: &DocLayout) -> Vec<MissingFont> {
             // Judged by the name layout looked up, spaces and all: "Arial " isn't Arial to it, so
             // its text is in a substitute even where Arial is installed.
             metric_compatible: shown_as(doc, &recorded).is_some_and(|s| !warns(font, &s)),
-            download: wordcraft_fonts::download::download_for(font),
+            download: quill_fonts::download::download_for(font),
         });
         if !m.shown_as.contains(&family) {
             m.shown_as.push(family);
@@ -189,7 +189,7 @@ pub fn missing_fonts(doc: &Document, layout: &DocLayout) -> Vec<MissingFont> {
 /// A font name as [`missing_fonts`] lists it: as layout records it (at most 256 characters),
 /// trimmed.
 fn shown_name(font: &str) -> &str {
-    wordcraft_layout::para::reported_font_name(font).trim()
+    quill_layout::para::reported_font_name(font).trim()
 }
 
 /// The key a font name is listed under in [`missing_fonts`]: two names with the same key are

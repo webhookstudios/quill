@@ -30,7 +30,7 @@ pub(crate) fn paint(cx: &ContentPainterCx, rect: egui::Rect, store: &Thumbnails<
 pub(crate) struct TemplateThumbs {
     /// The region whose paper the blank template shows, so the preview matches the document a click
     /// makes; it is part of every revision.
-    pub(crate) region: wordcraft_geom::Region,
+    pub(crate) region: quill_geom::Region,
 }
 
 impl ThumbSource<ThumbKey> for TemplateThumbs {
@@ -43,7 +43,7 @@ impl ThumbSource<ThumbKey> for TemplateThumbs {
 
     fn render(&self, key: &ThumbKey, request: &ThumbRequest) -> ThumbRender {
         let ThumbKey::Template(id) = key else { return ThumbRender::Blank };
-        let mut session = wordcraft_engine::Session::new(wordcraft_doc::Document::new());
+        let mut session = quill_engine::Session::new(quill_doc::Document::new());
         session.system_region = self.region.clone();
         if session.run("file.new", &json!({"template": id})).is_err() {
             return ThumbRender::Blank;
@@ -52,7 +52,7 @@ impl ThumbSource<ThumbKey> for TemplateThumbs {
         let Some(page) = layout.pages.first() else { return ThumbRender::Blank };
         // The longest side of the page is `request.side` pixels; the store never asks for zero.
         let scale = request.side as f32 / page.w.max(page.h).max(1.0);
-        let image = wordcraft_render::render_page(&session.doc, page, scale, &crate::canvas::screen_render_options());
+        let image = quill_render::render_page(&session.doc, page, scale, &crate::canvas::screen_render_options());
         let pixels = image.to_straight();
         ThumbRender::Ready(egui::ColorImage::from_rgba_unmultiplied([image.width as usize, image.height as usize], &pixels))
     }

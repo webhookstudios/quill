@@ -79,7 +79,7 @@ mod tests {
     #[test]
     fn wide_decoder_buffers_are_charged_at_their_size() {
         assert!(decode_peak_fits(16, 8, 4, 1024), "RGBA8: two RGBA8 buffers");
-        assert!(decode_peak_fits(16, 8, 1, 1024), "grey: the premultiplied copy is the peak");
+        assert!(decode_peak_fits(16, 8, 1, 1024), "gray: the premultiplied copy is the peak");
         assert!(!decode_peak_fits(16, 8, 8, 1024), "RGBA16 needs 1536 bytes");
         assert!(decode_peak_fits(16, 8, 8, 1536));
         assert!(!decode_peak_fits(16, 8, 16, 2559), "RGBA32F: 20 bytes a pixel");

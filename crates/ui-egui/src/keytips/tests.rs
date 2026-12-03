@@ -1,7 +1,7 @@
 use super::*;
 
 fn app() -> WordApp {
-    WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default())
+    WordApp::new(quill_engine::Session::new(quill_doc::Document::new()), crate::Services::default())
 }
 
 fn key_event(key: egui::Key, pressed: bool, modifiers: egui::Modifiers) -> egui::Event {
@@ -37,7 +37,7 @@ fn every_keytip_command_is_registered() {
     // when the Word feature catalog lists them (the ribbon shows them too); `ui.*` commands are
     // the app's own (`WordApp::run`).
     let a = app();
-    let catalog: Vec<&str> = wordcraft_engine::catalog::entries().into_iter().map(|e| e.3).collect();
+    let catalog: Vec<&str> = quill_engine::catalog::entries().into_iter().map(|e| e.3).collect();
     let mut missing = Vec::new();
     for (tab, _) in TAB_LETTERS.iter().chain(&TABLE_TAB_LETTERS) {
         for ctrl in controls(tab) {
@@ -156,7 +156,7 @@ fn legacy_menu_keys_through_the_app_never_type() {
     h.input_mut().events.extend([key(egui::Key::U), egui::Event::Text("u".into())]);
     crate::test_harness::frames(&mut h, 3);
     assert!(h.state().session.view.full_screen_view, "Alt, V, U: Full Screen View");
-    assert!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).is_empty(), "no letter typed");
+    assert!(h.state().session.doc.plain_text(quill_doc::StoryRef::Body).is_empty(), "no letter typed");
 }
 
 #[test]

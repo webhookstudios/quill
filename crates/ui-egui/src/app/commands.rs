@@ -152,7 +152,7 @@ impl WordApp {
             if matches!(id, "file.save" | "file.saveAs")
                 && let Some(pw) = params.get("password").filter(|v| !v.is_null())
             {
-                if !wordcraft_engine::io::can_encrypt(&name) || pw.as_str().is_none_or(str::is_empty) {
+                if !quill_engine::io::can_encrypt(&name) || pw.as_str().is_none_or(str::is_empty) {
                     return Err("only Word documents (.docx, .docm, .dotx, .dotm) and OpenDocument text files (.odt, .ott) can be saved with a password, and it can't be empty".into());
                 }
                 self.session.run("file.encrypt", &json!({"password": pw})).map_err(|e| e.to_string())?;
@@ -172,9 +172,9 @@ impl WordApp {
             }
             // Word documents are encrypted with the document's password, if it has one.
             let password =
-                if matches!(id, "file.save" | "file.saveAs") { self.session.password.as_ref().map(wordcraft_engine::Password::as_str) } else { None };
-            let opts = wordcraft_engine::cmd::file::export_options(&self.session, &params);
-            let bytes = match wordcraft_engine::io::save_bytes_with(&name, &self.session.doc, password, &opts) {
+                if matches!(id, "file.save" | "file.saveAs") { self.session.password.as_ref().map(quill_engine::Password::as_str) } else { None };
+            let opts = quill_engine::cmd::file::export_options(&self.session, &params);
+            let bytes = match quill_engine::io::save_bytes_with(&name, &self.session.doc, password, &opts) {
                 Ok(bytes) => bytes,
                 Err(error) => {
                     (
@@ -191,9 +191,9 @@ impl WordApp {
             // page image, plain text): the document itself still has unsaved changes.
             let marked_saved = matches!(id, "file.save" | "file.saveAs") && keeps_everything(&name);
             // The ticket's answer may be a failure: what the save stamped is put back then (`settle_saves`).
-            let undo_stamp: Option<Box<dyn FnOnce(&mut wordcraft_engine::Session)>> = matches!(id, "file.save" | "file.saveAs").then(|| {
+            let undo_stamp: Option<Box<dyn FnOnce(&mut quill_engine::Session)>> = matches!(id, "file.save" | "file.saveAs").then(|| {
                 let dirty = dirty_before;
-                Box::new(move |session: &mut wordcraft_engine::Session| {
+                Box::new(move |session: &mut quill_engine::Session| {
                     (
                         session.doc.settings.zoom,
                         session.doc.core.last_modified_by,
@@ -202,7 +202,7 @@ impl WordApp {
                         session.doc.core.revision,
                     ) = before_stamp;
                     session.dirty = dirty;
-                }) as Box<dyn FnOnce(&mut wordcraft_engine::Session)>
+                }) as Box<dyn FnOnce(&mut quill_engine::Session)>
             });
             // Save As tells the host page the document is now this file, which it only is when the
             // save marks it saved. A Save under a name the page never sent (an untitled document,
@@ -315,7 +315,7 @@ impl WordApp {
             "font.add" => {
                 if let (Some(store), Some(file), Some(data)) =
                     (&self.services.store_font, result.get("file").and_then(Value::as_str), params.get("data").and_then(Value::as_str))
-                    && let Some(bytes) = wordcraft_engine::cmd::insert::base64_decode(data)
+                    && let Some(bytes) = quill_engine::cmd::insert::base64_decode(data)
                 {
                     store(file, &bytes);
                 }
@@ -355,7 +355,7 @@ impl WordApp {
         let retry_path = retry.clone();
         let r = self.execute(id, params);
         if let (Err(e), Some(params)) = (&r, retry)
-            && wordcraft_engine::io::needs_password(e)
+            && quill_engine::io::needs_password(e)
         {
             let path = params.get("path").and_then(Value::as_str).unwrap_or("");
             let name = std::path::Path::new(path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| path.to_string());
@@ -554,6 +554,9 @@ impl WordApp {
 
     /// Commands that live in the UI layer.
     pub(crate) fn ui_command(&mut self, id: &str, p: &Value) -> Option<Result<Value, String>> {
+        if let Some(r) = self.sedge_command(id, p) {
+            return Some(r);
+        }
         let s = |k: &str| p.get(k).and_then(Value::as_str);
         Some(Ok(match id {
             "ui.checkForUpdates" | "help.checkForUpdates" => {
@@ -826,6 +829,16 @@ impl WordApp {
             }
             // Mailings › Select Recipients › Use an Existing List…: pick a CSV/TSV/text file and
             // load it as the mail-merge recipients. Opens system UI, like `ui.openFileDialog`.
+            // A chart's right-click menu: pick a spreadsheet, then the range of it the selected chart shows. With
+            // `path` (or `data`) the file is read at once and the range window opens; without, a file picker asks.
+            "ui.chartFromSheet" => {
+                if p.get("path").is_some() || p.get("data").is_some() {
+                    return Some(self.read_chart_sheet(p.clone()));
+                }
+                let request = PickRequest::open("chartSheet").filter(tl!("Spreadsheets"), quill_engine::cmd::mailings::RECIPIENT_EXTENSIONS);
+                let _ = self.ask_file(request, file_dialogs::AfterPick::ChartSheet);
+                json!({"pending": self.file_dialog_open()})
+            }
             "ui.openRecipientList" => {
                 self.pick_recipient_list();
                 // Pending while the host's picker is still open; a service that answers at once has loaded the list.
@@ -850,7 +863,7 @@ impl WordApp {
                 ));
             }
             "ui.discord" => {
-                self.canvas.open_url = Some("https://discord.gg/artcraft".into());
+                self.canvas.open_url = Some("https://github.com/webhookstudios/quill".into());
                 json!({})
             }
             "ui.caretAnimation" => {
@@ -882,6 +895,7 @@ impl WordApp {
                     _ => return Some(Err("`value` must be \"zotero\", the only citation provider".into())),
                 }
             }
+            "ui.defaults" => return Some(self.defaults_command(p)),
             "ui.startScreen" => {
                 // File › Options › General › Start-up (#766): `value` true or false turns showing
                 // File › Home at start-up on or off; no value reads it.
@@ -944,7 +958,7 @@ impl WordApp {
                 Err(e) => return Some(Err(e)),
             },
             "ui.linkTextBox" => {
-                let from = wordcraft_engine::cmd::objects::text_box_target(&self.session).filter(|_| command_enabled(self, "shape.link"));
+                let from = quill_engine::cmd::objects::text_box_target(&self.session).filter(|_| command_enabled(self, "shape.link"));
                 let Some((pos, _)) = from else { return Some(Err("select a text box that isn't linked yet first".into())) };
                 self.canvas.link_from = Some(pos);
                 self.status(tl!("Click the empty text box the text should continue in (Esc cancels)"));
@@ -994,6 +1008,125 @@ impl WordApp {
         }
     }
 
+    /// The Sedge shell's own commands: the setup window, the Format panel's side and the Zotero tools. `None` for any
+    /// other command.
+    fn sedge_command(&mut self, id: &str, p: &Value) -> Option<Result<Value, String>> {
+        Some(match id {
+            "ui.setup" => {
+                // The setup window (first run, main menu › Change defaults): `value` true opens it, false closes it
+                // and counts the setup as done; no value reads it.
+                match p.get("value") {
+                    None => {}
+                    Some(Value::Bool(on)) => {
+                        self.ui.setup_open = *on;
+                        if !*on {
+                            self.ui.setup_done = true;
+                        }
+                    }
+                    Some(_) => return Some(Err("`value` must be true or false".into())),
+                }
+                Ok(json!({"open": self.ui.setup_open, "done": self.ui.setup_done}))
+            }
+            "ui.formatSide" => {
+                // Which edge the side bar sits on: `value` "left" or "right"; no value reads it.
+                match p.get("value").map(|v| v.as_str()) {
+                    None => {}
+                    Some(Some("left")) => self.ui.format_left = true,
+                    Some(Some("right")) => self.ui.format_left = false,
+                    Some(_) => return Some(Err("`value` must be \"left\" or \"right\"".into())),
+                }
+                Ok(json!({"side": if self.ui.format_left { "left" } else { "right" }}))
+            }
+            "ui.citationsPanel" => {
+                // The References panel's Zotero tools: `value` true or false shows or hides them; no value reads it.
+                match p.get("value") {
+                    None => {}
+                    Some(Value::Bool(on)) => self.ui.citations_panel = *on,
+                    Some(_) => return Some(Err("`value` must be true or false".into())),
+                }
+                Ok(json!({"citationsPanel": self.ui.citations_panel}))
+            }
+            "ui.railLayout" => {
+                // The side rail's buttons: `order` (panel keys, first to last) and `hidden` (keys not shown); either
+                // alone changes only that; neither reads them. Unknown keys are refused.
+                let keys = |v: &Value| -> Result<Vec<String>, String> {
+                    let list = v.as_array().ok_or("expected a list of panel keys")?;
+                    list.iter()
+                        .map(|k| {
+                            let k = k.as_str().ok_or("panel keys are strings")?;
+                            crate::sedge::panel_key_known(k).then(|| k.to_string()).ok_or_else(|| format!("unknown panel `{k}`"))
+                        })
+                        .collect()
+                };
+                if let Some(v) = p.get("order") {
+                    match keys(v) {
+                        Ok(k) => self.ui.rail_order = k,
+                        Err(e) => return Some(Err(e)),
+                    }
+                }
+                if let Some(v) = p.get("hidden") {
+                    match keys(v) {
+                        Ok(k) => self.ui.rail_hidden = k,
+                        Err(e) => return Some(Err(e)),
+                    }
+                }
+                Ok(json!({"order": crate::sedge::rail_order(&self.ui), "hidden": self.ui.rail_hidden, "panels": crate::sedge::panel_keys()}))
+            }
+            _ => return None,
+        })
+    }
+
+    /// `ui.defaults`: the defaults of new blank documents and of the user: `font`, `size` (points), `paper` (a paper
+    /// size name), `units` (inches, centimeters, millimeters, points, picas), `author`, `initials`; any left out stay
+    /// as they are, and `null` clears font, size or paper. Returns them all.
+    fn defaults_command(&mut self, p: &Value) -> Result<Value, String> {
+        let s = |k: &str| p.get(k).and_then(Value::as_str);
+        let prefs = &mut self.session.prefs;
+        if let Some(v) = p.get("font") {
+            prefs.default_font = v.as_str().map(str::trim).filter(|f| !f.is_empty()).map(str::to_string);
+        }
+        if let Some(v) = p.get("size") {
+            match v.as_f64() {
+                Some(n) if (1.0..=1638.0).contains(&n) => prefs.default_size = Some(n as f32),
+                None if v.is_null() => prefs.default_size = None,
+                _ => return Err("`size` must be 1 to 1638 points".into()),
+            }
+        }
+        if let Some(v) = p.get("paper") {
+            match v.as_str() {
+                Some(name) if quill_geom::PAPER_SIZES.iter().any(|(n, _, _)| *n == name) => prefs.default_paper = Some(name.to_string()),
+                None if v.is_null() => prefs.default_paper = None,
+                _ => return Err(format!("unknown paper {v}")),
+            }
+        }
+        if let Some(v) = p.get("units") {
+            match serde_json::from_value::<quill_geom::Unit>(v.clone()) {
+                Ok(u) => prefs.units = Some(u),
+                Err(_) => return Err(format!("unknown units {v}")),
+            }
+        }
+        if let Some(name) = s("author") {
+            self.session.author = name.to_string();
+        }
+        if let Some(initials) = s("initials") {
+            self.session.initials = initials.to_string();
+        }
+        let prefs = &self.session.prefs;
+        Ok(json!({
+            "font": prefs.default_font, "size": prefs.default_size, "paper": prefs.default_paper,
+            "units": prefs.units, "author": self.session.author, "initials": self.session.initials,
+        }))
+    }
+
+    /// Reads the spreadsheet `params` names (`chart.readSheet`) and opens the window that picks the chart's range.
+    pub(crate) fn read_chart_sheet(&mut self, params: Value) -> Result<Value, String> {
+        let read = self.run("chart.readSheet", params.clone())?;
+        let mut held = read.clone();
+        held["source"] = params;
+        self.ui.chart_sheet = Some(held);
+        Ok(read)
+    }
+
     /// The picker request for a mail-merge recipient list.
     fn recipients_request() -> PickRequest {
         PickRequest::open("recipients").filter("Recipient lists", &["csv", "tsv", "txt", "xlsx", "xls", "ods"])
@@ -1037,7 +1170,7 @@ impl WordApp {
             _ => (PickRequest::open("document"), file_dialogs::AfterPick::OpenDocument { document }),
         };
         let request = request.fallback(true);
-        let inside_roots = |dir: &std::path::PathBuf| wordcraft_engine::file_access::check_read(&dir.to_string_lossy()).is_ok();
+        let inside_roots = |dir: &std::path::PathBuf| quill_engine::file_access::check_read(&dir.to_string_lossy()).is_ok();
         let request = match folder.map(std::path::PathBuf::from).filter(inside_roots) {
             Some(dir) => request.directory(dir),
             None => request,
@@ -1263,6 +1396,12 @@ pub(crate) fn works_without_document(id: &str) -> bool {
             | "ui.discord"
             | "ui.caretAnimation"
             | "ui.startScreen"
+            | "ui.setup"
+            | "ui.chartFromSheet"
+            | "ui.citationsPanel"
+            | "ui.railLayout"
+            | "ui.formatSide"
+            | "ui.defaults"
             | "ui.citations.provider"
             | "ui.recentRemove"
             | "ui.recentClear"

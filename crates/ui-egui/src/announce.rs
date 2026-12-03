@@ -3,8 +3,8 @@
 //! screen readers read when it appears.
 
 use egui::accesskit::{Live, Role};
+use quill_doc::Align;
 use serde_json::Value;
-use wordcraft_doc::Align;
 
 use crate::WordApp;
 
@@ -33,7 +33,7 @@ pub(crate) fn after_shortcut(app: &mut WordApp, id: &str, ctx: &egui::Context) {
 /// or the font size the selection now has.
 fn describe(app: &WordApp, id: &str) -> Option<String> {
     let on_off = |name: &str, on: bool| format!("{name} {}", if on { tl!("On") } else { tl!("Off") });
-    let state = || wordcraft_engine::cmd::format::state(&app.session);
+    let state = || quill_engine::cmd::format::state(&app.session);
     let character = match id {
         "format.bold" => Some(("bold", tl!("Bold"))),
         "format.italic" => Some(("italic", tl!("Italic"))),
@@ -57,16 +57,16 @@ fn describe(app: &WordApp, id: &str) -> Option<String> {
         // in a paragraph the command formatted: a selection ending at the next paragraph's start
         // leaves that one out (#418).
         let s = &app.session;
-        let formatted = wordcraft_engine::cmd::selected_paths(s);
+        let formatted = quill_engine::cmd::selected_paths(s);
         let path = if formatted.contains(&s.sel.focus.path) { Some(s.sel.focus.path.clone()) } else { formatted.last().cloned() };
-        let at = path.map(|path| wordcraft_doc::Pos { path, off: 0, ..s.sel.focus.clone() });
+        let at = path.map(|path| quill_doc::Pos { path, off: 0, ..s.sel.focus.clone() });
         let align = at.and_then(|at| s.doc.para_at(&at)).map(|p| s.doc.styles.resolve_para(&p.props)).map(|r| r.align.visual(r.bidi));
         return Some(on_off(name, align == Some(want)));
     }
     if matches!(id, "format.growFont" | "format.shrinkFont" | "format.growFont1" | "format.shrinkFont1") {
         // A selection of mixed sizes has no one size to say.
         let size = state().get("size").and_then(Value::as_f64)?;
-        let unit = wordcraft_geom::Unit::Points;
+        let unit = quill_geom::Unit::Points;
         let number = unit.number(size as f32, app.session.region().decimal());
         return Some(format!("{} {number}{}", tl!("Font"), crate::options::unit_suffix(unit)));
     }
@@ -104,7 +104,7 @@ mod tests {
     /// another window drawn within its three seconds doesn't put it in its own tree.
     #[test]
     fn an_announcement_stays_with_its_window() {
-        let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut app = WordApp::new(quill_engine::Session::new(quill_doc::Document::new()), crate::Services::default());
         app.announcement = Some(super::Announcement { text: "Bold On".into(), serial: 0, at: 0.0 });
         let mut other = crate::window_ui::WindowUi::new(app.session.document_id());
         app.swap_window(&mut other);
@@ -114,7 +114,7 @@ mod tests {
     }
 
     fn harness(text: &str) -> egui_kittest::Harness<'static, WordApp> {
-        let app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text(text)), crate::Services::default());
+        let app = WordApp::new(quill_engine::Session::new(quill_doc::Document::from_text(text)), crate::Services::default());
         let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
             |ui, app: &mut WordApp| {
                 let ctx = ui.ctx().clone();
@@ -127,7 +127,7 @@ mod tests {
         h.state_mut().canvas.focus_page(&ctx);
         crate::test_harness::frames(&mut h, 6);
         assert!(h.state().canvas.focused(&ctx), "the page has the keyboard");
-        h.state_mut().session.sel = wordcraft_engine::Selection { anchor: wordcraft_doc::Pos::body(0, 0), focus: wordcraft_doc::Pos::body(0, 8) };
+        h.state_mut().session.sel = quill_engine::Selection { anchor: quill_doc::Pos::body(0, 0), focus: quill_doc::Pos::body(0, 8) };
         crate::test_harness::frames(&mut h, 2);
         h
     }
@@ -199,12 +199,12 @@ mod tests {
     #[test]
     fn alignment_is_said_for_the_paragraph_the_shortcut_formatted() {
         let mut h = harness("Lanterns glow\nRivers run");
-        h.state_mut().session.sel = wordcraft_engine::Selection { anchor: wordcraft_doc::Pos::body(0, 0), focus: wordcraft_doc::Pos::body(1, 0) };
+        h.state_mut().session.sel = quill_engine::Selection { anchor: quill_doc::Pos::body(0, 0), focus: quill_doc::Pos::body(1, 0) };
         crate::test_harness::frames(&mut h, 2);
         assert_eq!(press(&mut h, Modifiers::COMMAND, Key::E).map(|(t, _)| t).as_deref(), Some("Center On"));
         let align =
-            |h: &egui_kittest::Harness<'_, WordApp>, i| h.state().session.doc.para_at(&wordcraft_doc::Pos::body(i, 0)).and_then(|p| p.props.align);
-        assert_eq!((align(&h, 0), align(&h, 1)), (Some(wordcraft_doc::Align::Center), None), "only the first paragraph is centred");
+            |h: &egui_kittest::Harness<'_, WordApp>, i| h.state().session.doc.para_at(&quill_doc::Pos::body(i, 0)).and_then(|p| p.props.align);
+        assert_eq!((align(&h, 0), align(&h, 1)), (Some(quill_doc::Align::Center), None), "only the first paragraph is centered");
         assert_eq!(press(&mut h, Modifiers::COMMAND, Key::E).map(|(t, _)| t).as_deref(), Some("Center Off"));
     }
 
@@ -259,11 +259,10 @@ mod tests {
         let mut h = harness("Lanterns glow");
         let sizes = [(0, 8, 12.0), (8, 13, 16.0)];
         for (from, to, size) in sizes {
-            h.state_mut().session.sel =
-                wordcraft_engine::Selection { anchor: wordcraft_doc::Pos::body(0, from), focus: wordcraft_doc::Pos::body(0, to) };
+            h.state_mut().session.sel = quill_engine::Selection { anchor: quill_doc::Pos::body(0, from), focus: quill_doc::Pos::body(0, to) };
             h.state_mut().run("format.size", json!({"size": size})).unwrap();
         }
-        h.state_mut().session.sel = wordcraft_engine::Selection { anchor: wordcraft_doc::Pos::body(0, 0), focus: wordcraft_doc::Pos::body(0, 13) };
+        h.state_mut().session.sel = quill_engine::Selection { anchor: quill_doc::Pos::body(0, 0), focus: quill_doc::Pos::body(0, 13) };
         crate::test_harness::frames(&mut h, 2);
         assert_eq!(press(&mut h, shift, Key::Period), None, "mixed sizes: nothing to say");
         assert!(h.state().announcement.is_none(), "and nothing waits to be said");
@@ -316,7 +315,7 @@ mod tests {
             h.input_mut().events.extend([key(true), key(false)]);
         }
         crate::test_harness::frames(&mut h, 2);
-        let bold = wordcraft_engine::cmd::format::state(&h.state().session).get("bold").and_then(serde_json::Value::as_bool);
+        let bold = quill_engine::cmd::format::state(&h.state().session).get("bold").and_then(serde_json::Value::as_bool);
         assert_eq!(bold, Some(false), "ten Ctrl+B in one frame: bold on and off five times");
         assert_eq!(live(&h), 1, "one live region in the tree");
         assert_eq!(heard(&h).map(|(t, _)| t).as_deref(), Some("Bold Off"), "the latest is said");
@@ -332,9 +331,8 @@ mod tests {
             super::describe(app, id)
         };
         let app = || {
-            let mut app =
-                WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Lanterns glow")), crate::Services::default());
-            app.session.sel = wordcraft_engine::Selection { anchor: wordcraft_doc::Pos::body(0, 0), focus: wordcraft_doc::Pos::body(0, 8) };
+            let mut app = WordApp::new(quill_engine::Session::new(quill_doc::Document::from_text("Lanterns glow")), crate::Services::default());
+            app.session.sel = quill_engine::Selection { anchor: quill_doc::Pos::body(0, 0), focus: quill_doc::Pos::body(0, 8) };
             app.run("format.size", json!({"size": 12})).unwrap();
             app
         };

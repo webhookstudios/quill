@@ -16,12 +16,12 @@ use craft::ui::menu::MenuItem;
 use craft::ui::runtime::env::Label;
 use craft::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
 use egui::{Color32, Ui};
+use quill_doc::math::{MNode, MRun, parse_linear};
+use quill_engine::math_gallery::{BUILT_INS, STRUCTURES, SYMBOL_SETS};
 use serde_json::json;
-use wordcraft_doc::math::{MNode, MRun, parse_linear};
-use wordcraft_engine::math_gallery::{BUILT_INS, STRUCTURES, SYMBOL_SETS};
 
 use crate::WordApp;
-use crate::previews::{MathSource, math_key, math_picture, math_thumbnails};
+use crate::previews::{MathSource, math_image_fitted, math_key, math_picture, math_thumbnails};
 use crate::ribbon::common::menu_button;
 
 /// What each structure button shows.
@@ -43,7 +43,7 @@ pub(crate) fn button_picture(id: &str) -> &'static str {
 }
 
 /// The ink math pictures are rendered in: the theme's text colour.
-fn ink(ui: &Ui) -> Color32 {
+pub(crate) fn ink(ui: &Ui) -> Color32 {
     ui.visuals().text_color()
 }
 
@@ -76,10 +76,16 @@ pub(crate) fn pick_tile<'r>(
     caption: CaptionPlace,
     current: Option<usize>,
     count: usize,
-    mut tile: impl FnMut(usize) -> Tile<'r> + 'r,
+    tile: impl FnMut(usize) -> Tile<'r> + 'r,
 ) -> Option<usize> {
+    show_grid(ui, grid(label, columns, caption, current, 1.0), count, tile)
+}
+
+/// The grid [`pick_tile`] shows, its cards at `zoom` times the usual thumbnail.
+fn grid(label: &str, columns: usize, caption: CaptionPlace, current: Option<usize>, zoom: f32) -> TileGrid<'static, usize> {
     let selection = Selection::<usize>::new(current.into_iter().collect(), current, current);
-    let grid = TileGrid::<usize>::new(label.to_string())
+    TileGrid::<usize>::new(label.to_string())
+        .zoom(zoom)
         .select(SelectMode::Single)
         .selection(Bind::given(selection))
         .activate(ActivateOn::Click)
@@ -87,7 +93,11 @@ pub(crate) fn pick_tile<'r>(
         .caption(caption)
         .card_columns(columns)
         // Shown in a menu whose body is the one scroll (production scrolls the whole menu, not each grid).
-        .natural_height(true);
+        .natural_height(true)
+}
+
+/// Shows `grid` with `count` tiles; the tile the user activated this pass.
+fn show_grid<'r>(ui: &mut Ui, grid: TileGrid<'_, usize>, count: usize, mut tile: impl FnMut(usize) -> Tile<'r> + 'r) -> Option<usize> {
     let out = grid.show_items(ui, &Indexes(count), &mut |key, _| tile(*key));
     let mut picked = None;
     for event in out.response.events {
@@ -101,7 +111,7 @@ pub(crate) fn pick_tile<'r>(
 /// Builds a readable fallback for a math preview from the interface fonts' glyph coverage:
 /// covered characters and whitespace stay, while a missing glyph becomes its UnicodeMath name
 /// or a `U+XXXX` codepoint.
-fn math_placeholder(ui: &Ui, linear: &str) -> String {
+pub(crate) fn math_placeholder(ui: &Ui, linear: &str) -> String {
     // Coverage depends on the family, not the size.
     let font = egui::TextStyle::Body.resolve(ui.style());
     math_placeholder_with(linear, |c| ui.fonts_mut(|fonts| fonts.has_glyph(&font, c)))
@@ -116,7 +126,7 @@ pub(crate) fn math_placeholder_with(linear: &str, covered: impl Fn(char) -> bool
     for c in linear.chars() {
         if c.is_whitespace() || covered(c) {
             result.push(c);
-        } else if let Some(name) = wordcraft_doc::math_symbols::name_of(c) {
+        } else if let Some(name) = quill_doc::math_symbols::name_of(c) {
             result.push('\\');
             result.push_str(name);
         } else {
@@ -135,7 +145,7 @@ const EQUATION_PICTURE: &str = "∑_(i=1)^n";
 #[cfg(test)]
 pub(crate) fn placeholder_linears() -> impl Iterator<Item = String> {
     let pictures = STRUCTURES.iter().map(|g| button_picture(g.id).to_string());
-    let templates = wordcraft_engine::math_gallery::templates().map(|t| t.linear.to_string());
+    let templates = quill_engine::math_gallery::templates().map(|t| t.linear.to_string());
     let symbols = SYMBOL_SETS.iter().flat_map(|(_, chars)| chars.chars()).map(|c| c.to_string());
     std::iter::once(EQUATION_PICTURE.to_string())
         .chain(pictures)
@@ -146,40 +156,94 @@ pub(crate) fn placeholder_linears() -> impl Iterator<Item = String> {
 
 /// One button whose picture is an equation over its label; the button opens `body` as a menu.
 fn math_menu_button(ui: &mut Ui, picture: &str, label: &str, body: impl FnMut(&mut Ui, &mut BodyCx<'_>)) {
-    let thumbs = math_thumbnails(ui.ctx());
-    let source = MathSource::new(parse_linear(picture), false, 12.0, [5, 4], ink(ui));
-    let face = Button::new(tl!(label).to_string())
-        .picture(source.thumb_aspect(), math_picture(tl!(label).to_string(), math_key(&format!("btn:{picture}")), &thumbs, &source))
-        .arrangement(Arrangement::Stacked);
+    let ink = ink(ui);
+    let pic_str = picture.to_string();
+    let aspect = craft::ui::list::ThumbAspect::new(5, 4);
+    let pic = craft::ui::display::Picture::painter(tl!(label).to_string(), aspect, move |cx, rect| {
+        let ctx = cx.painter.ctx();
+        let ppp = ctx.pixels_per_point();
+        let key =
+            ("quill.mathButton", math_key(&pic_str), rect.width().round() as i32, rect.height().round() as i32, (ppp * 100.0) as i32, ink.to_array());
+        let (w, h) = (rect.width().max(1.0), rect.height().max(1.0));
+        let pic_src = pic_str.clone();
+        let tex = craft::ui::primitives::TextureCache::texture(ctx, key, move || {
+            match math_image_fitted(&parse_linear(&pic_src), false, (h * 0.5).clamp(10.0, 16.0), w, h, ppp) {
+                Some(mut img) => {
+                    for p in &mut img.pixels {
+                        *p = Color32::from_rgba_unmultiplied(ink.r(), ink.g(), ink.b(), p.a());
+                    }
+                    img
+                }
+                None => egui::ColorImage::filled([1, 1], Color32::TRANSPARENT),
+            }
+        });
+        cx.picture(tex, rect, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), 0.0);
+    });
+    let face = Button::new(tl!(label).to_string()).picture(aspect, pic).arrangement(Arrangement::Stacked);
     let _ = menu_button(ui, face, tl!(label).to_string(), None, body);
 }
 
-/// The picture source of one symbol, as a literal run.
-fn symbol_source(c: char, ink: Color32) -> MathSource {
-    let nodes = vec![MNode::Run(MRun { text: c.to_string(), lit: true, ..Default::default() })];
-    MathSource::new(nodes, false, 11.0, [1, 1], ink)
+/// A grid of small symbol tiles for a side panel: each symbol drawn as a glyph in the math font on a plain tile, as the
+/// Symbol window draws its characters.
+pub(crate) fn small_symbol_grid(ui: &mut Ui, label: &str, columns: usize, chars: &[char], names: &[String]) -> Option<usize> {
+    let dark = ui.visuals().dark_mode;
+    show_grid(ui, grid(label, columns, CaptionPlace::None, None, 0.25), chars.len(), |at| {
+        let ch = chars.get(at).copied().unwrap_or(' ');
+        let name = names.get(at).cloned().unwrap_or_default();
+        Tile::new(name).thumb(craft::ui::list::ThumbAspect::SQUARE, move |cx, rect| {
+            crate::dialogs::dialogs_insert::symbol::paint_glyph(cx, rect, ch, "Cambria Math", dark)
+        })
+    })
 }
 
-/// A grid of rendered math tiles, `(name, picture key)` each over its own source, shaped as the sources are;
-/// returns the tile picked.
-fn math_grid(ui: &mut Ui, label: &str, columns: usize, caption: CaptionPlace, tiles: &[(String, String)], sources: &[MathSource]) -> Option<usize> {
+/// The picture source of one symbol on opaque white paper, as a literal run.
+pub(crate) fn symbol_source(c: char, _ink: Color32) -> MathSource {
+    let nodes = vec![MNode::Run(MRun { text: c.to_string(), lit: true, ..Default::default() })];
+    MathSource::on_paper(nodes, false, 18.0, [1, 1], Color32::BLACK, Color32::WHITE)
+}
+
+/// A grid of rendered math tiles, `(name, picture key)` each over its own source, shaped as the sources are,
+/// scaled by `zoom`; returns the tile picked.
+pub(crate) fn math_grid_zoom(
+    ui: &mut Ui,
+    label: &str,
+    columns: usize,
+    caption: CaptionPlace,
+    zoom: f32,
+    tiles: &[(String, String)],
+    sources: &[MathSource],
+) -> Option<usize> {
     let aspect = sources.first().map(MathSource::thumb_aspect)?;
     let thumbs = math_thumbnails(ui.ctx());
-    pick_tile(ui, label, columns, caption, None, tiles.len(), |at| match (tiles.get(at), sources.get(at)) {
+    show_grid(ui, grid(label, columns, caption, None, zoom), tiles.len(), |at| match (tiles.get(at), sources.get(at)) {
         (Some((name, key)), Some(source)) => Tile::new(name.clone()).picture(aspect, math_picture(name.clone(), math_key(key), &thumbs, source)),
         _ => Tile::new(String::new()),
     })
 }
 
-/// A structure gallery's menu: a heading and a grid of tiles per section.
-fn structure_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp, gallery_id: &str) {
+/// A grid of rendered math tiles, `(name, picture key)` each over its own source, shaped as the sources are;
+/// returns the tile picked.
+pub(crate) fn math_grid(
+    ui: &mut Ui,
+    label: &str,
+    columns: usize,
+    caption: CaptionPlace,
+    tiles: &[(String, String)],
+    sources: &[MathSource],
+) -> Option<usize> {
+    math_grid_zoom(ui, label, columns, caption, 1.0, tiles, sources)
+}
+
+/// A structure gallery's menu: a heading and a grid of tiles per section, always black ink on white paper so formulas
+/// stay legible in every theme.
+pub(crate) fn structure_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp, gallery_id: &str) {
     let Some(g) = STRUCTURES.iter().find(|g| g.id == gallery_id) else { return };
-    let ink = ink(ui);
     for (name, templates) in g.sections {
         MenuItem::heading(tl!(name).to_string()).show(ui);
         let wide = name.starts_with("Common") || templates.iter().all(|t| !t.linear.contains('⬚')) && templates.len() <= 3;
-        let (shape, columns, pt) = if wide { ([79, 30], 2, 13.0) } else { ([15, 14], 5, 14.0) };
-        let sources: Vec<MathSource> = templates.iter().map(|t| MathSource::new(t.nodes(), true, pt, shape, ink)).collect();
+        let (shape, columns, pt) = if wide { ([79, 30], 2, 22.0) } else { ([15, 14], 5, 36.0) };
+        let sources: Vec<MathSource> =
+            templates.iter().map(|t| MathSource::on_paper(t.nodes(), true, pt, shape, Color32::BLACK, Color32::WHITE)).collect();
         let tiles: Vec<(String, String)> = templates.iter().map(|t| (tl!(t.label).to_string(), format!("tpl:{}:{pt}", t.id))).collect();
         if let Some(tpl) = math_grid(ui, name, columns, CaptionPlace::None, &tiles, &sources).and_then(|i| templates.get(i)) {
             let _ = app.run("equation.insertStructure", json!({"id": tpl.id}));
@@ -189,13 +253,60 @@ fn structure_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp, gallery_i
     }
 }
 
+/// A structure gallery inside a side panel: each section's templates as tiles on opaque white paper (no see-through
+/// checkerboard, always legible in any theme), each formula drawn large enough to read; a click inserts the template.
+pub(crate) fn structure_panel(ui: &mut Ui, app: &mut WordApp, gallery_id: &str) {
+    let Some(g) = STRUCTURES.iter().find(|g| g.id == gallery_id) else { return };
+    let ink = Color32::BLACK;
+    let ground = Color32::WHITE;
+    for (name, templates) in g.sections {
+        ui.label(egui::RichText::new(tl!(name)).size(11.5).color(ui.visuals().weak_text_color()));
+        let wide = name.starts_with("Common") || templates.iter().all(|t| !t.linear.contains('⬚')) && templates.len() <= 3;
+        let (aspect, columns, zoom) =
+            if wide { (craft::ui::list::ThumbAspect::new(79, 30), 2, 0.9) } else { (craft::ui::list::ThumbAspect::new(1, 1), 4, 0.37) };
+        let names: Vec<String> = templates.iter().map(|t| tl!(t.label).to_string()).collect();
+        let picked = show_grid(ui, grid(name, columns, CaptionPlace::None, None, zoom), templates.len(), |at| {
+            let t = templates.get(at);
+            let name = names.get(at).cloned().unwrap_or_default();
+            let (id, nodes) = (t.map_or("", |t| t.id), t.map(|t| t.nodes()));
+            Tile::new(name).thumb(aspect, move |cx, rect| {
+                cx.painter.rect_filled(rect, 4.0, ground);
+                let Some(nodes) = &nodes else { return };
+                let ctx = cx.painter.ctx();
+                let ppp = ctx.pixels_per_point();
+                // The formula fills most of the tile's height, shrinking only if needed so wide or tall matrices never clip.
+                let pt = (rect.height() * if wide { 0.48 } else { 0.56 }).clamp(10.0, 32.0);
+                let key =
+                    ("quill.structureTile", id, rect.width().round() as i32, rect.height().round() as i32, (ppp * 100.0) as i32, ink.to_array());
+                let (w, h) = (rect.width(), rect.height());
+                let nodes = nodes.clone();
+                let tex = craft::ui::primitives::TextureCache::texture(ctx, key, move || match math_image_fitted(&nodes, true, pt, w, h, ppp) {
+                    Some(mut img) => {
+                        for p in &mut img.pixels {
+                            *p = Color32::from_rgba_unmultiplied(ink.r(), ink.g(), ink.b(), p.a());
+                        }
+                        img
+                    }
+                    None => egui::ColorImage::filled([1, 1], Color32::TRANSPARENT),
+                });
+                cx.painter.image(tex, rect, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
+            })
+        });
+        if let Some(tpl) = picked.and_then(|i| templates.get(i)) {
+            let _ = app.run("equation.insertStructure", json!({"id": tpl.id}));
+            app.canvas.focus_page(ui.ctx());
+        }
+        ui.add_space(4.0);
+    }
+}
+
 /// The ready-made equations (Insert › Equation and Equation › Equation).
-fn builtin_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
+pub(crate) fn builtin_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     MenuItem::heading(tl!("Built-In").to_string()).show(ui);
-    let ink = ink(ui);
-    let sources: Vec<MathSource> = BUILT_INS.iter().map(|(_, _, lin)| MathSource::new(parse_linear(lin), true, 11.0, [175, 32], ink)).collect();
+    let sources: Vec<MathSource> =
+        BUILT_INS.iter().map(|(_, _, lin)| MathSource::on_paper(parse_linear(lin), true, 20.0, [175, 32], Color32::BLACK, Color32::WHITE)).collect();
     let tiles: Vec<(String, String)> = BUILT_INS.iter().map(|(id, label, _)| (tl!(label).to_string(), format!("builtin:{id}"))).collect();
-    if let Some((id, _, _)) = math_grid(ui, "Built-In", 1, CaptionPlace::Below, &tiles, &sources).and_then(|i| BUILT_INS.get(i)) {
+    if let Some((id, _, _)) = math_grid_zoom(ui, "Built-In", 1, CaptionPlace::Below, 2.0, &tiles, &sources).and_then(|i| BUILT_INS.get(i)) {
         let _ = app.run("insert.equation", json!({"builtin": id}));
         app.canvas.focus_page(ui.ctx());
         cx.request_close();
@@ -262,19 +373,19 @@ fn symbols(ui: &mut Ui, app: &mut WordApp) {
 }
 
 /// Append the symbol name or codepoint only when the display is the glyph itself.
-fn symbol_tooltip(c: char, display: &str) -> String {
+pub(crate) fn symbol_tooltip(c: char, display: &str) -> String {
     if display != c.to_string() {
         // Missing glyphs already display their linear name or codepoint.
         return display.to_owned();
     }
-    wordcraft_doc::math_symbols::name_of(c).map(|n| format!("{display}  \\{n}")).unwrap_or_else(|| format!("{display}  U+{:04X}", c as u32))
+    quill_doc::math_symbols::name_of(c).map(|n| format!("{display}  \\{n}")).unwrap_or_else(|| format!("{display}  U+{:04X}", c as u32))
 }
 
 /// The Equation tab.
 pub fn show(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     // The equation under the caret: its display mode and linear text give the Display, Inline and Number states.
     // Read, not run: a command in every frame would consume an input method's pending replacement join.
-    let info = wordcraft_engine::cmd::equation::at_caret(&app.session);
+    let info = quill_engine::cmd::equation::at_caret(&app.session);
     let display = info.is_some_and(|(display, _)| display);
     let numbered = info.is_some_and(|(_, linear)| linear.contains('#'));
     let latex = app.session.math_latex;

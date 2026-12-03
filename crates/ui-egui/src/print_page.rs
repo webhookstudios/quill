@@ -22,8 +22,8 @@ use craft::ui::runtime::env::Label;
 use craft::ui::runtime::memory::Remember as _;
 use craft::ui::text::{NumberField, TextField};
 use egui::Ui;
+use quill_layout::DocLayout;
 use serde_json::{Value, json};
-use wordcraft_layout::DocLayout;
 
 use crate::WordApp;
 
@@ -88,7 +88,7 @@ impl PrintSettings {
 
     /// The paper pages are scaled to, as (width, height) in points, or `None` for their own size.
     pub fn paper_size(&self) -> Option<(f32, f32)> {
-        wordcraft_geom::paper_by_name(&self.paper).map(|(_, w, h)| (w, h))
+        quill_geom::paper_by_name(&self.paper).map(|(_, w, h)| (w, h))
     }
 }
 
@@ -303,10 +303,10 @@ fn settings(app: &mut WordApp, ui: &mut Ui, lay: &Arc<DocLayout>, hide_message: 
         Field::new(tl!("Copies")).id_salt("copies").layout(FieldLayout::Above).show(ui, |ui, _| {
             let field = NumberField::new(tl!("Copies"), Bind::given(Some(f64::from(print.settings.copies))))
                 .step(1.0)
-                .range(1.0..=f64::from(wordcraft_engine::print::MAX_COPIES))
+                .range(1.0..=f64::from(quill_engine::print::MAX_COPIES))
                 .commit_decimals(0);
             if let Some(n) = field.show(ui).value().copied().flatten() {
-                print.settings.copies = (n.round() as u32).clamp(1, wordcraft_engine::print::MAX_COPIES);
+                print.settings.copies = (n.round() as u32).clamp(1, quill_engine::print::MAX_COPIES);
             }
         });
         if print.settings.copies > 1 {
@@ -318,7 +318,7 @@ fn settings(app: &mut WordApp, ui: &mut Ui, lay: &Arc<DocLayout>, hide_message: 
     if print.settings.range == "custom" {
         let edited = TextField::new(tl!("Pages"), Bind::given(print.settings.pages.clone()))
             .placeholder(tl!("Pages like 1-3, 5"))
-            .limit(wordcraft_engine::print::MAX_SPEC_CHARS)
+            .limit(quill_engine::print::MAX_SPEC_CHARS)
             .show(ui);
         if let Some(text) = edited.value() {
             print.settings.pages.clone_from(text);
@@ -344,10 +344,10 @@ fn settings(app: &mut WordApp, ui: &mut Ui, lay: &Arc<DocLayout>, hide_message: 
     }
     // Word: Pages per sheet › Scale to paper size. Only the printout changes.
     let papers: Vec<(&str, &str)> =
-        std::iter::once((NO_SCALING, "No Scaling")).chain(wordcraft_geom::PAPER_SIZES.iter().map(|(n, _, _)| (*n, *n))).collect();
+        std::iter::once((NO_SCALING, "No Scaling")).chain(quill_geom::PAPER_SIZES.iter().map(|(n, _, _)| (*n, *n))).collect();
     choice(ui, tl!("Scale to paper size"), "print_paper", &mut sheet.paper, &papers);
 
-    match wordcraft_engine::print::plan(&app.print.settings.params(), total, current) {
+    match quill_engine::print::plan(&app.print.settings.params(), total, current) {
         Ok(plan) => {
             let msg =
                 crate::i18n::fmt(tl!("{count} of {total} pages will print"), &[("count", &plan.chosen.to_string()), ("total", &total.to_string())]);
@@ -446,12 +446,12 @@ pub fn export_formats(app: &mut WordApp, ui: &mut Ui) {
 mod tests {
     use super::*;
     use crate::Services;
-    use wordcraft_engine::Session;
+    use quill_engine::Session;
 
     /// Print Markup changes layout and pixels without changing the document revision.
     #[test]
     fn preview_refreshes_layout_and_texture_when_print_markup_toggles() {
-        let mut session = Session::new(wordcraft_doc::Document::from_text("Synthetic print preview"));
+        let mut session = Session::new(quill_doc::Document::from_text("Synthetic print preview"));
         session.run("select.text", &json!({"text": "preview"})).unwrap();
         session.run("review.newComment", &json!({"text": "Synthetic printed comment"})).unwrap();
         session.prefs.markup.comments = true;
@@ -479,7 +479,7 @@ mod tests {
 
     /// A one-page synthetic document in a fresh preview.
     fn synthetic_app() -> (WordApp, egui::Context) {
-        let session = Session::new(wordcraft_doc::Document::from_text("Synthetic print preview"));
+        let session = Session::new(quill_doc::Document::from_text("Synthetic print preview"));
         (WordApp::new(session, Services::default()), egui::Context::default())
     }
 
@@ -487,9 +487,9 @@ mod tests {
     /// preview lays the page out and draws it again.
     #[test]
     fn preview_follows_the_name_a_filename_field_shows() {
-        let mut doc = wordcraft_doc::Document::new();
-        let mut p = wordcraft_doc::Paragraph::new();
-        let field = wordcraft_doc::InlineObject::Field {
+        let mut doc = quill_doc::Document::new();
+        let mut p = quill_doc::Paragraph::new();
+        let field = quill_doc::InlineObject::Field {
             instr: "FILENAME".into(),
             result: String::new(),
             locked: false,
@@ -498,7 +498,7 @@ mod tests {
             form: String::new(),
         };
         p.insert_object(0, field, &Default::default()).unwrap();
-        doc.body = vec![wordcraft_doc::para_block(p)];
+        doc.body = vec![quill_doc::para_block(p)];
         let mut app = WordApp::new(Session::new(doc), Services::default());
         let mut cache = None;
         let shown = |l: &DocLayout| -> String {
@@ -506,7 +506,7 @@ mod tests {
                 .items
                 .iter()
                 .filter_map(|it| {
-                    if let wordcraft_layout::Placed::Lines { para, .. } = it {
+                    if let quill_layout::Placed::Lines { para, .. } = it {
                         Some(para.shown.iter().map(|s| s.1.as_str()).collect::<String>())
                     } else {
                         None

@@ -30,7 +30,8 @@ fn view_tab_zoom_steps_from_the_shown_zoom_in_fit_modes() {
     let ctx = crate::test_harness::context();
     let mut a = app();
     a.run("ui.tab", json!({"tab": "View"})).unwrap();
-    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1440.0, 900.0));
+    // Wide enough that Page Width's fit is well clear of 100% beside the shell's side panels.
+    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1700.0, 900.0));
     let frame = |a: &mut WordApp| {
         for _ in 0..4 {
             let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
@@ -97,7 +98,7 @@ fn picking_a_wordart_style_hands_the_keyboard_back_to_the_page() {
     // Insert › Decorative Text is the WordArt gallery's opener, under that name in production too.
     h.get_by_role_and_label(egui::accesskit::Role::Button, "Decorative Text").click();
     h.run_steps(3);
-    // The first style of the WordArt table (`wordcraft_doc::wordart`) is "Solid Accent".
+    // The first style of the WordArt table (`quill_doc::wordart`) is "Solid Accent".
     h.query_all(By::new().label_contains("Solid Accent")).next().expect("the first WordArt style tile").click();
     h.run_steps(3);
     assert!(canvas::in_text_box(h.state()), "the WordArt's text is selected");

@@ -188,7 +188,7 @@ impl TextEffects {
 
 /// Our WordArt styles (Shape Format › WordArt Styles, Insert › WordArt): id and label. Their
 /// colours come from the document's theme ([`art_style`]).
-pub const ART_STYLES: [(&str, &str); 8] = [
+pub const ART_STYLES: [(&str, &str); 12] = [
     ("solid", "Solid Accent"),
     ("outlined", "Light with Outline"),
     ("hollow", "Hollow"),
@@ -197,6 +197,10 @@ pub const ART_STYLES: [(&str, &str); 8] = [
     ("glowing", "Soft Glow"),
     ("reflected", "Accent with Reflection"),
     ("sunset", "Warm Gradient with Outline"),
+    ("sticker", "Bold Outline"),
+    ("pop", "Pop Shadow"),
+    ("neon", "Neon"),
+    ("chrome", "Chrome"),
 ];
 
 /// The text effects of WordArt style `id` (see [`ART_STYLES`]) in theme colours `theme` (dk1,
@@ -215,7 +219,7 @@ pub fn art_style(id: &str, theme: &[Rgb]) -> Option<TextEffects> {
     let fx = match id {
         "solid" => TextEffects { fill: solid(accent), ..Default::default() },
         "outlined" => TextEffects { fill: solid(light), outline: line(accent, 1.0), ..Default::default() },
-        "hollow" => TextEffects { fill: Some(TextFill::None), outline: line(dark, 1.0), ..Default::default() },
+        "hollow" => TextEffects { fill: Some(TextFill::None), outline: line(accent, 1.5), ..Default::default() },
         "gradient" => TextEffects { fill: grad(accent, slot(7)), ..Default::default() },
         "shadowed" => TextEffects {
             fill: solid(dark),
@@ -230,6 +234,34 @@ pub fn art_style(id: &str, theme: &[Rgb]) -> Option<TextEffects> {
         },
         "reflected" => TextEffects { fill: solid(accent), reflection: Some(Reflection::default()), ..Default::default() },
         "sunset" => TextEffects { fill: grad(accent2, slot(8)), outline: line(dark, 0.5), ..Default::default() },
+        // A bright fill inside a heavy dark line, like a sticker.
+        "sticker" => TextEffects { fill: solid(accent2), outline: line(dark, 2.5), ..Default::default() },
+        // A flat fill with a hard, unblurred shadow in a second color behind it.
+        "pop" => TextEffects {
+            fill: solid(accent),
+            shadow: Some(Shadow { color: accent2, transparency: 0.0, blur: 0.0, distance: 4.0, angle: 45.0, rot_with_shape: false }),
+            ..Default::default()
+        },
+        // Light letters in a wide bright glow.
+        "neon" => TextEffects {
+            fill: solid(light),
+            outline: line(accent2, 0.75),
+            glow: Some(Glow { color: accent2, size: 10.0, transparency: 35.0 }),
+            ..Default::default()
+        },
+        // Grey to dark to grey, as metal catches light, with a thin dark line.
+        "chrome" => TextEffects {
+            fill: Some(TextFill::Gradient {
+                stops: vec![
+                    GradStop { pos: 0.0, color: Rgb(0xE6, 0xE9, 0xEC), transparency: 0.0 },
+                    GradStop { pos: 50.0, color: Rgb(0x5A, 0x63, 0x6B), transparency: 0.0 },
+                    GradStop { pos: 100.0, color: Rgb(0xC9, 0xCE, 0xD3), transparency: 0.0 },
+                ],
+                angle: 90.0,
+            }),
+            outline: line(dark, 0.5),
+            ..Default::default()
+        },
         _ => return None,
     };
     Some(fx)

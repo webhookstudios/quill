@@ -121,6 +121,7 @@ fn locales(dir: &std::path::Path) -> Result<Vec<Locale>, String> {
         if let Some(p) = &shared {
             println!("cargo::rerun-if-changed={}", p.display());
         }
+        let app = with_quill_words(&code, &app, shared.as_deref()).unwrap_or(app);
         out.push((code, shared, app));
     }
     if out.is_empty() {
@@ -128,6 +129,69 @@ fn locales(dir: &std::path::Path) -> Result<Vec<Locale>, String> {
     }
     out.sort();
     Ok(out)
+}
+
+/// The languages Quill's own words are translated into, in the column order of `i18n/quill-*.tsv`.
+const QUILL_LANGS: [&str; 5] = ["de", "es", "fr", "it", "pt-br"];
+
+/// Quill's own interface words for locale `code` (`i18n/quill-*.tsv`: English, then one column per [`QUILL_LANGS`]):
+/// (English, translation), escapes kept as written.
+fn quill_words(code: &str) -> Vec<(String, String)> {
+    let Some(col) = QUILL_LANGS.iter().position(|l| *l == code) else { return Vec::new() };
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("i18n");
+    println!("cargo::rerun-if-changed={}", dir.display());
+    let mut files: Vec<_> = std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()).collect();
+    files.sort();
+    let mut rows = Vec::new();
+    for f in files.into_iter().filter(|f| f.extension().is_some_and(|e| e == "tsv")) {
+        println!("cargo::rerun-if-changed={}", f.display());
+        let Ok(text) = std::fs::read_to_string(&f) else { continue };
+        for line in text.lines().filter(|l| !l.starts_with('#') && !l.trim().is_empty()) {
+            let cols: Vec<&str> = line.split('\t').collect();
+            if let (Some(en), Some(tr)) = (cols.first(), cols.get(col + 1))
+                && !tr.is_empty()
+            {
+                rows.push((en.to_string(), tr.to_string()));
+            }
+        }
+    }
+    rows
+}
+
+/// `app` with Quill's own words for `code` added after its rows, written to `OUT_DIR`; `None` when Quill has none
+/// for the locale. A word the app or shared catalog already has keeps that translation.
+fn with_quill_words(code: &str, app: &std::path::Path, shared: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
+    let words = quill_words(code);
+    if words.is_empty() {
+        return None;
+    }
+    let base = std::fs::read_to_string(app).ok()?;
+    let shared_text = shared.and_then(|p| std::fs::read_to_string(p).ok()).unwrap_or_default();
+    let known: std::collections::HashSet<String> = base
+        .lines()
+        .chain(shared_text.lines())
+        .filter(|l| !l.starts_with('#'))
+        .filter_map(|l| {
+            let mut c = l.split('\t');
+            let context = c.next()?;
+            context.is_empty().then(|| c.next().map(str::to_string)).flatten()
+        })
+        .collect();
+    let mut merged = base;
+    if !merged.ends_with('\n') {
+        merged.push('\n');
+    }
+    merged.push_str("# Quill's own words (crates/ui-egui/i18n).\n");
+    let mut added = std::collections::HashSet::new();
+    for (en, tr) in words {
+        if known.contains(&en) || !added.insert(en.clone()) {
+            continue;
+        }
+        let _ = writeln!(merged, "\t{en}\t{tr}");
+    }
+    let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR")?).join(format!("quill-{code}.tsv"));
+    std::fs::write(&out, merged).ok()?;
+    Some(out)
 }
 
 fn read<T>(path: &std::path::Path, fallback: &str, parse: impl Fn(&str) -> Result<T, String>) -> Option<T> {

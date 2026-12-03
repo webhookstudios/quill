@@ -1,20 +1,20 @@
 //! Format crates registered with the I/O dispatcher.
 
-use wordcraft_doc::Document;
+use quill_doc::Document;
 
 /// Open a format other than plain text / JSON; files that give no page size (Markdown, HTML)
 /// start on `page`.
-pub fn open(ext: &str, bytes: &[u8], page: &wordcraft_doc::SectionProps) -> Option<Result<Document, String>> {
+pub fn open(ext: &str, bytes: &[u8], page: &quill_doc::SectionProps) -> Option<Result<Document, String>> {
     match ext {
         "docx" | "docm" | "dotx" | "dotm" => Some(crate::io::read_docx(bytes, None).map_err(|e| e.to_string())),
-        "doc" | "dot" => Some(wordcraft_docbin::read(bytes).map_err(|e| e.to_string())),
+        "doc" | "dot" => Some(quill_docbin::read(bytes).map_err(|e| e.to_string())),
         // Word XML Document (Flat OPC) or Word 2003 XML, told apart by the root element.
-        "xml" => Some(wordcraft_docx::read_xml(bytes).map_err(|e| e.to_string())),
+        "xml" => Some(quill_docx::read_xml(bytes).map_err(|e| e.to_string())),
         // HTML, Markdown, RTF…: pictures fit the text width (see `io::fit_pictures`). An
         // OpenDocument file says how big they are, and one wider than the text is meant to be;
         // changing it would take its paragraph off being written as read. Its reader fits those
         // that state no size.
-        other => wordcraft_formats::import_on(other, bytes, page).map(|r| {
+        other => quill_formats::import_on(other, bytes, page).map(|r| {
             r.map(|mut doc| {
                 let odf = matches!(other, "odt" | "ott" | "fodt");
                 if !odf {
@@ -31,7 +31,7 @@ pub fn open(ext: &str, bytes: &[u8], page: &wordcraft_doc::SectionProps) -> Opti
 /// document's theme colours, at their size. With `odf`, scatter series are set to markers without
 /// a line first (see `markers_only_scatter`).
 pub(crate) fn draw_charts(doc: &mut Document, odf: bool) {
-    use wordcraft_doc::para::InlineObject;
+    use quill_doc::para::InlineObject;
     /// Groups nest at most this deep here (the readers flatten deeper ones).
     const DEPTH: usize = 16;
     fn undrawn(o: &InlineObject, depth: usize) -> bool {
@@ -41,7 +41,7 @@ pub(crate) fn draw_charts(doc: &mut Document, odf: bool) {
             _ => false,
         }
     }
-    fn draw(o: &mut InlineObject, theme: &[wordcraft_doc::Rgb], odf: bool, depth: usize) {
+    fn draw(o: &mut InlineObject, theme: &[quill_doc::Rgb], odf: bool, depth: usize) {
         match o {
             InlineObject::Group { children, .. } if depth < DEPTH => children.iter_mut().for_each(|c| draw(&mut c.obj, theme, odf, depth + 1)),
             o if undrawn(o, depth) => {
@@ -59,7 +59,7 @@ pub(crate) fn draw_charts(doc: &mut Document, odf: bool) {
     fn markers_only_scatter(o: &mut InlineObject) {
         if let InlineObject::Graphic { graphic, .. } = o
             && let Some(spec) = graphic.chart.as_deref()
-            && spec.kind == wordcraft_doc::chart::ChartType::Scatter
+            && spec.kind == quill_doc::chart::ChartType::Scatter
             && spec.series.iter().any(|s| !s.no_line || s.markers == Some(false))
         {
             let mut spec = spec.clone();
@@ -81,12 +81,12 @@ pub(crate) fn draw_charts(doc: &mut Document, odf: bool) {
 /// Save to a format other than plain text / JSON.
 pub fn save(ext: &str, doc: &Document, opts: &crate::io::ExportOptions) -> Option<Result<Vec<u8>, String>> {
     // .docx/.docm/.dotx/.dotm: the extension picks the package flavour Word expects.
-    if let Some(flavor) = wordcraft_docx::Flavor::from_ext(ext) {
-        return Some(wordcraft_docx::write_as(doc, flavor).map_err(|e| e.to_string()));
+    if let Some(flavor) = quill_docx::Flavor::from_ext(ext) {
+        return Some(quill_docx::write_as(doc, flavor).map_err(|e| e.to_string()));
     }
     match ext {
-        "xml" if opts.word2003 => Some(wordcraft_docx::write_wordml2003(doc).map_err(|e| e.to_string())),
-        "xml" => Some(wordcraft_docx::write_flat(doc).map_err(|e| e.to_string())),
+        "xml" if opts.word2003 => Some(quill_docx::write_wordml2003(doc).map_err(|e| e.to_string())),
+        "xml" => Some(quill_docx::write_flat(doc).map_err(|e| e.to_string())),
         "png" => Some(render_png(doc, 0, 2.0, opts)),
         "pdf" => {
             // Output shows the fields Word fills in as it prints (see `output_fields`).
@@ -94,7 +94,7 @@ pub fn save(ext: &str, doc: &Document, opts: &crate::io::ExportOptions) -> Optio
             let doc = out.as_ref().unwrap_or(doc);
             Some(crate::strict::export_pdf(doc, opts))
         }
-        other => wordcraft_formats::export_with(other, doc, &wordcraft_formats::ExportOptions { comments: opts.markup && opts.comments }),
+        other => quill_formats::export_with(other, doc, &quill_formats::ExportOptions { comments: opts.markup && opts.comments }),
     }
 }
 
@@ -103,21 +103,21 @@ pub fn save(ext: &str, doc: &Document, opts: &crate::io::ExportOptions) -> Optio
 pub fn render_png(doc: &Document, page: usize, scale: f32, opts: &crate::io::ExportOptions) -> Result<Vec<u8>, String> {
     let out = crate::cmd::references::output_fields(doc);
     let doc = out.as_ref().unwrap_or(doc);
-    let lo = wordcraft_layout::LayoutOptions {
+    let lo = quill_layout::LayoutOptions {
         comment_balloons: opts.markup && opts.comments,
         numeral: opts.numeral,
         output_page_refs: true,
         bookmark_error: crate::locale::bookmark_error(),
         ..Default::default()
     };
-    let l = wordcraft_layout::layout(doc, &mut wordcraft_layout::LayoutCache::new(), &lo);
+    let l = quill_layout::layout(doc, &mut quill_layout::LayoutCache::new(), &lo);
     let p = l.pages.get(page).ok_or_else(|| format!("no page {}", page + 1))?;
     if opts.strict {
-        let report = crate::strict::strict_report(doc, &l, &crate::strict::png_display(), Some(page..=page), wordcraft_layout::StrictOutput::Png);
+        let report = crate::strict::strict_report(doc, &l, &crate::strict::png_display(), Some(page..=page), quill_layout::StrictOutput::Png);
         if !report.passed() {
             return Err(report.refusal());
         }
     }
-    let img = wordcraft_render::render_page(doc, p, scale, &Default::default());
+    let img = quill_render::render_page(doc, p, scale, &Default::default());
     Ok(img.to_png())
 }

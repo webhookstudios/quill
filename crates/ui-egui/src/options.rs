@@ -19,9 +19,9 @@ use craft::ui::runtime::windows::WindowHost;
 use craft::ui::style::TypeRole;
 use craft::ui::text::TextField;
 use egui::Ui;
+use quill_engine::cmd::options::{MAX_INITIALS_CHARS, MAX_WORD_CHARS, PANES};
+use quill_geom::Unit;
 use serde_json::{Value, json};
-use wordcraft_engine::cmd::options::{MAX_INITIALS_CHARS, MAX_WORD_CHARS, PANES};
-use wordcraft_geom::Unit;
 
 use crate::WordApp;
 
@@ -134,8 +134,8 @@ impl Strings {
     fn build(app: &mut WordApp, native: f32) -> Strings {
         use crate::i18n::{AUTO, Lang};
         use crate::theme::InterfaceSize;
-        use wordcraft_engine::cmd::view::PaperColor;
-        use wordcraft_layout::NumeralMode;
+        use quill_engine::cmd::view::PaperColor;
+        use quill_layout::NumeralMode;
 
         let drawn = InterfaceSize::AUTO.drawn_percent_within(native, app.auto_scale_limit);
         // The template keeps the percent sign outside its placeholder, so `fmt` isolates the number
@@ -248,6 +248,8 @@ impl<'a> OptionsModel<'a> {
                 ("general.showCommunity", Bool(ui.show_discord)),
                 ("general.fontDownloadNotice", Bool(ui.font_download_notice)),
                 ("general.startScreen", Bool(ui.start_screen)),
+                ("general.citationsPanel", Bool(ui.citations_panel)),
+                ("general.formatLeft", Bool(ui.format_left)),
                 ("general.initials", Text(String::new())),
             ],
             "display" => vec![
@@ -301,12 +303,12 @@ impl PreferencesModel for OptionsModel<'_> {
         use crate::StatusCount;
         use crate::scroll::ScrollSpeed;
         use crate::theme::{Animations, Appearance};
-        use wordcraft_engine::speech::{MAX_RATE, MIN_RATE};
+        use quill_engine::speech::{MAX_RATE, MIN_RATE};
         let app = &*self.app;
         let s = &self.strings;
         let prefs = &app.session.prefs;
         let marks = prefs.marks;
-        let protected = wordcraft_engine::cmd::protect::enforced(&app.session.doc);
+        let protected = quill_engine::cmd::protect::enforced(&app.session.doc);
         let settings = &app.session.doc.settings;
         let browser = app.autosave_block() == Some(crate::AutoSaveBlock::Browser);
         let b = |key, label, on| RowSpec::new(key, label, RowKind::Bool(on));
@@ -332,11 +334,11 @@ impl PreferencesModel for OptionsModel<'_> {
                             "Makes the ribbon, menus and dialogs larger or smaller. Auto follows your system's display scaling; 100% is one screen pixel per point. Document zoom is separate."
                         )),
                         RowSpec::new("general.paperColor", tl!("Screen paper color:"), RowKind::choice(&s.paper_id, owned(&s.paper))).help(tl!(
-                            "Screen only. Document backgrounds, printing and exports keep their colours. Dark page and explicit Read Mode colours take precedence."
+                            "Screen only. Document backgrounds, printing and exports keep their colors. Dark page and explicit Read Mode colors take precedence."
                         )),
                         b("general.miniToolbar", tl!("Show the mini toolbar when text is selected"), app.ui.mini_toolbar),
                         b("general.darkPage", tl!("Dark page (white text on black)"), app.session.view.dark_mode)
-                            .help(tl!("Show documents with their colours inverted, like View › Switch Modes. Saving, printing and PDFs are unchanged.")),
+                            .help(tl!("Show documents with their colors inverted, like View › Switch Modes. Saving, printing and PDFs are unchanged.")),
                         b("general.showCommunity", tl!("Show the community button in the title bar"), app.ui.show_discord),
                         b(
                             "general.fontDownloadNotice",
@@ -350,6 +352,18 @@ impl PreferencesModel for OptionsModel<'_> {
                     Some(tl!("Start-up")),
                     vec![b("general.startScreen", tl!("Show the Start screen when Quill starts"), app.ui.start_screen).help(tl!(
                         "On: Quill opens on File › Home, with a blank document, the templates and your recent documents. Off: it opens a blank document."
+                    ))],
+                ),
+                GroupSpec::new(
+                    Some(tl!("Side panels")),
+                    vec![b("general.formatLeft", tl!("Show the side bar on the left"), app.ui.format_left).help(tl!(
+                        "On: the rail of panel buttons and the panel it opens are at the window's left. Off: they are at its right, and comments open on the left."
+                    )),
+                    b("general.citationsPanel", tl!("Show the Zotero tools in the References panel"), app.ui.citations_panel).help(tl!(
+                        "Off: the References panel keeps its own citations and bibliography, without the Zotero section."
+                    )),
+                    custom("general.railButtons", tl!("Side panel buttons")).help(tl!(
+                        "Untick a panel to hide its button, or move it up or down the side rail."
                     ))],
                 ),
                 GroupSpec::new(
@@ -546,7 +560,7 @@ impl PreferencesModel for OptionsModel<'_> {
                     b("advanced.insertKeyOvertype", tl!("Use the Insert key to switch overtype on and off"), prefs.insert_key_overtype),
                     b("advanced.overtype", tl!("Overtype (typing replaces the characters after the caret)"), prefs.overtype),
                     b("advanced.alignmentGuides", tl!("Show alignment guides when moving pictures and shapes"), app.ui.alignment_guides).help(tl!(
-                        "Moved objects snap to the page's edges and centre, the margins and other objects. Hold Alt to move freely."
+                        "Moved objects snap to the page's edges and center, the margins and other objects. Hold Alt to move freely."
                     )),
                 ],
             ),
@@ -633,8 +647,10 @@ impl PreferencesModel for OptionsModel<'_> {
             ("general.fontDownloadNotice", Bool(v)) => self.app.ui.font_download_notice = v,
             ("general.darkPage", Bool(v)) => self.run("view.darkMode", json!({"value": v})),
             ("general.startScreen", Bool(v)) => self.run("ui.startScreen", json!({"value": v})),
+            ("general.citationsPanel", Bool(v)) => self.run("ui.citationsPanel", json!({"value": v})),
+            ("general.formatLeft", Bool(v)) => self.run("ui.formatSide", json!({"value": if v { "left" } else { "right" }})),
             ("general.userName", Text(t)) => {
-                if !wordcraft_engine::cmd::protect::enforced(&self.app.session.doc) {
+                if !quill_engine::cmd::protect::enforced(&self.app.session.doc) {
                     self.app.session.author = t;
                 }
             }
@@ -696,6 +712,7 @@ impl PreferencesModel for OptionsModel<'_> {
     fn custom_row(&mut self, ui: &mut Ui, key: &str) {
         match key {
             "general.defaultApp" => default_app_row(self.app, ui),
+            "general.railButtons" => crate::sedge::rail_settings(self.app, ui),
             "proofing.autoCorrect" => {
                 if Button::new(tl!("AutoCorrect Options")).show(ui).clicked() {
                     self.run("tools.autocorrect", json!({}));
@@ -723,7 +740,7 @@ impl PreferencesModel for OptionsModel<'_> {
     fn custom_page(&mut self, ui: &mut Ui, page: &str) {
         if page == "agents" {
             Text::new(tl!("Agents")).role(TypeRole::Heading).show(ui);
-            Text::new(tl!("Every command is available to scripts and AI agents: run `wordcraft-cli mcp` for an MCP server, or start the app with `--control <port>` for the JSON control channel."))
+            Text::new(tl!("Every command is available to scripts and AI agents: run `quill-cli mcp` for an MCP server, or start the app with `--control <port>` for the JSON control channel."))
                 .show(ui);
         }
     }
@@ -747,7 +764,7 @@ impl OptionsModel<'_> {
     /// The custom dictionary: the words Add to Dictionary kept, each with a Remove button, and a
     /// field to add one.
     fn custom_dictionary(&mut self, ui: &mut Ui) {
-        let words = wordcraft_engine::proof::user_dictionary();
+        let words = quill_engine::proof::user_dictionary();
         if words.is_empty() {
             Text::new(tl!("No words yet. Add to Dictionary on a misspelled word puts it here.")).role(TypeRole::Caption).shade(Shade::Faint).show(ui);
         }
@@ -785,7 +802,7 @@ impl OptionsModel<'_> {
 /// couldn't be read. The engine keeps the report until the dictionaries change.
 fn dictionary_files(ui: &mut Ui) {
     let direction = if crate::i18n::current().rtl() { craft::i18n::Direction::Rtl } else { craft::i18n::Direction::Ltr };
-    for found in wordcraft_engine::packs::dictionaries_found().iter() {
+    for found in quill_engine::packs::dictionaries_found().iter() {
         let language = language_name(found.lang);
         let file = found.file.as_ref().map(|f| craft::i18n::path(&f.to_string_lossy(), direction));
         let line = match (file, found.error.as_deref()) {
@@ -800,8 +817,8 @@ fn dictionary_files(ui: &mut Ui) {
 }
 
 /// The interface name of a language with a Hunspell dictionary.
-fn language_name(lang: wordcraft_engine::proof::ProofLang) -> &'static str {
-    use wordcraft_engine::proof::ProofLang;
+fn language_name(lang: quill_engine::proof::ProofLang) -> &'static str {
+    use quill_engine::proof::ProofLang;
     match lang {
         ProofLang::Pl => tl!("Polish"),
         ProofLang::Pt => tl!("Portuguese (Brazil)"),
