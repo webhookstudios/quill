@@ -14,9 +14,10 @@ name = "quill-web"
 path = "src/main.rs"
 
 [dependencies]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
 quill-engine = { workspace = true }
-quill-ui-egui = { workspace = true }
-# The Craft libraries through the facade (storytold/craft-libs): the host messages and bridge, the page command API,
+# The Craft libraries through the facade (webhookstudios/craft-libs): the host messages and bridge, the page command API,
 # browser files, clipboard and appearance, print, settings and the UI shell.
 craft = { workspace = true, features = ["web-api", "web-host", "platform-browser", "platform-appearance", "platform-clipboard", "automation", "print", "settings", "ui", "window"] }
 egui = { workspace = true }
@@ -24,8 +25,7 @@ log = { workspace = true }
 serde_json = { workspace = true }
 quill-doc = { workspace = true }
 quill-fonts = { workspace = true }
-
-[target.'cfg(target_arch = "wasm32")'.dependencies]
+quill-ui-egui = { workspace = true }
 # `wgpu` pulls egui-wgpu's defaults: WebGPU plus the WebGL2 fallback.
 eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit"] }
 web-time = "1.1"
@@ -35,5 +35,6 @@ js-sys = "0.3"
 web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlElement", "HtmlCanvasElement", "Blob", "Location", "CssStyleDeclaration", "Event", "EventTarget", "BeforeUnloadEvent", "ClipboardEvent", "DataTransfer", "FileList", "File", "DomStringList", "IdbFactory", "IdbOpenDbRequest", "IdbRequest", "IdbDatabase", "IdbObjectStore", "IdbTransaction", "IdbTransactionMode", "MessageEvent", "UrlSearchParams", "CustomEvent", "CustomEventInit"] }
 
 [dev-dependencies]
-# The in-memory settings files the host-author trial runs over.
-craft = { workspace = true, features = ["settings-testing"] }
+# HostAuthor unit tests run on the host without wasm32.
+craft = { workspace = true, features = ["settings", "settings-testing"] }
+quill-ui-egui = { workspace = true }

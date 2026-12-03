@@ -11,11 +11,11 @@ use super::{Cancel, Pack};
 
 /// The pack index this build trusts: craft-i18n's second Language pack release,
 /// language-packs-2 (75 packs, built from craft-i18n `20467b63`), pinned by the sha256 of its `index.json`.
-/// `CRAFT_LANGUAGE_PACK_INDEX` (read by the font store itself) points WordCraft at a local or test
+/// `CRAFT_LANGUAGE_PACK_INDEX` (read by the font store itself) points Quill at a local or test
 /// index instead, for trying packs before they are released.
 pub const PACK_INDEX: PackIndexPin = PackIndexPin {
-    url: "https://github.com/storytold/craft-i18n/releases/download/language-packs-2/index.json",
-    sha256: "b35c7aef0591177f18233b551da16035dcd615549ff874e169ffd19f16fea74b",
+    url: "https://github.com/webhookstudios/craft-i18n/releases/download/language-packs-2/index.json",
+    sha256: "1001c39cfc859f36b2116fd1d9f35a7b9ff9e270cab9ddd93e7dea714f779b07",
 };
 
 pub(super) struct FontStoreBackend {

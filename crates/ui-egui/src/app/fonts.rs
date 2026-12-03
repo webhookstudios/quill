@@ -21,7 +21,15 @@ pub static CRAFT_FONTS: &[EmbeddedFace] = include!(concat!(env!("OUT_DIR"), "/cr
 pub fn ui_fonts(lang: Lang) -> UiFonts<'static> {
     let codes: Vec<&str> = Lang::all().map(Lang::code).collect();
     let os_locale = quill_engine::system_locale();
-    let fonts = UiFonts::new(&I18nScripts).craft_faces(CRAFT_FONTS).languages(&codes).ui_language(lang.code());
+    let fonts = UiFonts::new(&I18nScripts)
+        .app_face(
+            "YoungSerif",
+            egui::FontData::from_static(include_bytes!("../../../../assets/fonts/YoungSerif-Regular.ttf")),
+            &[craft::ui::fonts::FontRef::named(craft::ui::fonts::DISPLAY)],
+        )
+        .craft_faces(CRAFT_FONTS)
+        .languages(&codes)
+        .ui_language(lang.code());
     let fonts = match os_locale {
         Some(locale) => fonts.os_locale(locale),
         None => fonts,

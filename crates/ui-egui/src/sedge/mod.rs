@@ -405,25 +405,6 @@ pub(crate) fn capped<R>(ui: &mut egui::Ui, width: f32, add: impl FnOnce(&mut egu
     out
 }
 
-/// The display face (Young Serif) when it is registered, else the body face.
-pub(crate) fn display_family() -> egui::FontFamily {
-    egui::FontFamily::Name("sedge.display".into())
-}
-
-/// Registers the display family over the fonts the app already set, once per context.
-pub(crate) fn install_fonts(ctx: &egui::Context) {
-    let id = egui::Id::unique("sedge.fonts.installed");
-    if ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(false) {
-        return;
-    }
-    ctx.data_mut(|d| d.insert_temp(id, true));
-    ctx.add_font(egui::epaint::text::FontInsert::new(
-        "YoungSerif",
-        egui::FontData::from_static(include_bytes!("../../../../assets/fonts/YoungSerif-Regular.ttf")),
-        vec![egui::epaint::text::InsertFontFamily { family: display_family(), priority: egui::epaint::text::FontPriority::Highest }],
-    ));
-}
-
 /// A checkbox bound to `value`, with its label.
 pub(crate) fn kit_check(ui: &mut egui::Ui, label: &str, value: &mut bool) {
     use craft::ui::contract::{Props as _, Show as _};

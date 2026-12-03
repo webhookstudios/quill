@@ -7,8 +7,8 @@ use std::sync::Arc;
 use egui::{Align2, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Rect, Stroke, Visuals};
 
 /// WordCraft's app colour (and its darker ink for text on light backgrounds).
-pub const APP_COLOR: Color32 = Color32::from_rgb(0x24, 0x72, 0x68);
-pub const APP_INK: Color32 = Color32::from_rgb(0x1D, 0x66, 0x5D);
+pub const APP_COLOR: Color32 = Color32::from_rgb(0x3B, 0x5B, 0xDB);
+pub const APP_INK: Color32 = Color32::from_rgb(0x2B, 0x47, 0xB5);
 
 /// The interface theme setting (File › Options › General, View › Interface Theme): a fixed light or
 /// dark palette, or `System`, which follows the OS light/dark appearance live (#115). Dark page
@@ -346,32 +346,32 @@ impl Tokens {
     pub fn light() -> Self {
         Tokens {
             dark: false,
-            title_bar: Color32::from_rgb(0xE5, 0xEA, 0xE2),
-            ribbon: Color32::from_rgb(0xF8, 0xF9, 0xF5),
-            tab_strip: Color32::from_rgb(0xE5, 0xEA, 0xE2),
-            canvas: Color32::from_rgb(0xD9, 0xE1, 0xDA),
-            panel: Color32::from_rgb(0xF8, 0xF9, 0xF5),
-            border: Color32::from_rgb(0xC9, 0xD4, 0xCC),
-            border_strong: Color32::from_rgb(0xAE, 0xBB, 0xB2),
-            text: Color32::from_rgb(0x1E, 0x2B, 0x26),
-            text_dim: Color32::from_rgb(0x52, 0x61, 0x5A),
-            text_disabled: Color32::from_rgb(0x9A, 0xA7, 0x9F),
-            icon: Color32::from_rgb(0x2F, 0x3F, 0x38),
-            hover: Color32::from_rgb(0xDC, 0xE7, 0xE0),
-            pressed: Color32::from_rgb(0xC9, 0xD9, 0xCF),
-            checked: Color32::from_rgb(0xCF, 0xE4, 0xDC),
+            title_bar: Color32::from_rgb(0xF0, 0xF0, 0xF0),
+            ribbon: Color32::from_rgb(0xF9, 0xF9, 0xF9),
+            tab_strip: Color32::from_rgb(0xF0, 0xF0, 0xF0),
+            canvas: Color32::from_rgb(0xE6, 0xE6, 0xE6),
+            panel: Color32::from_rgb(0xFA, 0xFA, 0xFA),
+            border: Color32::from_rgb(0xE1, 0xE1, 0xE1),
+            border_strong: Color32::from_rgb(0xC8, 0xC8, 0xC8),
+            text: Color32::from_rgb(0x24, 0x24, 0x24),
+            text_dim: Color32::from_rgb(0x61, 0x61, 0x61),
+            text_disabled: Color32::from_rgb(0xA8, 0xA8, 0xA8),
+            icon: Color32::from_rgb(0x42, 0x42, 0x42),
+            hover: Color32::from_rgb(0xE6, 0xE6, 0xE6),
+            pressed: Color32::from_rgb(0xD6, 0xD6, 0xD6),
+            checked: Color32::from_rgb(0xDD, 0xE3, 0xF8),
             accent: APP_COLOR,
             nav: APP_COLOR,
             accent_text: APP_INK,
             on_accent: Color32::WHITE,
             input: Color32::WHITE,
-            input_border: Color32::from_rgb(0x7A, 0x8A, 0x82),
-            group_label: Color32::from_rgb(0x5E, 0x6D, 0x66),
+            input_border: Color32::from_rgb(0x8A, 0x8A, 0x8A),
+            group_label: Color32::from_rgb(0x70, 0x70, 0x70),
             ruler: Color32::from_rgb(0xFF, 0xFF, 0xFF),
-            ruler_margin: Color32::from_rgb(0xD2, 0xDB, 0xD4),
-            ruler_tick: Color32::from_rgb(0x6B, 0x7A, 0x73),
-            status_bar: Color32::from_rgb(0xE5, 0xEA, 0xE2),
-            selection: Color32::from_rgba_unmultiplied(0x24, 0x72, 0x68, 0x48),
+            ruler_margin: Color32::from_rgb(0xD4, 0xD4, 0xD4),
+            ruler_tick: Color32::from_rgb(0x70, 0x70, 0x70),
+            status_bar: Color32::from_rgb(0xF0, 0xF0, 0xF0),
+            selection: Color32::from_rgba_unmultiplied(0x3B, 0x5B, 0xDB, 0x48),
             find_highlight: Color32::from_rgba_unmultiplied(0xFF, 0xE0, 0x3D, 0x90),
             page_shadow: Color32::from_rgba_unmultiplied(0, 0, 0, 0x22),
             handle: Color32::WHITE,
@@ -381,8 +381,8 @@ impl Tokens {
             crop_handle: Color32::BLACK,
             crop_dim: Color32::from_rgba_unmultiplied(0x30, 0x30, 0x30, 0xE0),
             balloon: Color32::WHITE,
-            markup_area: Color32::from_rgb(0xF1, 0xF4, 0xEF),
-            markup_edge: Color32::from_rgb(0xD5, 0xDE, 0xD7),
+            markup_area: Color32::from_rgb(0xF3, 0xF3, 0xF3),
+            markup_edge: Color32::from_rgb(0xE0, 0xE0, 0xE0),
             resolved_text: Color32::from_rgb(0x1B, 0x6B, 0x42),
             author_colors: [
                 Color32::from_rgb(0x2F, 0x6F, 0xD0),
@@ -411,34 +411,34 @@ impl Tokens {
     pub fn dark() -> Self {
         Tokens {
             dark: true,
-            title_bar: Color32::from_rgb(0x17, 0x20, 0x1C),
-            ribbon: Color32::from_rgb(0x20, 0x21, 0x23),
-            tab_strip: Color32::from_rgb(0x17, 0x20, 0x1C),
-            canvas: Color32::from_rgb(0x12, 0x13, 0x14),
-            panel: Color32::from_rgb(0x19, 0x1A, 0x1C),
-            border: Color32::from_rgb(0x2C, 0x2D, 0x30),
-            border_strong: Color32::from_rgb(0x3A, 0x3B, 0x3F),
-            text: Color32::from_rgb(0xE8, 0xE9, 0xEA),
-            text_dim: Color32::from_rgb(0xAD, 0xB0, 0xB4),
-            text_disabled: Color32::from_rgb(0x6C, 0x70, 0x75),
-            icon: Color32::from_rgb(0xD5, 0xD8, 0xDA),
-            hover: Color32::from_rgb(0x28, 0x29, 0x2C),
-            pressed: Color32::from_rgb(0x31, 0x32, 0x36),
-            checked: Color32::from_rgb(0x1F, 0x3F, 0x3A),
-            accent: Color32::from_rgb(0x4F, 0xB3, 0xA5),
-            nav: Color32::from_rgb(0x1E, 0x3A, 0x34),
-            accent_text: Color32::from_rgb(0x7C, 0xCB, 0xBF),
+            title_bar: Color32::from_rgb(0x1F, 0x1F, 0x1F),
+            ribbon: Color32::from_rgb(0x29, 0x29, 0x29),
+            tab_strip: Color32::from_rgb(0x1F, 0x1F, 0x1F),
+            canvas: Color32::from_rgb(0x14, 0x14, 0x14),
+            panel: Color32::from_rgb(0x26, 0x26, 0x26),
+            border: Color32::from_rgb(0x3A, 0x3A, 0x3A),
+            border_strong: Color32::from_rgb(0x55, 0x55, 0x55),
+            text: Color32::from_rgb(0xEE, 0xEE, 0xEE),
+            text_dim: Color32::from_rgb(0xC8, 0xC8, 0xC8),
+            text_disabled: Color32::from_rgb(0x6A, 0x6A, 0x6A),
+            icon: Color32::from_rgb(0xDD, 0xDD, 0xDD),
+            hover: Color32::from_rgb(0x3D, 0x3D, 0x3D),
+            pressed: Color32::from_rgb(0x4A, 0x4A, 0x4A),
+            checked: Color32::from_rgb(0x2E, 0x3A, 0x66),
+            accent: Color32::from_rgb(0x7A, 0x93, 0xF0),
+            nav: Color32::from_rgb(0x27, 0x31, 0x5C),
+            accent_text: Color32::from_rgb(0x9C, 0xB0, 0xF5),
             // Dark text on the light dark-theme accent: white on #7a93f0 is only 2.9:1 (#655).
-            on_accent: Color32::from_rgb(0x06, 0x2B, 0x26),
-            input: Color32::from_rgb(0x12, 0x13, 0x14),
-            input_border: Color32::from_rgb(0x6C, 0x70, 0x75),
-            group_label: Color32::from_rgb(0x90, 0x94, 0x99),
+            on_accent: Color32::from_rgb(0x11, 0x16, 0x2E),
+            input: Color32::from_rgb(0x1E, 0x1E, 0x1E),
+            input_border: Color32::from_rgb(0x7A, 0x7A, 0x7A),
+            group_label: Color32::from_rgb(0xA0, 0xA0, 0xA0),
             // The text area is lighter than the margins, as in the light theme (#1148).
-            ruler: Color32::from_rgb(0x2F, 0x30, 0x33),
-            ruler_margin: Color32::from_rgb(0x23, 0x24, 0x27),
-            ruler_tick: Color32::from_rgb(0xA0, 0xA4, 0xA8),
-            status_bar: Color32::from_rgb(0x17, 0x20, 0x1C),
-            selection: Color32::from_rgba_unmultiplied(0x4F, 0xB3, 0xA5, 0x55),
+            ruler: Color32::from_rgb(0x45, 0x45, 0x45),
+            ruler_margin: Color32::from_rgb(0x2E, 0x2E, 0x2E),
+            ruler_tick: Color32::from_rgb(0xB4, 0xB4, 0xB4),
+            status_bar: Color32::from_rgb(0x1F, 0x1F, 0x1F),
+            selection: Color32::from_rgba_unmultiplied(0x7A, 0x93, 0xF0, 0x55),
             find_highlight: Color32::from_rgba_unmultiplied(0xC8, 0xA8, 0x00, 0x70),
             page_shadow: Color32::from_rgba_unmultiplied(0, 0, 0, 0x60),
             handle: Color32::from_rgb(0xF2, 0xF2, 0xF2),
@@ -447,9 +447,9 @@ impl Tokens {
             equation_box: Color32::from_rgb(0x6E, 0x9B, 0xE6),
             crop_handle: Color32::BLACK,
             crop_dim: Color32::from_rgba_unmultiplied(0x30, 0x30, 0x30, 0xE0),
-            balloon: Color32::from_rgb(0x20, 0x21, 0x23),
-            markup_area: Color32::from_rgb(0x16, 0x17, 0x19),
-            markup_edge: Color32::from_rgb(0x2C, 0x2D, 0x30),
+            balloon: Color32::from_rgb(0x2B, 0x2B, 0x2B),
+            markup_area: Color32::from_rgb(0x1B, 0x1B, 0x1B),
+            markup_edge: Color32::from_rgb(0x3A, 0x3A, 0x3A),
             resolved_text: Color32::from_rgb(0x5B, 0xC0, 0x8A),
             author_colors: [
                 Color32::from_rgb(0x7F, 0xA8, 0xF2),
@@ -465,7 +465,7 @@ impl Tokens {
                 Color32::from_rgb(0x8E, 0x44, 0xAD),
                 Color32::from_rgb(0xE0, 0x7B, 0x1F),
             ],
-            menu: Color32::from_rgb(0x20, 0x21, 0x23),
+            menu: Color32::from_rgb(0x2B, 0x2B, 0x2B),
             blue: Color32::from_rgb(0x6C, 0x9B, 0xEA),
             red: Color32::from_rgb(0xEE, 0x6A, 0x6A),
             green: Color32::from_rgb(0x5B, 0xC0, 0x8A),
@@ -536,10 +536,6 @@ pub fn font_definitions() -> FontDefinitions {
     let add = |fonts: &mut FontDefinitions, name: &str, bytes: &'static [u8]| {
         fonts.font_data.insert(name.into(), Arc::new(FontData::from_static(bytes)));
     };
-    add(&mut fonts, "PublicSans", include_bytes!("../../../../assets/fonts/PublicSans-Regular.ttf"));
-    add(&mut fonts, "PublicSansMedium", include_bytes!("../../../../assets/fonts/PublicSans-Medium.ttf"));
-    add(&mut fonts, "PublicSansSemiBold", include_bytes!("../../../../assets/fonts/PublicSans-SemiBold.ttf"));
-    add(&mut fonts, "YoungSerif", include_bytes!("../../../../assets/fonts/YoungSerif-Regular.ttf"));
     add(&mut fonts, "Inter", include_bytes!("../../../../assets/fonts/Inter-Regular.ttf"));
     add(&mut fonts, "InterMedium", include_bytes!("../../../../assets/fonts/Inter-Medium.ttf"));
     add(&mut fonts, "InterSemiBold", include_bytes!("../../../../assets/fonts/Inter-SemiBold.ttf"));
@@ -547,19 +543,13 @@ pub fn font_definitions() -> FontDefinitions {
     add(&mut fonts, "Mono", include_bytes!("../../../../assets/fonts/JetBrainsMono-Regular.ttf"));
     if let Some(prop) = fonts.families.get_mut(&FontFamily::Proportional) {
         prop.insert(0, "Inter".into());
-        prop.insert(0, "PublicSans".into());
         prop.push("SourceSans".into());
     }
     if let Some(m) = fonts.families.get_mut(&FontFamily::Monospace) {
         m.insert(0, "Mono".into());
     }
-    fonts.families.insert(FontFamily::Name("display".into()), vec!["YoungSerif".into(), "Inter".into()]);
-    fonts
-        .families
-        .insert(FontFamily::Name("medium".into()), vec!["PublicSansMedium".into(), "InterMedium".into(), "Inter".into(), "SourceSans".into()]);
-    fonts
-        .families
-        .insert(FontFamily::Name("semibold".into()), vec!["PublicSansSemiBold".into(), "InterSemiBold".into(), "Inter".into(), "SourceSans".into()]);
+    fonts.families.insert(FontFamily::Name("medium".into()), vec!["InterMedium".into(), "Inter".into(), "SourceSans".into()]);
+    fonts.families.insert(FontFamily::Name("semibold".into()), vec!["InterSemiBold".into(), "Inter".into(), "SourceSans".into()]);
     // Symbols and emoji fall back to egui's defaults (kept in the families).
     fonts
 }
@@ -738,8 +728,8 @@ fn visuals(t: &Tokens) -> Visuals {
     v.extreme_bg_color = t.input;
     v.faint_bg_color = t.panel;
     v.window_stroke = Stroke::new(1.0, t.border_strong);
-    v.window_corner_radius = CornerRadius::same(12);
-    v.menu_corner_radius = CornerRadius::same(10);
+    v.window_corner_radius = CornerRadius::same(8);
+    v.menu_corner_radius = CornerRadius::same(6);
     v.selection.bg_fill = t.selection;
     v.selection.stroke = Stroke::new(1.0, t.accent);
     v.hyperlink_color = t.accent_text;
@@ -749,16 +739,16 @@ fn visuals(t: &Tokens) -> Visuals {
     v.widgets.inactive.weak_bg_fill = t.input;
     v.widgets.inactive.bg_stroke = Stroke::new(1.0, t.input_border);
     v.widgets.inactive.fg_stroke = Stroke::new(1.0, t.text);
-    v.widgets.inactive.corner_radius = CornerRadius::same(8);
+    v.widgets.inactive.corner_radius = CornerRadius::same(4);
     v.widgets.hovered.bg_fill = t.hover;
     v.widgets.hovered.weak_bg_fill = t.hover;
     v.widgets.hovered.bg_stroke = Stroke::new(1.0, t.border_strong);
     v.widgets.hovered.fg_stroke = Stroke::new(1.0, t.text);
-    v.widgets.hovered.corner_radius = CornerRadius::same(8);
+    v.widgets.hovered.corner_radius = CornerRadius::same(4);
     v.widgets.active.bg_fill = t.pressed;
     v.widgets.active.weak_bg_fill = t.pressed;
     v.widgets.active.fg_stroke = Stroke::new(1.0, t.text);
-    v.widgets.active.corner_radius = CornerRadius::same(8);
+    v.widgets.active.corner_radius = CornerRadius::same(4);
     v.widgets.open.bg_fill = t.pressed;
     v.widgets.open.weak_bg_fill = t.pressed;
     v.popup_shadow = egui::Shadow { offset: [0, 4], blur: 16, spread: 0, color: Color32::from_black_alpha(if t.dark { 120 } else { 40 }) };
@@ -903,7 +893,7 @@ mod tests {
             for (i, c) in t.author_colors.iter().enumerate().filter(|_| t.dark) {
                 for (name, bg) in [("card", t.balloon), ("selected card", t.checked), ("markup area", t.markup_area)] {
                     let r = contrast(*c, bg);
-                    assert!(r >= 3.0, "dark={}: author color {i} on the {name} is {r:.2}:1", t.dark);
+                    assert!(r >= 3.0, "dark={}: author colour {i} on the {name} is {r:.2}:1", t.dark);
                 }
             }
             // The leader's on-page part is drawn at 70% on white paper in both themes, no fainter than before (#2045).
@@ -911,7 +901,7 @@ mod tests {
                 let on_paper = |a: u8| u8::try_from((u16::from(a) * 7 + 255 * 3) / 10).unwrap_or(255);
                 let blended = egui::Color32::from_rgb(on_paper(c.r()), on_paper(c.g()), on_paper(c.b()));
                 let r = contrast(blended, egui::Color32::WHITE);
-                assert!(r >= 2.1, "dark={}: leader color {i} on the page is {r:.2}:1", t.dark);
+                assert!(r >= 2.1, "dark={}: leader colour {i} on the page is {r:.2}:1", t.dark);
             }
             let r = contrast(t.markup_edge, t.markup_area);
             assert!(r >= 1.1, "dark={}: the markup area edge is invisible ({r:.2}:1)", t.dark);
@@ -1042,11 +1032,12 @@ mod tests {
                 }
             }
         }
-        // Equation gallery templates are UnicodeMath input (`lim┬(n→∞)`, `≜`) that the math
-        // renderer draws with document fonts, not interface text.
+        // Equation gallery templates are UnicodeMath input (`lim┬(n→∞)`, `≜`) and preview tests pass
+        // placeholder `⬚` to `parse_linear`, which the math renderer draws with document fonts.
         // The ➢ bullet is a value for `para.bullets`; its menu tile draws the shape instead.
         let exempt = |c: char, file: &str| match file {
             "equation_tab.rs" => matches!(c, '≜' | '┬'),
+            "previews/tests.rs" => c == '⬚',
             _ if file == "ribbon.rs" || file.starts_with("ribbon/") => c == '➢',
             _ => false,
         };
