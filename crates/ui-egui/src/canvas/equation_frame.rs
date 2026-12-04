@@ -120,7 +120,7 @@ impl Component for EquationFrameControl<'_> {
             dot: t.stroke.medium,
             line: cx.color(t.color.overlay.line),
             accent: cx.color(t.color.accent.solid),
-            soft: cx.color(t.color.accent.soft),
+            soft: cx.color(t.color.state.text_selection),
             handle_fill: cx.color(t.color.overlay.handle_fill),
             handle_stroke: cx.color(t.color.overlay.handle_stroke),
         }

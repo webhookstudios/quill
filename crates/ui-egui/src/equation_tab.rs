@@ -96,6 +96,22 @@ fn grid(label: &str, columns: usize, caption: CaptionPlace, current: Option<usiz
         .natural_height(true)
 }
 
+/// A grid of tiles sized to fit inside a narrow side panel without horizontal clipping.
+fn panel_grid(label: &str, aspect: f32, zoom: f32) -> TileGrid<'static, usize> {
+    let selection = Selection::<usize>::new(Default::default(), None, None);
+    TileGrid::<usize>::new(label.to_string())
+        .zoom(zoom)
+        .select(SelectMode::Single)
+        .selection(Bind::given(selection))
+        .activate(ActivateOn::Click)
+        .arrows_select(false)
+        .caption(CaptionPlace::None)
+        .card_columns(0)
+        .fill_row()
+        .aspect(aspect)
+        .natural_height(true)
+}
+
 /// Shows `grid` with `count` tiles; the tile the user activated this pass.
 fn show_grid<'r>(ui: &mut Ui, grid: TileGrid<'_, usize>, count: usize, mut tile: impl FnMut(usize) -> Tile<'r> + 'r) -> Option<usize> {
     let out = grid.show_items(ui, &Indexes(count), &mut |key, _| tile(*key));
@@ -187,7 +203,12 @@ fn math_menu_button(ui: &mut Ui, picture: &str, label: &str, body: impl FnMut(&m
 /// Symbol window draws its characters.
 pub(crate) fn small_symbol_grid(ui: &mut Ui, label: &str, columns: usize, chars: &[char], names: &[String]) -> Option<usize> {
     let dark = ui.visuals().dark_mode;
-    show_grid(ui, grid(label, columns, CaptionPlace::None, None, 0.25), chars.len(), |at| {
+    let avail = ui.available_width().max(120.0);
+    let card_token = craft::ui::runtime::env::Env::of(ui).tokens.size.thumb.card.max(1.0);
+    let cols = columns.max(1) as f32;
+    let thumb = ((avail - cols * 4.0) / cols).clamp(20.0, 36.0);
+    let zoom = (thumb / card_token).clamp(0.15, 2.0);
+    show_grid(ui, panel_grid(label, 1.0, zoom), chars.len(), |at| {
         let ch = chars.get(at).copied().unwrap_or(' ');
         let name = names.get(at).cloned().unwrap_or_default();
         Tile::new(name).thumb(craft::ui::list::ThumbAspect::SQUARE, move |cx, rect| {
@@ -262,10 +283,16 @@ pub(crate) fn structure_panel(ui: &mut Ui, app: &mut WordApp, gallery_id: &str) 
     for (name, templates) in g.sections {
         ui.label(egui::RichText::new(tl!(name)).size(11.5).color(ui.visuals().weak_text_color()));
         let wide = name.starts_with("Common") || templates.iter().all(|t| !t.linear.contains('⬚')) && templates.len() <= 3;
-        let (aspect, columns, zoom) =
-            if wide { (craft::ui::list::ThumbAspect::new(79, 30), 2, 0.9) } else { (craft::ui::list::ThumbAspect::new(1, 1), 4, 0.37) };
+        let avail = ui.available_width().max(120.0);
+        let card_token = craft::ui::runtime::env::Env::of(ui).tokens.size.thumb.card.max(1.0);
+        let (aspect_ratio, aspect, thumb) = if wide {
+            (79.0 / 30.0, craft::ui::list::ThumbAspect::new(79, 30), ((avail - 12.0) / 2.0).clamp(64.0, 140.0))
+        } else {
+            (1.0, craft::ui::list::ThumbAspect::new(1, 1), ((avail - 24.0) / 4.0).clamp(32.0, 64.0))
+        };
+        let zoom = (thumb / card_token).clamp(0.15, 2.0);
         let names: Vec<String> = templates.iter().map(|t| tl!(t.label).to_string()).collect();
-        let picked = show_grid(ui, grid(name, columns, CaptionPlace::None, None, zoom), templates.len(), |at| {
+        let picked = show_grid(ui, panel_grid(name, aspect_ratio, zoom), templates.len(), |at| {
             let t = templates.get(at);
             let name = names.get(at).cloned().unwrap_or_default();
             let (id, nodes) = (t.map_or("", |t| t.id), t.map(|t| t.nodes()));

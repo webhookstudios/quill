@@ -14924,14 +14924,15 @@ fn early_float_survives_a_column_break_into_another_width() {
     }
 }
 
-/// A table with its own width keeps it when it is over 1.5 times the text width (#1721); one
-/// without is still squeezed to the margins.
+/// Tables wider than the page's text width (explicit width or automatic) auto-adjust proportionally
+/// to fit within the page margins.
 #[test]
-fn table_with_its_own_width_is_not_squeezed_to_the_margins() {
+fn tables_wider_than_the_page_auto_adjust_to_page_width() {
     let text = |s: &str| quill_doc::para_block(quill_doc::Paragraph::with_text(s, Default::default()));
-    let second_column_x = |own: Option<f32>| {
+    let second_column_x = |own: Option<f32>, fixed: bool| {
         let mut t = Table::new(1, 3, 936.0);
         t.props.width = own;
+        t.props.fixed = fixed;
         t.rows[0].cells[1].blocks = vec![text("Address")];
         let mut d = Document::from_text("After");
         d.insert_block(StoryRef::Body, &Path::top(0), quill_doc::Block::Table(t)).unwrap();
@@ -14939,12 +14940,11 @@ fn table_with_its_own_width_is_not_squeezed_to_the_margins() {
         let [(x, _, _)] = para_at(&l, &[0, 0, 1, 0])[..] else { panic!("second cell missing") };
         x
     };
-    // 936pt (twice the 468pt of text) of its own: the columns stay 312pt wide, past the margin.
-    let x = second_column_x(Some(936.0));
-    assert!(x > 72.0 + 300.0, "the second column starts at {x}, squeezed");
-    // The same columns with an automatic table width are squeezed to 156pt each.
-    let x = second_column_x(None);
-    assert!(x < 72.0 + 200.0, "the second column starts at {x}, not squeezed");
+    // 936 pt (twice the 468 pt of text) auto-adjusts to 468 pt (3 columns * 156 pt = 468 pt -> second at 72 + 156 = 228).
+    for (own, fixed) in [(Some(936.0), false), (Some(936.0), true), (None, false), (None, true)] {
+        let x = second_column_x(own, fixed);
+        assert!(x > 72.0 + 140.0 && x < 72.0 + 175.0, "own={own:?} fixed={fixed}: second column starts at {x}");
+    }
 }
 
 /// Cut marks: page-anchored rules thinner than a point keep their height (Word draws a 0.25 pt

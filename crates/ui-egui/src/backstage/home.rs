@@ -140,6 +140,7 @@ pub(crate) fn start_body(ui: &mut Ui, app: &mut WordApp, title: &str) {
         .templates(&cards)
         .max_recent(app.ui.recent_shown())
         .thumbnails(&store, &source)
+        .show_actions(false)
         .show(ui);
     run_actions(app, &ctx, out.actions);
 }

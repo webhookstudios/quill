@@ -164,20 +164,20 @@ impl Panel {
 
     pub(crate) fn icon(self) -> &'static str {
         match self {
-            Panel::Templates => "documentTemplate",
+            Panel::Templates => "railTemplates",
             Panel::Format => "formatPanel",
             Panel::Blocks => "quickParts",
             Panel::Styles => "styles",
             Panel::Insert => "insertPanel",
             Panel::Brand => "colors",
-            Panel::Decor => "wordArt",
-            Panel::References => "toc",
+            Panel::Decor => "railDecor",
+            Panel::References => "bookmark",
             Panel::Accessibility => "accessibility",
             Panel::Book => "bookLayout",
             Panel::Draw => "draw",
-            Panel::Review => "markup",
-            Panel::Mailings => "mailMerge",
-            Panel::View => "printLayout",
+            Panel::Review => "spelling",
+            Panel::Mailings => "envelope",
+            Panel::View => "railView",
             Panel::Assistant => "assistant",
             Panel::Table => "table",
             Panel::Picture => "picture",
@@ -471,6 +471,8 @@ pub(crate) fn rail_settings(app: &mut WordApp, ui: &mut egui::Ui) {
             let shown = !app.ui.rail_hidden.iter().any(|k| k == p.key());
             let mut on = shown;
             craft::ui::choice::Checkbox::new(Bind::bound(&mut on)).label(p.title().to_string()).show(ui);
+            ui.add_space(4.0);
+            let _ = craft::ui::display::Text::new(p.title()).show(ui);
             if on != shown {
                 toggled = Some((*p, on));
             }

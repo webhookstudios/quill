@@ -27,6 +27,11 @@ pub(crate) fn home(ui: &mut Ui, app: &mut WordApp) {
         if Button::new(tl!("Open…").to_string()).icon(crate::icons::id("open")).show(ui).response.clicked() {
             let _ = app.run("ui.openFileDialog", json!({}));
         }
+        if app.user_templates_dir().is_some()
+            && Button::new(tl!("Add a template").to_string()).icon(IconId::new("documentTemplate")).show(ui).response.clicked()
+        {
+            let _ = app.run("ui.addTemplate", json!({}));
+        }
         if Button::new(tl!("Preferences").to_string()).icon(IconId::new("options")).show(ui).response.clicked() {
             app.ui.backstage_page = "options".into();
         }

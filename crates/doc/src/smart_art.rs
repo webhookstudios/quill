@@ -28,31 +28,55 @@ pub enum SmartArtLayout {
     /// Blocks in rows.
     #[default]
     BasicList,
+    /// Full-width rows stacked vertically.
+    VerticalList,
     /// Steps left to right with arrows between.
     Process,
+    /// Interlocking chevron steps left to right.
+    ChevronProcess,
+    /// Milestones alternating above and below a timeline arrow.
+    Timeline,
     /// Steps around a circle with arrows between.
     Cycle,
+    /// Rounded blocks around a circle with arrows between.
+    BlockCycle,
     /// A tree: each item under the item one level up before it.
     Hierarchy,
+    /// A tree branching from left to right.
+    HorizontalHierarchy,
     /// Stacked bands narrowing to the top.
     Pyramid,
+    /// Stacked bands narrowing to the bottom.
+    InvertedPyramid,
     /// The first item in the middle, the items under it around it.
     Radial,
+    /// Concentric rings with stacked labels.
+    Target,
     /// Quadrants of a square.
     Matrix,
+    /// A central title surrounded by four quadrants.
+    TitledMatrix,
     /// Overlapping circles.
     Venn,
 }
 
 impl SmartArtLayout {
-    pub const ALL: [SmartArtLayout; 8] = [
+    pub const ALL: [SmartArtLayout; 16] = [
         SmartArtLayout::BasicList,
+        SmartArtLayout::VerticalList,
         SmartArtLayout::Process,
+        SmartArtLayout::ChevronProcess,
+        SmartArtLayout::Timeline,
         SmartArtLayout::Cycle,
+        SmartArtLayout::BlockCycle,
         SmartArtLayout::Hierarchy,
+        SmartArtLayout::HorizontalHierarchy,
         SmartArtLayout::Pyramid,
+        SmartArtLayout::InvertedPyramid,
         SmartArtLayout::Radial,
+        SmartArtLayout::Target,
         SmartArtLayout::Matrix,
+        SmartArtLayout::TitledMatrix,
         SmartArtLayout::Venn,
     ];
 
@@ -60,12 +84,20 @@ impl SmartArtLayout {
     pub fn id(self) -> &'static str {
         match self {
             SmartArtLayout::BasicList => "basicList",
+            SmartArtLayout::VerticalList => "verticalList",
             SmartArtLayout::Process => "process",
+            SmartArtLayout::ChevronProcess => "chevronProcess",
+            SmartArtLayout::Timeline => "timeline",
             SmartArtLayout::Cycle => "cycle",
+            SmartArtLayout::BlockCycle => "blockCycle",
             SmartArtLayout::Hierarchy => "hierarchy",
+            SmartArtLayout::HorizontalHierarchy => "horizontalHierarchy",
             SmartArtLayout::Pyramid => "pyramid",
+            SmartArtLayout::InvertedPyramid => "invertedPyramid",
             SmartArtLayout::Radial => "radial",
+            SmartArtLayout::Target => "target",
             SmartArtLayout::Matrix => "matrix",
+            SmartArtLayout::TitledMatrix => "titledMatrix",
             SmartArtLayout::Venn => "venn",
         }
     }
@@ -84,12 +116,20 @@ impl SmartArtLayout {
     pub fn label(self) -> &'static str {
         match self {
             SmartArtLayout::BasicList => "Basic List",
+            SmartArtLayout::VerticalList => "Vertical List",
             SmartArtLayout::Process => "Basic Process",
+            SmartArtLayout::ChevronProcess => "Chevron Process",
+            SmartArtLayout::Timeline => "Basic Timeline",
             SmartArtLayout::Cycle => "Basic Cycle",
+            SmartArtLayout::BlockCycle => "Block Cycle",
             SmartArtLayout::Hierarchy => "Hierarchy",
+            SmartArtLayout::HorizontalHierarchy => "Horizontal Hierarchy",
             SmartArtLayout::Pyramid => "Basic Pyramid",
+            SmartArtLayout::InvertedPyramid => "Inverted Pyramid",
             SmartArtLayout::Radial => "Basic Radial",
+            SmartArtLayout::Target => "Basic Target",
             SmartArtLayout::Matrix => "Basic Matrix",
+            SmartArtLayout::TitledMatrix => "Titled Matrix",
             SmartArtLayout::Venn => "Basic Venn",
         }
     }
@@ -97,13 +137,13 @@ impl SmartArtLayout {
     /// The gallery category it's shown under.
     pub fn category(self) -> &'static str {
         match self {
-            SmartArtLayout::BasicList => "List",
-            SmartArtLayout::Process => "Process",
-            SmartArtLayout::Cycle => "Cycle",
-            SmartArtLayout::Hierarchy => "Hierarchy",
-            SmartArtLayout::Pyramid => "Pyramid",
-            SmartArtLayout::Radial | SmartArtLayout::Venn => "Relationship",
-            SmartArtLayout::Matrix => "Matrix",
+            SmartArtLayout::BasicList | SmartArtLayout::VerticalList => "List",
+            SmartArtLayout::Process | SmartArtLayout::ChevronProcess | SmartArtLayout::Timeline => "Process",
+            SmartArtLayout::Cycle | SmartArtLayout::BlockCycle => "Cycle",
+            SmartArtLayout::Hierarchy | SmartArtLayout::HorizontalHierarchy => "Hierarchy",
+            SmartArtLayout::Pyramid | SmartArtLayout::InvertedPyramid => "Pyramid",
+            SmartArtLayout::Radial | SmartArtLayout::Target | SmartArtLayout::Venn => "Relationship",
+            SmartArtLayout::Matrix | SmartArtLayout::TitledMatrix => "Matrix",
         }
     }
 
@@ -111,12 +151,20 @@ impl SmartArtLayout {
     pub fn description(self) -> &'static str {
         match self {
             SmartArtLayout::BasicList => "Shows items of equal weight as blocks in rows.",
+            SmartArtLayout::VerticalList => "Shows items stacked in full-width horizontal rows.",
             SmartArtLayout::Process => "Shows steps in order, left to right, with arrows between them.",
+            SmartArtLayout::ChevronProcess => "Shows steps left to right as interlocking chevron arrows.",
+            SmartArtLayout::Timeline => "Shows milestones in order along a horizontal line.",
             SmartArtLayout::Cycle => "Shows steps that repeat, around a circle.",
+            SmartArtLayout::BlockCycle => "Shows repeating stages as rounded blocks around a circle.",
             SmartArtLayout::Hierarchy => "Shows a tree: each item below the item it belongs to.",
+            SmartArtLayout::HorizontalHierarchy => "Shows a tree branching from left to right.",
             SmartArtLayout::Pyramid => "Shows parts that build on each other, largest at the bottom.",
+            SmartArtLayout::InvertedPyramid => "Shows narrowing stages from widest at the top to narrowest at the bottom.",
             SmartArtLayout::Radial => "Shows items around a central idea: the first item is the center.",
+            SmartArtLayout::Target => "Shows nested concentric rings with matching labels.",
             SmartArtLayout::Matrix => "Shows parts of a whole as quadrants.",
+            SmartArtLayout::TitledMatrix => "Shows a central title surrounded by four quadrants.",
             SmartArtLayout::Venn => "Shows overlapping ideas as overlapping circles.",
         }
     }
@@ -226,7 +274,7 @@ impl SmartArtSpec {
     /// A new graphic of `layout` with WordCraft's sample items.
     pub fn sample(layout: SmartArtLayout) -> SmartArtSpec {
         let items: Vec<SmartArtItem> = match layout {
-            SmartArtLayout::Hierarchy => vec![
+            SmartArtLayout::Hierarchy | SmartArtLayout::HorizontalHierarchy => vec![
                 SmartArtItem::new("Lead", 0),
                 SmartArtItem::new("Design", 1),
                 SmartArtItem::new("Sketches", 2),
@@ -239,9 +287,20 @@ impl SmartArtSpec {
                 v.extend(["Plan", "Build", "Test", "Ship"].map(|t| SmartArtItem::new(t, 1)));
                 v
             }
+            SmartArtLayout::TitledMatrix => {
+                let mut v = vec![SmartArtItem::new("Core", 0)];
+                v.extend(["Strengths", "Weaknesses", "Chances", "Risks"].map(|t| SmartArtItem::new(t, 1)));
+                v
+            }
             SmartArtLayout::Process | SmartArtLayout::Cycle => ["Plan", "Build", "Test", "Ship"].map(|t| SmartArtItem::new(t, 0)).to_vec(),
+            SmartArtLayout::ChevronProcess => ["Discover", "Design", "Build", "Launch"].map(|t| SmartArtItem::new(t, 0)).to_vec(),
+            SmartArtLayout::Timeline => ["Q1 Kickoff", "Q2 Prototype", "Q3 Beta", "Q4 Release"].map(|t| SmartArtItem::new(t, 0)).to_vec(),
+            SmartArtLayout::BlockCycle => ["Plan", "Do", "Check", "Act"].map(|t| SmartArtItem::new(t, 0)).to_vec(),
             SmartArtLayout::Pyramid | SmartArtLayout::Venn => ["People", "Process", "Tools"].map(|t| SmartArtItem::new(t, 0)).to_vec(),
+            SmartArtLayout::InvertedPyramid => ["Leads", "Prospects", "Customers"].map(|t| SmartArtItem::new(t, 0)).to_vec(),
+            SmartArtLayout::Target => ["Core", "Team", "Org", "Market"].map(|t| SmartArtItem::new(t, 0)).to_vec(),
             SmartArtLayout::Matrix => ["Strengths", "Weaknesses", "Chances", "Risks"].map(|t| SmartArtItem::new(t, 0)).to_vec(),
+            SmartArtLayout::VerticalList => ["Overview", "Goals", "Scope", "Next steps"].map(|t| SmartArtItem::new(t, 0)).to_vec(),
             SmartArtLayout::BasicList => ["Ideas", "Notes", "Drafts", "Edits", "Final"].map(|t| SmartArtItem::new(t, 0)).to_vec(),
         };
         SmartArtSpec { layout, items, colors: SmartArtColors::default() }
@@ -280,9 +339,9 @@ impl SmartArtSpec {
         let it = self.items.get(i)?;
         let tops = || self.items.iter().take(i).filter(|o| o.level == 0).count();
         match self.layout {
-            SmartArtLayout::Hierarchy => Some(self.colors.accent(i)),
-            SmartArtLayout::Radial if i == 0 => Some(self.colors.accent(0)),
-            SmartArtLayout::Radial => {
+            SmartArtLayout::Hierarchy | SmartArtLayout::HorizontalHierarchy => Some(self.colors.accent(i)),
+            SmartArtLayout::Radial | SmartArtLayout::TitledMatrix if i == 0 => Some(self.colors.accent(0)),
+            SmartArtLayout::Radial | SmartArtLayout::TitledMatrix => {
                 let parents = self.parents();
                 let spoke = |j: usize| j > 0 && matches!(parents.get(j), Some(Some(0)) | Some(None));
                 spoke(i).then(|| self.colors.accent((1..i).filter(|j| spoke(*j)).count() + 1))

@@ -23,40 +23,57 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, left: bool) {
             return;
         }
         ui.add_space(4.0);
-        egui::ScrollArea::vertical().id_salt("sedge.library").auto_shrink([false, false]).show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.add_space(12.0);
-                ui.vertical(|ui| {
-                    // Room for the scroll bar at the end, so nothing runs under it.
-                    ui.set_width(WIDTH - 12.0 - 16.0);
-                    match panel {
-                        Panel::Templates => templates(app, ui),
-                        Panel::Format => super::inspector::format_body(app, ui),
-                        Panel::Blocks => blocks(app, ui),
-                        Panel::Styles => styles(app, ui),
-                        Panel::Insert => insert(app, ui),
-                        Panel::Brand => design(app, ui),
-                        Panel::Decor => super::decor::panel(app, ui),
-                        Panel::References => super::references::references(app, ui),
-                        Panel::Accessibility => super::inspector::accessibility(app, ui),
-                        Panel::Book => super::book::panel(app, ui),
-                        Panel::Draw => super::tools::draw(app, ui),
-                        Panel::Review => super::tools::review(app, ui),
-                        Panel::Mailings => super::tools::mailings(app, ui),
-                        Panel::View => super::tools::view(app, ui),
-                        Panel::Assistant => super::assistant::panel(app, ui),
-                        Panel::Table => super::context::table(app, ui),
-                        Panel::Picture => super::context::picture(app, ui),
-                        Panel::Shape => super::tools::shape(app, ui),
-                        Panel::Chart => super::tools::chart(app, ui),
-                        Panel::Diagram => super::tools::diagram(app, ui),
-                        Panel::Equation => super::tools::equation(app, ui),
-                        Panel::HeaderFooter => super::tools::header_footer(app, ui),
-                    }
+        if panel == Panel::Assistant {
+            // Reserve height for the spending footer pinned at the bottom of the Assistant panel bar.
+            const SPEND_BAR_H: f32 = 46.0;
+            let scroll_h = (ui.available_height() - SPEND_BAR_H).max(120.0);
+            egui::ScrollArea::vertical().id_salt("sedge.library").max_height(scroll_h).auto_shrink([false, false]).show(ui, |ui| {
+                ui.horizontal(|ui| {
                     ui.add_space(12.0);
+                    ui.vertical(|ui| {
+                        ui.set_width(WIDTH - 12.0 - 16.0);
+                        super::assistant::panel(app, ui);
+                        ui.add_space(12.0);
+                    });
                 });
             });
-        });
+            super::assistant::spending_bar(app, ui);
+        } else {
+            egui::ScrollArea::vertical().id_salt("sedge.library").auto_shrink([false, false]).show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.add_space(12.0);
+                    ui.vertical(|ui| {
+                        // Room for the scroll bar at the end, so nothing runs under it.
+                        ui.set_width(WIDTH - 12.0 - 16.0);
+                        match panel {
+                            Panel::Templates => templates(app, ui),
+                            Panel::Format => super::inspector::format_body(app, ui),
+                            Panel::Blocks => blocks(app, ui),
+                            Panel::Styles => styles(app, ui),
+                            Panel::Insert => insert(app, ui),
+                            Panel::Brand => design(app, ui),
+                            Panel::Decor => super::decor::panel(app, ui),
+                            Panel::References => super::references::references(app, ui),
+                            Panel::Accessibility => super::inspector::accessibility(app, ui),
+                            Panel::Book => super::book::panel(app, ui),
+                            Panel::Draw => super::tools::draw(app, ui),
+                            Panel::Review => super::tools::review(app, ui),
+                            Panel::Mailings => super::tools::mailings(app, ui),
+                            Panel::View => super::tools::view(app, ui),
+                            Panel::Assistant => super::assistant::panel(app, ui),
+                            Panel::Table => super::context::table(app, ui),
+                            Panel::Picture => super::context::picture(app, ui),
+                            Panel::Shape => super::tools::shape(app, ui),
+                            Panel::Chart => super::tools::chart(app, ui),
+                            Panel::Diagram => super::tools::diagram(app, ui),
+                            Panel::Equation => super::tools::equation(app, ui),
+                            Panel::HeaderFooter => super::tools::header_footer(app, ui),
+                        }
+                        ui.add_space(12.0);
+                    });
+                });
+            });
+        }
     });
 }
 
@@ -95,6 +112,9 @@ fn templates(app: &mut WordApp, ui: &mut Ui) {
     }
     ui.add_space(4.0);
     super::kit::row(ui, "folder", tl!("Your templates…"), CommandRef::new("file.newFromTemplate"));
+    if app.user_templates_dir().is_some() && super::kit::row_plain(ui, "documentTemplate", tl!("Add a template")).clicked() {
+        let _ = app.run("ui.addTemplate", json!({}));
+    }
 }
 
 /// The steps that type `items` as paragraphs, each in its style, starting in the (empty) paragraph at the caret and

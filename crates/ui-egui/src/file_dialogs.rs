@@ -31,6 +31,7 @@ pub fn open_filters(purpose: &str) -> &'static [(&'static str, &'static [&'stati
         "sources" => &[("Word sources", &["xml"]), ("All files", &["*"])],
         "recipients" => &[("Recipient lists", quill_engine::cmd::mailings::RECIPIENT_EXTENSIONS), ("All files", &["*"])],
         "chartSheet" => &[("Spreadsheets", quill_engine::cmd::mailings::RECIPIENT_EXTENSIONS), ("All files", &["*"])],
+        "template" => &[("Word templates", &["dotx", "dotm", "docx"]), ("All files", &["*"])],
         _ => &[("Documents", DOCUMENTS), ("Word document", &["docx"]), ("All files", &["*"])],
     }
 }
@@ -71,6 +72,9 @@ pub(crate) enum AfterPick {
     /// document through Manage Sources (#2640).
     #[cfg(not(target_arch = "wasm32"))]
     Sources,
+    /// Copy the picked template file into the user templates folder so File › New lists it under Personal.
+    #[cfg(not(target_arch = "wasm32"))]
+    AddTemplate,
 }
 
 /// What to do once Save As has written the document.
@@ -291,6 +295,11 @@ impl WordApp {
                 }
                 r
             }
+            #[cfg(not(target_arch = "wasm32"))]
+            AfterPick::AddTemplate => {
+                let Some(path) = picked else { return Ok(json!({"cancelled": true})) };
+                self.install_user_template(&path)
+            }
             AfterPick::Recipients => {
                 let Some(path) = picked else { return Ok(json!({"cancelled": true})) };
                 self.load_recipients(json!({"path": path}))
@@ -475,6 +484,79 @@ impl WordApp {
         let after = AfterPick::SaveAs { after: AfterSave::Nothing, document: self.session.document_id() };
         let _ = self.ask_file(req, after);
         dir.map(|d| d.to_string_lossy().into_owned())
+    }
+
+    /// File › Home / New › Add a template: pick a `.dotx`, `.dotm` or `.docx` file and copy it into the user
+    /// templates folder.
+    pub(crate) fn add_template_dialog(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            if self.user_templates_dir().is_none() {
+                self.status(tl!("There is no templates folder on this device."));
+                return;
+            }
+            let req = with_open_filters(PickRequest::open("template"), "template");
+            let _ = self.ask_file(req, AfterPick::AddTemplate);
+        }
+        #[cfg(target_arch = "wasm32")]
+        self.status(tl!("Adding template files isn't supported in the web app."));
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn install_user_template(&mut self, source_path: &str) -> Result<Value, String> {
+        let Some(dir) = self.user_templates_dir() else {
+            let err = tl!("There is no templates folder on this device.").to_string();
+            self.backstage_state.personal_error = Some(err.clone());
+            self.status(err.clone());
+            return Err(err);
+        };
+        if !dir.is_dir()
+            && let Err(e) = std::fs::create_dir_all(&dir)
+        {
+            let err = e.to_string();
+            self.backstage_state.personal_error = Some(err.clone());
+            self.status(err.clone());
+            return Err(err);
+        }
+        let src = std::path::Path::new(source_path);
+        let Some(file_name) = src.file_name().filter(|n| !n.is_empty()) else {
+            let err = tl!("That file has no name.").to_string();
+            self.backstage_state.personal_error = Some(err.clone());
+            self.status(err.clone());
+            return Err(err);
+        };
+        let mut dest = dir.join(file_name);
+        if dest != src && dest.exists() {
+            let stem = src.file_stem().and_then(|s| s.to_str()).unwrap_or("Template");
+            let ext = src.extension().and_then(|e| e.to_str());
+            for n in 2..=99 {
+                let candidate = match ext {
+                    Some(ext) => format!("{stem} ({n}).{ext}"),
+                    None => format!("{stem} ({n})"),
+                };
+                let try_path = dir.join(candidate);
+                if !try_path.exists() {
+                    dest = try_path;
+                    break;
+                }
+            }
+        }
+        if dest != src
+            && let Err(e) = std::fs::copy(src, &dest)
+        {
+            let err = e.to_string();
+            self.backstage_state.personal_error = Some(err.clone());
+            self.status(err.clone());
+            return Err(err);
+        }
+        self.backstage_state.personal = None;
+        self.backstage_state.personal_error = None;
+        let dest_str = dest.to_string_lossy().into_owned();
+        self.status(crate::i18n::fmt(
+            tl!("Added template {name}"),
+            &[("name", &dest.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned()))],
+        ));
+        Ok(json!({"added": dest_str}))
     }
 
     /// File › Export: ask where to save a copy in this format, then write it.

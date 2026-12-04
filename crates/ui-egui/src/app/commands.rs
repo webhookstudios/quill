@@ -820,6 +820,10 @@ impl WordApp {
                 let dir = self.save_as_template_dialog();
                 json!({"dir": dir})
             }
+            "ui.addTemplate" => {
+                self.add_template_dialog();
+                json!({})
+            }
             // The built-in file browser (#576), for when the system's file dialog doesn't show up
             // (desktop only): `purpose` is document (default), picture, recipients, save or export. A system
             // dialog still waiting for an answer is given up as cancelled.
@@ -1390,6 +1394,7 @@ pub(crate) fn works_without_document(id: &str) -> bool {
             | "ui.language"
             | "ui.saveChanges"
             | "ui.openFileDialog"
+            | "ui.addTemplate"
             | "ui.printCancel"
             | "ui.fileBrowser"
             | "ui.makeDefaultApp"
