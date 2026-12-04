@@ -198,6 +198,8 @@ pub struct Prefs {
     /// How far a touchpad swipe the system reports in points (Wayland, macOS) scrolls (#6146).
     #[serde(default, alias = "touchpadScrollSpeed")]
     pub touchpad_scroll_speed: ScrollSpeed,
+    /// User-selected icon names for personal templates, keyed by template file path.
+    pub template_icons: std::collections::BTreeMap<String, String>,
 }
 
 impl Default for Prefs {
@@ -271,6 +273,7 @@ impl Default for Prefs {
             font_download_notice: true,
             scroll_speed: ScrollSpeed::default(),
             touchpad_scroll_speed: ScrollSpeed::default(),
+            template_icons: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -290,7 +293,9 @@ impl Settings for Prefs {
     /// groups key by key, and every other setting as a whole: this process's value wins.
     fn merge_rule(path: &[&str]) -> MergeRule {
         match path {
-            [] | ["editing" | "keyboard" | "ribbon" | "panePlaces"] | ["editing", "markup" | "marks" | "autocorrect"] => MergeRule::ByKey,
+            [] | ["editing" | "keyboard" | "ribbon" | "panePlaces" | "templateIcons"] | ["editing", "markup" | "marks" | "autocorrect"] => {
+                MergeRule::ByKey
+            }
             ["recent"] => MergeRule::Recent { cap: MAX_RECENT, key: text_key },
             ["recentSymbols"] => MergeRule::Recent { cap: dialogs_insert::RECENT_SYMBOLS, key: text_key },
             ["recentColors"] => MergeRule::Recent { cap: crate::colors::RECENT_MAX, key: text_key },

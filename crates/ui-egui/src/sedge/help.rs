@@ -1,10 +1,10 @@
 //! Help: a window of short articles on every part of Quill, the ones people need most first, and step-by-step guides
 //! to common changes. The rail's Help button opens it; a search box narrows the list.
 
-use craft::ui::contract::{Props as _, Show as _};
+use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use craft::ui::dialog::Dialog;
+use craft::ui::sections::{DialogRole, FooterButton};
 use egui::{Color32, Ui, vec2};
-
-use crate::WordApp;
 
 /// One piece of an article.
 enum Part {
@@ -409,6 +409,20 @@ const TOPICS: &[Topic] = &[
             "Press Enter twice to end the list.",
         ])],
     },
+    Topic {
+        group: "Guides",
+        title: "Add dot leaders (like a table of contents)",
+        body: &[
+            Steps(&[
+                "Open the Format panel on the side rail and click Tabs… (or double-click an existing tab stop on the horizontal ruler).",
+                "Click Set to add a tab stop row (or select an existing row).",
+                "Enter the Position near the right margin (for example 6.5 in on a Letter page), set Alignment to Right, and set Leader to 1 …… (dots).",
+                "Click OK.",
+                "Type the left text (such as a heading), press Tab, and type the right text (such as a page number).",
+            ]),
+            Tip("You can also insert an automatic Table of Contents from the References panel or the Blocks panel."),
+        ],
+    },
 ];
 
 /// The window's state: open or not, the topic shown and the search text.
@@ -429,40 +443,24 @@ pub(crate) fn open(ctx: &egui::Context) {
 }
 
 /// Shows the window while it is open.
-pub(crate) fn show(_app: &mut WordApp, ctx: &egui::Context) {
+pub(crate) fn show(ui: &mut Ui) {
+    let ctx = ui.ctx().clone();
     let mut st = ctx.data(|d| d.get_temp::<HelpState>(state_id())).unwrap_or_default();
     if !st.open {
         return;
     }
-    let tokens = &craft::ui::runtime::env::Env::of_root(ctx).tokens;
-    let (fill, border) = (super::kit::rgb(tokens.color.surface.panel), super::kit::rgb(tokens.color.line.border));
     let height = (ctx.content_rect().height() * 0.75).clamp(360.0, 620.0);
-    let modal = egui::Modal::new(egui::Id::unique("sedge.help.modal"))
-        .frame(egui::Frame::new().fill(fill).stroke(egui::Stroke::new(1.0, border)).corner_radius(12).inner_margin(egui::Margin::same(20)))
-        .show(ctx, |ui| {
-            ui.set_width(780.0);
-            let mut close = false;
-            ui.horizontal(|ui| {
-                super::heading_in(ui, tl!("Help"), 200.0);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let tip = tl!("Close help");
-                    close = craft::ui::buttons::IconButton::new(crate::icons::id("close"))
-                        .label(tip.to_string())
-                        .tooltip(tip.to_string())
-                        .show(ui)
-                        .response
-                        .clicked();
-                });
-            });
-            ui.add_space(8.0);
-            ui.horizontal_top(|ui| {
-                list(ui, &mut st, height);
-                ui.add_space(16.0);
-                article(ui, st.topic, height);
-            });
-            close
+    let close = [FooterButton::new(tl!("Close").to_string(), DialogRole::Cancel)];
+    let mut open = st.open;
+    let shown = Dialog::new(tl!("Help").to_string()).id_salt("sedge.help.modal").opened(Bind::bound(&mut open)).buttons(close).show(ui, |ui, _| {
+        ui.set_width(780.0);
+        ui.horizontal_top(|ui| {
+            list(ui, &mut st, height);
+            ui.add_space(16.0);
+            article(ui, st.topic, height);
         });
-    if modal.inner || modal.should_close() {
+    });
+    if !open || shown.output.closed.is_some() {
         st.open = false;
     }
     ctx.data_mut(|d| d.insert_temp(state_id(), st));
@@ -591,4 +589,58 @@ fn article(ui: &mut Ui, i: usize, height: f32) {
                 }
             });
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::WordApp;
+
+    #[test]
+    fn help_modal_blocks_document_wheel_scrolling() {
+        let text = vec!["Line of text for scrolling.".to_string(); 80].join("\n");
+        let mut app = WordApp::new(quill_engine::Session::new(quill_doc::Document::from_text(&text)), Default::default());
+        let ctx = crate::test_harness::context();
+        app.ctx = Some(ctx.clone());
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1440.0, 900.0));
+        let step = |app: &mut WordApp, events: Vec<egui::Event>| {
+            let input = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
+            craft::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
+            let out = ctx.run_ui(input, |ui| {
+                app.logic(ui.ctx());
+                app.ui(ui);
+            });
+            out.drop_without_applying_deltas();
+        };
+
+        for _ in 0..4 {
+            step(&mut app, Vec::new());
+        }
+        open(&ctx);
+        for _ in 0..2 {
+            step(&mut app, Vec::new());
+        }
+
+        let before = app.canvas.view.offset.1;
+        let center = screen.center();
+        step(
+            &mut app,
+            vec![
+                egui::Event::PointerMoved(center),
+                egui::Event::MouseWheel {
+                    unit: egui::MouseWheelUnit::Line,
+                    delta: vec2(0.0, -5.0),
+                    phase: egui::TouchPhase::Move,
+                    source: egui::MouseWheelSource::Unknown,
+                    modifiers: Default::default(),
+                },
+            ],
+        );
+        for _ in 0..3 {
+            step(&mut app, Vec::new());
+        }
+
+        let after = app.canvas.view.offset.1;
+        assert!((after - before).abs() < 1e-3, "document scrolled behind Help modal: before={before}, after={after}");
+    }
 }

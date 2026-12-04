@@ -2,14 +2,15 @@
 //! dark) and how new documents start (font, size, paper, units), with the name comments are signed with. Every
 //! choice runs a command (`ui.palette`, `ui.theme`, `ui.defaults`, `ui.startScreen`), so it applies at once.
 
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _};
+use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use craft::ui::dialog::Dialog;
 use egui::{Color32, Rect, Sense, Stroke, Ui, vec2};
 use serde_json::json;
 
 use crate::WordApp;
 
 /// Shows the window while it is open, and opens it on a first run.
-pub(crate) fn show(app: &mut WordApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
     // Opens by itself once, on the first run; it counts as seen as soon as it shows, so quitting with it open never
     // brings it back. After that only Change defaults… opens it.
     if !app.ui.setup_done && !app.ui.setup_open && app.settings.is_some() {
@@ -19,17 +20,13 @@ pub(crate) fn show(app: &mut WordApp, ctx: &egui::Context) {
     if !app.ui.setup_open {
         return;
     }
-    let k = {
-        let tokens = &craft::ui::runtime::env::Env::of_root(ctx).tokens;
-        (super::kit::rgb(tokens.color.surface.panel), super::kit::rgb(tokens.color.line.border))
-    };
-    let modal = egui::Modal::new(egui::Id::unique("sedge.setup"))
-        .frame(egui::Frame::new().fill(k.0).stroke(Stroke::new(1.0, k.1)).corner_radius(12).inner_margin(egui::Margin::same(24)))
-        .show(ctx, |ui| {
-            ui.set_width(560.0);
-            body(app, ui)
-        });
-    if modal.inner || modal.should_close() {
+    let mut open = app.ui.setup_open;
+    let mut done = false;
+    let shown = Dialog::new(tl!("Welcome to Quill").to_string()).id_salt("sedge.setup").opened(Bind::bound(&mut open)).show(ui, |ui, _| {
+        ui.set_width(560.0);
+        done = body(app, ui);
+    });
+    if done || !open || shown.output.closed.is_some() {
         let _ = app.run("ui.setup", json!({"value": false}));
     }
 }

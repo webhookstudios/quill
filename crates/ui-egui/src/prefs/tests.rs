@@ -219,3 +219,17 @@ fn recent_list_edits_are_final_and_persist() {
     assert!(c.ui.recent.is_empty());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn template_icons_persist_across_restarts() {
+    let dir = store_dir("template-icons");
+    let mut a = app().with_settings(open(&dir));
+    a.ui.template_icons.insert("/tmp/Templates/Intro.dotx".into(), "bookLayout".into());
+    a.ui.template_icons.insert("/tmp/Templates/Checklist.dotx".into(), "check".into());
+    assert!(matches!(a.flush_prefs(), Some(Ok(()))));
+
+    let b = app().with_settings(open(&dir));
+    assert_eq!(b.ui.template_icons.get("/tmp/Templates/Intro.dotx").map(String::as_str), Some("bookLayout"));
+    assert_eq!(b.ui.template_icons.get("/tmp/Templates/Checklist.dotx").map(String::as_str), Some("check"));
+    let _ = std::fs::remove_dir_all(&dir);
+}

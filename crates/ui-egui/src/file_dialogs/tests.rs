@@ -919,3 +919,73 @@ fn many_failed_fonts_end_with_a_count() {
     a.add_fonts(fonts).unwrap();
     assert_eq!(status_text(&a), "Added 0 fonts; 5 couldn't be read: f0.ttf, f1.ttf, f2.ttf and 2 more");
 }
+
+fn write_doc_file(path: &std::path::Path, text: &str) {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).unwrap();
+    }
+    let mut doc = quill_doc::Document::new();
+    doc.body.push(quill_doc::Block::Para(quill_doc::Paragraph::with_text(text, quill_doc::CharProps::default())).into());
+    quill_engine::io::save_path(path, &doc).unwrap();
+}
+
+#[test]
+fn add_template_converts_docx_to_dotx_and_supports_multi_select_and_remove() {
+    let tpl_dir = scratch("user-templates");
+    let src_dir = scratch("user-templates-src");
+    let docx_src = src_dir.join("Course Outline.docx");
+    let dotx_src = src_dir.join("Checklist.dotx");
+    write_doc_file(&docx_src, "Course outline body");
+    write_doc_file(&dotx_src, "Checklist body");
+
+    let (mut a, files) = async_app();
+    a.services.templates_dir = Some(tpl_dir.clone());
+    a.add_template_dialog();
+    let req = request(&files, 0);
+    assert_eq!((req.kind, req.purpose.as_str()), (PickKind::OpenMany, "template"));
+    let docx_s = docx_src.to_string_lossy().into_owned();
+    let dotx_s = dotx_src.to_string_lossy().into_owned();
+    answer_all(&files, &[&docx_s, &dotx_s]);
+    let res = a.poll_file_dialog().unwrap().unwrap();
+    let added = res["added"].as_array().unwrap();
+    assert_eq!(added.len(), 2);
+
+    let converted = tpl_dir.join("Course Outline.dotx");
+    let copied = tpl_dir.join("Checklist.dotx");
+    assert!(converted.is_file(), "docx imported as dotx");
+    assert!(copied.is_file(), "dotx copied cleanly");
+
+    let personal = crate::backstage::personal_templates(&mut a);
+    assert_eq!(personal.len(), 2);
+    a.run("file.newFromTemplate", json!({"path": converted.to_string_lossy()})).unwrap();
+    assert!(body_text(&a).contains("Course outline body"));
+
+    a.ui.template_icons.insert(converted.to_string_lossy().into_owned(), "chart".into());
+    a.ui.template_icons.insert(copied.to_string_lossy().into_owned(), "check".into());
+
+    // Refuse removing a path outside the user templates folder.
+    assert!(a.remove_user_templates(&[docx_s]).is_err());
+
+    let removed = a.remove_user_templates(&[converted.to_string_lossy().into_owned(), copied.to_string_lossy().into_owned()]).unwrap();
+    assert_eq!(removed, 2);
+    assert!(!converted.exists() && !copied.exists());
+    assert!(a.ui.template_icons.is_empty(), "icons for removed templates are pruned");
+
+    let _ = std::fs::remove_dir_all(&tpl_dir);
+    let _ = std::fs::remove_dir_all(&src_dir);
+}
+
+#[test]
+fn migrate_docx_templates_converts_legacy_docx_in_templates_dir() {
+    let tpl_dir = scratch("migrate-docx-templates");
+    let legacy = tpl_dir.join("Legacy.docx");
+    write_doc_file(&legacy, "Legacy template text");
+    migrate_docx_templates_in(&tpl_dir);
+    assert!(!legacy.exists(), "migrated docx should be removed after dotx creation");
+    let converted = tpl_dir.join("Legacy.dotx");
+    assert!(converted.is_file(), "Legacy.dotx created");
+    let listed = quill_engine::cmd::user_templates::list_templates(&tpl_dir.to_string_lossy()).unwrap();
+    assert_eq!(listed.templates.len(), 1);
+    assert_eq!(listed.templates[0].label, "Legacy");
+    let _ = std::fs::remove_dir_all(&tpl_dir);
+}

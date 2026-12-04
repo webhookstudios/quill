@@ -110,8 +110,27 @@ fn templates(app: &mut WordApp, ui: &mut Ui) {
     if let Some(i) = super::kit::tiles(ui, 2, &tiles, |_| false) {
         run_steps(app, &[("file.new", json!({"template": items[i].3}))]);
     }
+    let personal = crate::backstage::personal_templates(app);
+    if !personal.is_empty() {
+        ui.add_space(6.0);
+        super::kit::caption(ui, tl!("Your templates"));
+        ui.add_space(4.0);
+        let personal_tiles: Vec<(&'static str, &str, &str)> = personal
+            .iter()
+            .map(|t| {
+                let icon = super::templates_modal::template_icon(app, &t.path);
+                let tip = t.title.as_deref().filter(|s| !s.trim().is_empty()).unwrap_or(&t.path);
+                (icon, t.label.as_str(), tip)
+            })
+            .collect();
+        if let Some(i) = super::kit::tiles(ui, 2, &personal_tiles, |_| false) {
+            run_steps(app, &[("file.newFromTemplate", json!({"path": personal[i].path}))]);
+        }
+    }
     ui.add_space(4.0);
-    super::kit::row(ui, "folder", tl!("Your templates…"), CommandRef::new("file.newFromTemplate"));
+    if super::kit::row_plain(ui, "folder", tl!("Your templates…")).clicked() {
+        super::templates_modal::open(ui.ctx());
+    }
     if app.user_templates_dir().is_some() && super::kit::row_plain(ui, "documentTemplate", tl!("Add a template")).clicked() {
         let _ = app.run("ui.addTemplate", json!({}));
     }

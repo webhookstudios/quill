@@ -727,6 +727,17 @@ impl DocLayout {
         None
     }
 
+    /// If `pos` lies inside a warped WordArt text box on `caret.page`, returns the warped
+    /// `(top, bottom)` endpoints of the caret bar in page coordinates.
+    pub fn warped_caret_segment(&self, doc: &Document, pos: &Pos, caret: &Caret) -> Option<((f32, f32), (f32, f32))> {
+        let StoryRef::Part(part_id) = pos.story else { return None };
+        if caret.width > 0.0 {
+            return None;
+        }
+        let page = self.pages.get(caret.page)?;
+        crate::display::warped_caret_segment(doc, page, part_id, caret)
+    }
+
     /// The style run text typed at `pos` would take (the character's before it, or at the start
     /// of a paragraph the first character's) and the baseline it sits on, on the page: `pos`'s
     /// line's, raised or lowered by the run's shift (superscript, `w:position`). An input method's

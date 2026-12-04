@@ -2,8 +2,9 @@
 //! range (its first row names the series, its first column the categories), and Use these cells runs
 //! `chart.fromSheet`. It opens once `ui.chartFromSheet` has read a file into `Prefs::chart_sheet`.
 
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _};
-use egui::{Color32, Pos2, Rect, Sense, Stroke, vec2};
+use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use craft::ui::dialog::Dialog;
+use egui::{Color32, Pos2, Rect, Sense, Stroke, Ui, vec2};
 use serde_json::{Value, json};
 
 use crate::WordApp;
@@ -40,7 +41,8 @@ fn range_text((r0, c0, r1, c1): (usize, usize, usize, usize)) -> String {
     format!("{}{}:{}{}", letters(c0), r0 + 1, letters(c1), r1 + 1)
 }
 
-pub(crate) fn show(app: &mut WordApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
+    let ctx = ui.ctx().clone();
     let Some(held) = app.ui.chart_sheet.clone() else {
         ctx.data_mut(|d| d.remove::<Pick>(pick_id()));
         return;
@@ -56,13 +58,12 @@ pub(crate) fn show(app: &mut WordApp, ctx: &egui::Context) {
     if pick.range.is_none() && !rows.is_empty() && cols > 0 {
         pick.range = Some((0, 0, rows.len() - 1, cols - 1));
     }
-    let tokens = &craft::ui::runtime::env::Env::of_root(ctx).tokens;
-    let (fill, border) = (super::kit::rgb(tokens.color.surface.panel), super::kit::rgb(tokens.color.line.border));
     let mut action: Option<Value> = None;
     let mut close = false;
-    let modal = egui::Modal::new(egui::Id::unique("sedge.sheetPicker"))
-        .frame(egui::Frame::new().fill(fill).stroke(Stroke::new(1.0, border)).corner_radius(12).inner_margin(egui::Margin::same(20)))
-        .show(ctx, |ui| {
+    let mut open = true;
+    let shown = Dialog::new(tl!("Chart data from a spreadsheet").to_string()).id_salt("sedge.sheetPicker").opened(Bind::bound(&mut open)).show(
+        ui,
+        |ui, _| {
             let k = super::kit::ink(ui);
             ui.set_width(720.0);
             super::heading(ui, tl!("Chart data from a spreadsheet"));
@@ -115,8 +116,9 @@ pub(crate) fn show(app: &mut WordApp, ctx: &egui::Context) {
                     }
                 });
             });
-        });
-    if modal.should_close() {
+        },
+    );
+    if !open || shown.output.closed.is_some() {
         close = true;
     }
     ctx.data_mut(|d| d.insert_temp(pick_id(), pick));

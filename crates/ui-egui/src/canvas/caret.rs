@@ -96,6 +96,23 @@ fn place(app: &WordApp, doc: &DocLayout, pages: &[PlacedPage]) -> Option<Placeme
         }
     };
     let scale = pr.scale as f32;
+    if c.width == 0.0
+        && let Some(((wx0, wy0), (wx1, wy1))) = doc.warped_caret_segment(&app.session.doc, &sel.focus, &c)
+    {
+        let p0 = pos2(pr.rect.min.x + wx0 * scale, pr.rect.min.y + wy0 * scale);
+        let p1 = pos2(pr.rect.min.x + wx1 * scale, pr.rect.min.y + wy1 * scale);
+        return Some(Placement {
+            bar: [p0, p1],
+            page: c.page,
+            probe: ((wx0 + wx1) * 0.5, (wy0 + wy1) * 0.5),
+            height: p0.distance(p1).max(4.0),
+            left: p0.x.min(p1.x),
+            bottom: p0.y.max(p1.y),
+            in_equation: false,
+            collapsed: sel.is_collapsed(),
+            typing: None,
+        });
+    }
     let x = pr.rect.min.x + c.x * scale;
     let y0 = pr.rect.min.y + c.top * scale;
     let y1 = y0 + c.height * scale;

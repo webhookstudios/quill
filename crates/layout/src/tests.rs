@@ -16240,3 +16240,66 @@ fn header_text_covers_the_whole_band_of_centred_and_right_lines() {
         assert!(hit(x + left - 60.0), "{align:?}: beyond 40pt left of the band the picture is hit");
     }
 }
+
+#[test]
+fn warped_caret_segment_tracks_wave_and_arch() {
+    crate::test_fonts();
+    use quill_doc::connector::ShapeExtra;
+    use quill_doc::para::{Anchor, Float, ShapeKind, Wrap};
+    use quill_doc::wordart::TextWarp;
+
+    let build = |warp: Option<TextWarp>| {
+        let mut d = Document::from_text("body");
+        let id = d.add_part(
+            quill_doc::PartKind::TextBox,
+            vec![quill_doc::para_block(quill_doc::Paragraph::with_text(
+                "Your word",
+                quill_doc::CharProps { size: Some(24.0), ..Default::default() },
+            ))],
+        );
+        let float = Float { wrap: Wrap::InFrontOfText, h_rel: Anchor::Page, v_rel: Anchor::Page, x: 100.0, y: 120.0, ..Default::default() };
+        let obj = InlineObject::Shape {
+            kind: ShapeKind::TextBox,
+            w: 220.0,
+            h: 90.0,
+            fill: None,
+            stroke: None,
+            stroke_width: 0.0,
+            float,
+            story: Some(id),
+            freeform: None,
+            effects: Default::default(),
+            extra: ShapeExtra { warp, ..Default::default() },
+        };
+        d.insert_object(&Pos::body(0, 0), obj, &Default::default()).unwrap();
+        let l = lay(&d);
+        (d, id, l)
+    };
+
+    // Wave warp: warped caret top Y varies across character offsets along the wave.
+    let (d_wave, id_wave, l_wave) = build(TextWarp::new("textWave1"));
+    let tops: Vec<f32> = (0..="Your word".len())
+        .map(|off| {
+            let pos = Pos { story: StoryRef::Part(id_wave), path: Path::top(0), off };
+            let c = l_wave.caret(&pos).expect("caret in wave box");
+            let (p0, _) = l_wave.warped_caret_segment(&d_wave, &pos, &c).expect("warped wave caret");
+            p0.1
+        })
+        .collect();
+    let min_top = tops.iter().copied().fold(f32::INFINITY, f32::min);
+    let max_top = tops.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    assert!(max_top - min_top > 2.0, "wave caret vertical position should follow the curve: {tops:?}");
+
+    // Arch warp: radial caret tilts near the start/end of the arch.
+    let (d_arch, id_arch, l_arch) = build(TextWarp::new("textArchUp"));
+    let pos0 = Pos { story: StoryRef::Part(id_arch), path: Path::top(0), off: 0 };
+    let c0 = l_arch.caret(&pos0).expect("caret in arch box");
+    let (p0, p1) = l_arch.warped_caret_segment(&d_arch, &pos0, &c0).expect("warped arch caret");
+    assert!((p0.0 - p1.0).abs() > 0.5, "arch end caret should tilt radially: {p0:?} {p1:?}");
+
+    // Plain text box without warp returns None.
+    let (d_plain, id_plain, l_plain) = build(None);
+    let pos_plain = Pos { story: StoryRef::Part(id_plain), path: Path::top(0), off: 2 };
+    let c_plain = l_plain.caret(&pos_plain).expect("caret in plain box");
+    assert!(l_plain.warped_caret_segment(&d_plain, &pos_plain, &c_plain).is_none());
+}

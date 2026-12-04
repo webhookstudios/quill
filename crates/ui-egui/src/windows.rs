@@ -528,7 +528,7 @@ impl WordApp {
             let (raise, place) = (std::mem::take(&mut w.raise), std::mem::take(&mut w.place));
             let mut window = DocumentWindow::new(Self::title_in(&menu, id))
                 .id(window_container_id(id))
-                .overlay(|overlay| overlay.size_limits(SizeLimits::at_least(MIN_SIZE)));
+                .overlay(|overlay| overlay.size_limits(SizeLimits::at_least(MIN_SIZE)).body_scroll(false));
             if raise {
                 window = window.raise();
             }
@@ -568,6 +568,11 @@ impl WordApp {
 
     /// Draw window `id` into its [`DocumentWindow`]'s body.
     fn draw_window(&mut self, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>, id: WindowId) {
+        // When OS viewports are available, `ViewportHost::run` returns early during the parent's
+        // sizing pass, so skip drawing the child window into the parent's measurement pass too.
+        if ui.is_sizing_pass() && ui.ctx().viewport_id() == egui::ViewportId::ROOT && WindowHost::of(ui.ctx()).viewports_available() {
+            return;
+        }
         self.draw_entry(ui, id.get());
     }
 

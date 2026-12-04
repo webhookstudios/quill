@@ -286,6 +286,7 @@ impl WordApp {
             styles_pane_width: _,
             pane_places: _,
             pane_order: _,
+            template_icons: _,
             // Per window.
             tab,
             backstage,

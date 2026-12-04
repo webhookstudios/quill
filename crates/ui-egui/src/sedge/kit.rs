@@ -108,7 +108,7 @@ pub(crate) fn caption(ui: &mut Ui, text: &str) {
 }
 
 /// Paints the icon `id` centred at `center` inside `ui`.
-fn icon_at(ui: &mut Ui, id: IconId, center: egui::Pos2, side: f32) {
+pub(crate) fn icon_at(ui: &mut Ui, id: IconId, center: egui::Pos2, side: f32) {
     let rect = Rect::from_center_size(center, egui::vec2(side, side));
     // Its own id from where it is drawn: icons drawn in one pass (a grid in a popup) never share one.
     let salt = ("sedge.kit.icon", id.clone(), (center.x * 4.0) as i32, (center.y * 4.0) as i32);

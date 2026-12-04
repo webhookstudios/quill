@@ -19,6 +19,7 @@ mod references;
 mod setup;
 mod sheet_picker;
 pub(crate) mod start;
+mod templates_modal;
 mod theme_preview;
 mod tools;
 
@@ -296,9 +297,10 @@ pub(crate) fn paint_window(app: &mut WordApp, ui: &mut egui::Ui) -> ShellRegions
         });
     let out = shell.show(ui, app);
     assistant::tick(app, ui.ctx());
-    setup::show(app, ui.ctx());
-    help::show(app, ui.ctx());
-    sheet_picker::show(app, ui.ctx());
+    setup::show(app, ui);
+    help::show(ui);
+    sheet_picker::show(app, ui);
+    templates_modal::show(app, ui);
     if stale(app) {
         return ShellRegions::new(egui::Rect::NOTHING);
     }

@@ -321,8 +321,13 @@ struct WarpedText<'doc, 'opts, 'lines, 'placed, 'authors, 'author_doc> {
     alpha: f32,
 }
 
-fn warped_text(input: WarpedText<'_, '_, '_, '_, '_, '_>, out: &mut Vec<Draw>) {
-    let WarpedText { doc, lines, rect, warp, opts, authors, alpha } = input;
+fn warped_arts(
+    doc: &Document,
+    lines: &[&Placed],
+    opts: &DisplayOptions,
+    authors: &Authors<'_>,
+    alpha: f32,
+) -> (Vec<Draw>, Vec<(BezPath, Box<quill_doc::wordart::TextEffects>, Rgb, f32)>, Vec<Draw>) {
     let mut raw = Vec::new();
     for it in lines {
         item(doc, it, opts, authors, alpha, &mut raw);
@@ -346,10 +351,50 @@ fn warped_text(input: WarpedText<'_, '_, '_, '_, '_, '_>, out: &mut Vec<Draw>) {
             _ => {}
         }
     }
-    let src = arts.iter().filter_map(|(p, ..)| crate::wordart::path_box(p)).reduce(|a, b| a.union(b));
+    (raw, arts, hidden)
+}
+
+fn warped_fit(
+    arts: &[(BezPath, Box<quill_doc::wordart::TextEffects>, Rgb, f32)],
+    rect: Rect,
+    warp: &quill_doc::wordart::TextWarp,
+) -> Option<(kurbo::Rect, crate::wordart::Warp)> {
+    let src = arts.iter().filter_map(|(p, ..)| crate::wordart::path_box(p)).reduce(|a, b| a.union(b))?;
     let inset = Rect::new(rect.x + 7.2, rect.y + 3.6, (rect.w - 14.4).max(1.0), (rect.h - 7.2).max(1.0));
-    let fitted = src.and_then(|b| crate::wordart::Warp::new(warp, inset, (b.height() / b.width().max(1e-3)) as f32).map(|w| (b, w)));
-    let Some((src, w)) = fitted else {
+    let w = crate::wordart::Warp::new(warp, inset, (src.height() / src.width().max(1e-3)) as f32)?;
+    Some((src, w))
+}
+
+pub(crate) fn warped_caret_segment(doc: &Document, page: &Page, part_id: u32, caret: &crate::hit::Caret) -> Option<((f32, f32), (f32, f32))> {
+    let authors = Authors::new(doc);
+    let opts = DisplayOptions::default();
+    for items in [&page.items, &page.header, &page.footer] {
+        let Some((_, rect, warp)) = warped_boxes(doc, items).into_iter().find(|(w, ..)| *w == part_id) else {
+            continue;
+        };
+        let lines: Vec<&Placed> = items.iter().filter(|i| matches!(i, Placed::Lines { story: StoryRef::Part(s), .. } if *s == part_id)).collect();
+        if lines.is_empty() {
+            return None;
+        }
+        let (_, arts, _) = warped_arts(doc, &lines, &opts, &authors, 1.0);
+        let (src, w) = warped_fit(&arts, rect, &warp)?;
+        let (sw, sh) = (src.width().max(1e-3), src.height().max(1e-3));
+        let u = (((f64::from(caret.x) - src.x0) / sw) as f32).clamp(-0.25, 1.25);
+        let mut v0 = (((f64::from(caret.top) - src.y0) / sh) as f32).clamp(-0.25, 1.25);
+        let mut v1 = (((f64::from(caret.top + caret.height) - src.y0) / sh) as f32).clamp(-0.25, 1.25);
+        if v1 - v0 < 0.05 {
+            v0 = 0.0;
+            v1 = 1.0;
+        }
+        return Some((w.map(u, v0), w.map(u, v1)));
+    }
+    None
+}
+
+fn warped_text(input: WarpedText<'_, '_, '_, '_, '_, '_>, out: &mut Vec<Draw>) {
+    let WarpedText { doc, lines, rect, warp, opts, authors, alpha } = input;
+    let (raw, arts, hidden) = warped_arts(doc, lines, opts, authors, alpha);
+    let Some((src, w)) = warped_fit(&arts, rect, warp) else {
         out.extend(raw);
         return;
     };

@@ -28,6 +28,11 @@ pub(crate) fn home(ui: &mut Ui, app: &mut WordApp) {
             let _ = app.run("ui.openFileDialog", json!({}));
         }
         if app.user_templates_dir().is_some()
+            && Button::new(tl!("Your templates…").to_string()).icon(crate::icons::id("folder")).show(ui).response.clicked()
+        {
+            super::templates_modal::open(ui.ctx());
+        }
+        if app.user_templates_dir().is_some()
             && Button::new(tl!("Add a template").to_string()).icon(IconId::new("documentTemplate")).show(ui).response.clicked()
         {
             let _ = app.run("ui.addTemplate", json!({}));

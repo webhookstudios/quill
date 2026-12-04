@@ -186,6 +186,8 @@ impl WordApp {
     fn finish_picks(&mut self, after: AfterPick, picked: Vec<String>) -> Result<Value, String> {
         match after {
             AfterPick::Font if !picked.is_empty() => self.add_fonts(picked.into_iter().map(|p| (p.clone(), json!({"path": p}))).collect()),
+            #[cfg(not(target_arch = "wasm32"))]
+            AfterPick::AddTemplate if !picked.is_empty() => self.install_user_templates(&picked),
             after => self.finish_pick(after, picked.into_iter().next()),
         }
     }
@@ -298,7 +300,7 @@ impl WordApp {
             #[cfg(not(target_arch = "wasm32"))]
             AfterPick::AddTemplate => {
                 let Some(path) = picked else { return Ok(json!({"cancelled": true})) };
-                self.install_user_template(&path)
+                self.install_user_templates(&[path])
             }
             AfterPick::Recipients => {
                 let Some(path) = picked else { return Ok(json!({"cancelled": true})) };
@@ -486,8 +488,8 @@ impl WordApp {
         dir.map(|d| d.to_string_lossy().into_owned())
     }
 
-    /// File › Home / New › Add a template: pick a `.dotx`, `.dotm` or `.docx` file and copy it into the user
-    /// templates folder.
+    /// File › Home / New › Add a template: pick `.dotx`, `.dotm` or `.docx` files and copy or
+    /// convert them into the user templates folder.
     pub(crate) fn add_template_dialog(&mut self) {
         #[cfg(not(target_arch = "wasm32"))]
         {
@@ -495,7 +497,7 @@ impl WordApp {
                 self.status(tl!("There is no templates folder on this device."));
                 return;
             }
-            let req = with_open_filters(PickRequest::open("template"), "template");
+            let req = with_open_filters(PickRequest::open_many("template"), "template");
             let _ = self.ask_file(req, AfterPick::AddTemplate);
         }
         #[cfg(target_arch = "wasm32")]
@@ -503,7 +505,7 @@ impl WordApp {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn install_user_template(&mut self, source_path: &str) -> Result<Value, String> {
+    fn install_user_templates(&mut self, paths: &[String]) -> Result<Value, String> {
         let Some(dir) = self.user_templates_dir() else {
             let err = tl!("There is no templates folder on this device.").to_string();
             self.backstage_state.personal_error = Some(err.clone());
@@ -518,45 +520,104 @@ impl WordApp {
             self.status(err.clone());
             return Err(err);
         }
-        let src = std::path::Path::new(source_path);
-        let Some(file_name) = src.file_name().filter(|n| !n.is_empty()) else {
-            let err = tl!("That file has no name.").to_string();
-            self.backstage_state.personal_error = Some(err.clone());
-            self.status(err.clone());
-            return Err(err);
-        };
-        let mut dest = dir.join(file_name);
-        if dest != src && dest.exists() {
-            let stem = src.file_stem().and_then(|s| s.to_str()).unwrap_or("Template");
-            let ext = src.extension().and_then(|e| e.to_str());
-            for n in 2..=99 {
-                let candidate = match ext {
-                    Some(ext) => format!("{stem} ({n}).{ext}"),
-                    None => format!("{stem} ({n})"),
-                };
-                let try_path = dir.join(candidate);
-                if !try_path.exists() {
-                    dest = try_path;
-                    break;
+        if paths.len() == 1 {
+            return match install_template_to_dir(std::path::Path::new(&paths[0]), &dir) {
+                Ok(dest) => {
+                    self.backstage_state.personal = None;
+                    self.backstage_state.personal_error = None;
+                    let dest_str = dest.to_string_lossy().into_owned();
+                    let name = dest.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+                    self.status(crate::i18n::fmt(tl!("Added template {name}"), &[("name", &name)]));
+                    Ok(json!({"added": dest_str}))
+                }
+                Err(err) => {
+                    self.backstage_state.personal_error = Some(err.clone());
+                    self.status(err.clone());
+                    Err(err)
+                }
+            };
+        }
+        let mut added = Vec::new();
+        let mut failed = Vec::new();
+        for p in paths {
+            let src = std::path::Path::new(p);
+            match install_template_to_dir(src, &dir) {
+                Ok(dest) => added.push(dest.to_string_lossy().into_owned()),
+                Err(err) => {
+                    log::warn!("couldn't add template {p}: {err}");
+                    let name = src.file_name().map_or_else(|| p.clone(), |n| n.to_string_lossy().into_owned());
+                    failed.push((name, err));
                 }
             }
         }
-        if dest != src
-            && let Err(e) = std::fs::copy(src, &dest)
+        if added.is_empty()
+            && let Some((_, err)) = failed.first()
         {
-            let err = e.to_string();
             self.backstage_state.personal_error = Some(err.clone());
             self.status(err.clone());
-            return Err(err);
+            return Err(err.clone());
         }
         self.backstage_state.personal = None;
         self.backstage_state.personal_error = None;
-        let dest_str = dest.to_string_lossy().into_owned();
-        self.status(crate::i18n::fmt(
-            tl!("Added template {name}"),
-            &[("name", &dest.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned()))],
-        ));
-        Ok(json!({"added": dest_str}))
+        let n = added.len().to_string();
+        let mut msg = if added.len() == 1 { tl!("Added 1 template").to_string() } else { crate::i18n::fmt(tl!("Added {n} templates"), &[("n", &n)]) };
+        if !failed.is_empty() {
+            let count = failed.len().to_string();
+            let mut names = failed.iter().take(3).map(|(name, _)| name.as_str()).collect::<Vec<_>>().join(", ");
+            if failed.len() > 3 {
+                let more = (failed.len() - 3).to_string();
+                names = crate::i18n::fmt(tl!("{names} and {n} more"), &[("names", &names), ("n", &more)]);
+            }
+            msg = crate::i18n::fmt(tl!("{added}; {count} couldn't be read: {names}"), &[("added", &msg), ("count", &count), ("names", &names)]);
+        }
+        self.status(msg);
+        let failed_names: Vec<String> = failed.into_iter().map(|(name, _)| name).collect();
+        Ok(json!({"added": added, "failed": failed_names}))
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn remove_user_templates(&mut self, paths: &[String]) -> Result<usize, String> {
+        if paths.is_empty() {
+            return Ok(0);
+        }
+        let Some(dir) = self.user_templates_dir() else {
+            return Err(tl!("There is no templates folder on this device.").to_string());
+        };
+        let dir_canon = std::fs::canonicalize(&dir).map_err(|e| e.to_string())?;
+        let mut removed = 0usize;
+        for raw in paths {
+            let target_canon = std::fs::canonicalize(raw).map_err(|e| e.to_string())?;
+            if !target_canon.starts_with(&dir_canon) || target_canon == dir_canon || !target_canon.is_file() {
+                return Err(tl!("Only files in your templates folder can be removed.").to_string());
+            }
+            let matching_keys: Vec<String> = self
+                .ui
+                .template_icons
+                .keys()
+                .filter(|k| k.as_str() == raw || std::fs::canonicalize(k).ok().as_ref() == Some(&target_canon))
+                .cloned()
+                .collect();
+            std::fs::remove_file(&target_canon).map_err(|e| e.to_string())?;
+            for k in matching_keys {
+                self.ui.template_icons.remove(&k);
+            }
+            removed += 1;
+        }
+        self.backstage_state.personal = None;
+        self.backstage_state.personal_error = None;
+        let _ = self.flush_prefs();
+        if removed == 1 {
+            self.status(tl!("Removed 1 template"));
+        } else {
+            let n = removed.to_string();
+            self.status(crate::i18n::fmt(tl!("Removed {n} templates"), &[("n", &n)]));
+        }
+        Ok(removed)
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn remove_user_templates(&mut self, _paths: &[String]) -> Result<usize, String> {
+        Err(tl!("Removing template files isn't supported in the web app.").to_string())
     }
 
     /// File › Export: ask where to save a copy in this format, then write it.
@@ -609,6 +670,66 @@ impl WordApp {
             f();
         } else {
             self.status(tl!("All system fonts are already available."));
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn unique_template_path(dir: &std::path::Path, stem: &str, ext: &str, same_as: Option<&std::path::Path>) -> std::path::PathBuf {
+    let dest = dir.join(format!("{stem}.{ext}"));
+    if same_as == Some(dest.as_path()) || !dest.exists() {
+        return dest;
+    }
+    for n in 2..=999 {
+        let candidate = dir.join(format!("{stem} ({n}).{ext}"));
+        if !candidate.exists() {
+            return candidate;
+        }
+    }
+    dest
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn install_template_to_dir(src: &std::path::Path, dir: &std::path::Path) -> Result<std::path::PathBuf, String> {
+    let Some(file_name) = src.file_name().filter(|n| !n.is_empty()) else {
+        return Err(tl!("That file has no name.").to_string());
+    };
+    let file_name_str = file_name.to_string_lossy();
+    let stem = src.file_stem().and_then(|s| s.to_str()).filter(|s| !s.is_empty()).unwrap_or("Template");
+    if quill_engine::cmd::user_templates::is_template_name(&file_name_str) {
+        let ext = src.extension().and_then(|e| e.to_str()).unwrap_or("dotx");
+        let dest = unique_template_path(dir, stem, ext, Some(src));
+        if dest != src {
+            std::fs::copy(src, &dest).map_err(|e| e.to_string())?;
+        }
+        return Ok(dest);
+    }
+    let doc = quill_engine::io::open_path(src)?;
+    let dest = unique_template_path(dir, stem, "dotx", None);
+    quill_engine::io::save_path(&dest, &doc)?;
+    Ok(dest)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn migrate_docx_templates_in(dir: &std::path::Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let is_docx = path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("docx"));
+        if !is_docx {
+            continue;
+        }
+        match install_template_to_dir(&path, dir) {
+            Ok(dest) if dest.is_file() => {
+                let _ = std::fs::remove_file(&path);
+            }
+            Ok(_) => {}
+            Err(e) => {
+                log::warn!("couldn't migrate template {}: {e}", path.display());
+            }
         }
     }
 }

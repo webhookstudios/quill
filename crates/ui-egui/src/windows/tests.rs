@@ -139,6 +139,35 @@ fn new_opens_a_second_window_and_each_keeps_its_state() {
     assert_eq!((text(&a), a.ui.tab.as_str(), prompt(&a).as_deref()), ("Second".into(), crate::DEFAULT_TAB, None));
 }
 
+/// Opening a built-in template or personal `.dotx` template from an existing document opens a
+/// properly laid-out second window whose canvas and first page sit inside the child viewport (not
+/// scrolled thousands of pixels off-screen by the window container).
+#[test]
+fn opening_template_from_existing_doc_renders_page_in_child_window() {
+    let mut rig = Rig::new();
+    let mut a = app("First doc text");
+    rig.frames(&mut a, 3);
+
+    a.run("file.new", json!({"template": "letter"})).unwrap();
+    rig.frames(&mut a, 5);
+
+    let child = a.active_viewport();
+    assert_ne!(child, ViewportId::ROOT);
+    assert!(a.has_document());
+    assert!(!a.ui.backstage);
+    let canvas_rect = a.canvas.canvas_rect().expect("child window canvas rect");
+    let view_rect = a.canvas.view_rect().expect("child window view rect");
+    let child_pages: Vec<_> = a.canvas.page_rects().collect();
+    assert!(
+        canvas_rect.top() >= 40.0 && canvas_rect.bottom() <= 300.0 && canvas_rect.height() > 100.0,
+        "child canvas must sit below the header/format bars inside the viewport: {canvas_rect:?}"
+    );
+    assert!(view_rect.top() >= canvas_rect.top() && view_rect.bottom() <= 300.0, "child view must stay inside the viewport: {view_rect:?}");
+    assert!(!child_pages.is_empty(), "child window must show at least one page, got canvas={canvas_rect:?} view={view_rect:?}");
+    let (_, page0) = child_pages[0];
+    assert!(page0.intersects(view_rect), "first page {page0:?} must be visible inside view {view_rect:?}");
+}
+
 /// Each window has its own key, and the root window's stays `main` when it adopts another entry.
 #[test]
 fn window_keys_differ_and_the_root_keeps_main() {

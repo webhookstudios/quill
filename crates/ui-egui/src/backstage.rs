@@ -390,6 +390,16 @@ fn matching_personal(query: &str, list: &[PersonalTemplate]) -> Vec<PersonalTemp
     list.iter().filter(|p| q.is_empty() || has(&p.label) || has(&p.category) || p.title.as_deref().is_some_and(has)).cloned().collect()
 }
 
+/// Cached personal templates for panels and dialogs, reading/migrating when missing or stale.
+pub(crate) fn personal_templates(app: &mut WordApp) -> Vec<PersonalTemplate> {
+    let key = (app.session.prefs.user_templates_folder.clone(), app.services.templates_dir.clone());
+    let stale = app.backstage_state.personal.as_ref().is_none_or(|l| l.key != key);
+    if stale {
+        app.backstage_state.personal = Some(new_page::read_listing(app));
+    }
+    app.backstage_state.personal.as_ref().map_or_else(Vec::new, |l| l.templates.clone())
+}
+
 /// Make a new document from the personal template at `path` and close File; a template that
 /// can't be read keeps File open so the gallery can say why.
 fn open_personal(app: &mut WordApp, path: &str, ctx: &egui::Context) -> Result<(), String> {

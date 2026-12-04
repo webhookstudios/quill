@@ -43,14 +43,18 @@ fn grid(name: Label) -> TileGrid<'static, String> {
 
 /// The user templates folder and its templates (#2852), read from disk. A folder that isn't there
 /// lists nothing.
-fn read_listing(app: &WordApp) -> PersonalListing {
+pub(super) fn read_listing(app: &WordApp) -> PersonalListing {
     let key = (app.session.prefs.user_templates_folder.clone(), app.services.templates_dir.clone());
     let folder = app.user_templates_dir();
     let templates = match &folder {
-        Some(f) if f.is_dir() => quill_engine::cmd::user_templates::list_templates(&f.to_string_lossy()).map(|l| l.templates).unwrap_or_else(|e| {
-            log::debug!("personal templates: {e}");
-            Vec::new()
-        }),
+        Some(f) if f.is_dir() => {
+            #[cfg(not(target_arch = "wasm32"))]
+            crate::file_dialogs::migrate_docx_templates_in(f);
+            quill_engine::cmd::user_templates::list_templates(&f.to_string_lossy()).map(|l| l.templates).unwrap_or_else(|e| {
+                log::debug!("personal templates: {e}");
+                Vec::new()
+            })
+        }
         _ => Vec::new(),
     };
     PersonalListing { key, folder, templates }
