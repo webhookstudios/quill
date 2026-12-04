@@ -517,41 +517,52 @@ fn symbol_body(
     form.insertion().is_some()
 }
 
+/// Resolves or rasterizes `ch` in `font` into a cached glyph texture clipped to `painter.clip_rect()`.
+fn glyph_texture(painter: &egui::Painter, target: egui::Rect, ch: char, font: &str, dark: bool) -> Option<egui::TextureHandle> {
+    let ctx = painter.ctx();
+    let chr = quill_doc::props::CharProps { font: Some(font.to_string()).filter(|f| !f.is_empty()), ..Default::default() };
+    let ppp = ctx.pixels_per_point();
+    // The texture is kept by what makes the picture, so a settled grid paints without rendering again.
+    let key = egui::Id::unique(("symbol-glyph", ch, font, dark, target.width().round() as i32, target.height().round() as i32, (ppp * 100.0) as i32));
+    if let Some(texture) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(key)) {
+        return Some(texture);
+    }
+    // Only a tile in view draws its glyph, and only so many new ones a frame: a long character set opens at
+    // once and fills in as it scrolls, instead of drawing every glyph before the window shows.
+    if !painter.clip_rect().intersects(target) {
+        return None;
+    }
+    let pass = ctx.cumulative_pass_nr();
+    let budget = egui::Id::unique("symbol-glyph-budget");
+    let (at, used) = ctx.data(|d| d.get_temp::<(u64, u32)>(budget)).unwrap_or((pass, 0));
+    let used = if at == pass { used } else { 0 };
+    if used >= 48 {
+        ctx.request_repaint();
+        return None;
+    }
+    ctx.data_mut(|d| d.insert_temp(budget, (pass, used + 1)));
+    // PLAN: assumed `previews::glyph_image(..)` (ribbon-w12, dg.A6); its image goes to a texture
+    // here until the tile picture hook (ribbon-w4, S-L213) takes it.
+    let image = crate::previews::glyph_image(&ch.to_string(), &chr, (target.width(), target.height(), ppp), dark)?;
+    let texture = ctx.load_texture("symbol-glyph", image, egui::TextureOptions::NEAREST);
+    ctx.data_mut(|d| d.insert_temp(key, texture.clone()));
+    Some(texture)
+}
+
 /// Paints `ch` in `font` as the tile's picture. The image comes from `previews::glyph_image`.
 pub(crate) fn paint_glyph(cx: &ContentPainterCx<'_>, rect: egui::Rect, ch: char, font: &str, dark: bool) {
     use egui::emath::GuiRounding as _;
-    let ctx = cx.painter.ctx();
-    let chr = quill_doc::props::CharProps { font: Some(font.to_string()).filter(|f| !f.is_empty()), ..Default::default() };
-    let ppp = ctx.pixels_per_point();
-    let target = rect.round_to_pixels(ppp);
-    // The texture is kept by what makes the picture, so a settled grid paints without rendering again.
-    let key = egui::Id::unique(("symbol-glyph", ch, font, dark, target.width().round() as i32, target.height().round() as i32, (ppp * 100.0) as i32));
-    let texture = match ctx.data(|d| d.get_temp::<egui::TextureHandle>(key)) {
-        Some(texture) => texture,
-        None => {
-            // Only a tile in view draws its glyph, and only so many new ones a frame: a long character set opens at
-            // once and fills in as it scrolls, instead of drawing every glyph before the window shows.
-            if !cx.painter.clip_rect().intersects(target) {
-                return;
-            }
-            let pass = ctx.cumulative_pass_nr();
-            let budget = egui::Id::unique("symbol-glyph-budget");
-            let (at, used) = ctx.data(|d| d.get_temp::<(u64, u32)>(budget)).unwrap_or((pass, 0));
-            let used = if at == pass { used } else { 0 };
-            if used >= 48 {
-                ctx.request_repaint();
-                return;
-            }
-            ctx.data_mut(|d| d.insert_temp(budget, (pass, used + 1)));
-            // PLAN: assumed `previews::glyph_image(..)` (ribbon-w12, dg.A6); its image goes to a texture
-            // here until the tile picture hook (ribbon-w4, S-L213) takes it.
-            let Some(image) = crate::previews::glyph_image(&ch.to_string(), &chr, (target.width(), target.height(), ppp), dark) else { return };
-            let texture = ctx.load_texture("symbol-glyph", image, egui::TextureOptions::NEAREST);
-            ctx.data_mut(|d| d.insert_temp(key, texture.clone()));
-            texture
-        }
-    };
+    let target = rect.round_to_pixels(cx.painter.ctx().pixels_per_point());
+    let Some(texture) = glyph_texture(&cx.painter, target, ch, font, dark) else { return };
     cx.picture(texture.id(), target, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), 0.0);
+}
+
+/// Paints `ch` in `font` directly into `painter` at `rect`.
+pub(crate) fn paint_glyph_in(painter: &egui::Painter, rect: egui::Rect, ch: char, font: &str, dark: bool) {
+    use egui::emath::GuiRounding as _;
+    let target = rect.round_to_pixels(painter.ctx().pixels_per_point());
+    let Some(texture) = glyph_texture(painter, target, ch, font, dark) else { return };
+    painter.image(texture.id(), target, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), egui::Color32::WHITE);
 }
 
 /// The Special Characters table: the character, its name and the shortcut that inserts it. Whether a

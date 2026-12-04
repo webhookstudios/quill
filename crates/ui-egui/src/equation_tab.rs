@@ -96,20 +96,58 @@ fn grid(label: &str, columns: usize, caption: CaptionPlace, current: Option<usiz
         .natural_height(true)
 }
 
-/// A grid of tiles sized to fit inside a narrow side panel without horizontal clipping.
-fn panel_grid(label: &str, aspect: f32, zoom: f32) -> TileGrid<'static, usize> {
-    let selection = Selection::<usize>::new(Default::default(), None, None);
-    TileGrid::<usize>::new(label.to_string())
-        .zoom(zoom)
-        .select(SelectMode::Single)
-        .selection(Bind::given(selection))
-        .activate(ActivateOn::Click)
-        .arrows_select(false)
-        .caption(CaptionPlace::None)
-        .card_columns(0)
-        .fill_row()
-        .aspect(aspect)
-        .natural_height(true)
+/// Available inner width for a grid inside a narrow side panel, capped to the visible clip rect minus scrollbar room.
+fn panel_grid_width(ui: &Ui) -> f32 {
+    let avail = ui.available_width();
+    if ui.layout().main_dir() == egui::Direction::RightToLeft || !ui.cursor().min.x.is_finite() {
+        avail.max(120.0)
+    } else {
+        let visible = ui.clip_rect().right() - 16.0 - ui.cursor().min.x;
+        let capped = if visible.is_finite() { avail.min(visible) } else { avail };
+        capped.max(120.0)
+    }
+}
+
+/// Lays out `count` clickable tiles in `cols` equal columns directly in `ui`, guaranteed not to exceed the side panel width.
+fn panel_tile_grid<'a>(
+    ui: &mut Ui,
+    cols: usize,
+    gap: f32,
+    tile_height: impl FnOnce(f32) -> f32,
+    count: usize,
+    label_at: impl Fn(usize) -> &'a str,
+    mut paint: impl FnMut(&egui::Painter, egui::Rect, usize, bool, bool),
+) -> Option<usize> {
+    let width = panel_grid_width(ui);
+    let cols = cols.max(1);
+    let tile_w = ((width - gap * (cols as f32 - 1.0)) / cols as f32).floor().max(20.0);
+    let tile_h = tile_height(tile_w).max(20.0);
+    let row_w = cols as f32 * tile_w + (cols as f32 - 1.0) * gap;
+    let rtl = ui.layout().main_dir() == egui::Direction::RightToLeft;
+    let mut picked = None;
+    for r in 0..count.div_ceil(cols) {
+        if r > 0 {
+            ui.add_space(gap);
+        }
+        let (line, _) = ui.allocate_exact_size(egui::vec2(row_w, tile_h), egui::Sense::hover());
+        for c in 0..cols {
+            let idx = r * cols + c;
+            if idx >= count {
+                break;
+            }
+            let x = if rtl { line.right() - (c as f32 + 1.0) * tile_w - c as f32 * gap } else { line.left() + c as f32 * (tile_w + gap) };
+            let rect = egui::Rect::from_min_size(egui::pos2(x, line.top()), egui::vec2(tile_w, tile_h));
+            let response = ui.allocate_rect(rect, egui::Sense::click());
+            let label = label_at(idx);
+            let response = if label.is_empty() { response } else { response.on_hover_text(label) };
+            response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+            paint(ui.painter(), rect, idx, response.hovered(), response.has_focus());
+            if response.clicked() {
+                picked = Some(idx);
+            }
+        }
+    }
+    picked
 }
 
 /// Shows `grid` with `count` tiles; the tile the user activated this pass.
@@ -201,20 +239,25 @@ fn math_menu_button(ui: &mut Ui, picture: &str, label: &str, body: impl FnMut(&m
 
 /// A grid of small symbol tiles for a side panel: each symbol drawn as a glyph in the math font on a plain tile, as the
 /// Symbol window draws its characters.
-pub(crate) fn small_symbol_grid(ui: &mut Ui, label: &str, columns: usize, chars: &[char], names: &[String]) -> Option<usize> {
+pub(crate) fn small_symbol_grid(ui: &mut Ui, _label: &str, columns: usize, chars: &[char], names: &[String]) -> Option<usize> {
+    let k = crate::sedge::kit::ink(ui);
     let dark = ui.visuals().dark_mode;
-    let avail = ui.available_width().max(120.0);
-    let card_token = craft::ui::runtime::env::Env::of(ui).tokens.size.thumb.card.max(1.0);
-    let cols = columns.max(1) as f32;
-    let thumb = ((avail - cols * 4.0) / cols).clamp(20.0, 36.0);
-    let zoom = (thumb / card_token).clamp(0.15, 2.0);
-    show_grid(ui, panel_grid(label, 1.0, zoom), chars.len(), |at| {
-        let ch = chars.get(at).copied().unwrap_or(' ');
-        let name = names.get(at).cloned().unwrap_or_default();
-        Tile::new(name).thumb(craft::ui::list::ThumbAspect::SQUARE, move |cx, rect| {
-            crate::dialogs::dialogs_insert::symbol::paint_glyph(cx, rect, ch, "Cambria Math", dark)
-        })
-    })
+    panel_tile_grid(
+        ui,
+        columns.max(1),
+        4.0,
+        |w| w,
+        chars.len(),
+        |at| names.get(at).map_or("", String::as_str),
+        |painter, rect, at, hovered, focused| {
+            let fill = if hovered { k.hover } else { k.fill };
+            painter.rect_filled(rect, k.radius, fill);
+            let stroke = if hovered || focused { egui::Stroke::new(1.5, k.accent) } else { egui::Stroke::new(1.0, k.border) };
+            painter.rect_stroke(rect, k.radius, stroke, egui::StrokeKind::Inside);
+            let ch = chars.get(at).copied().unwrap_or(' ');
+            crate::dialogs::dialogs_insert::symbol::paint_glyph_in(painter, rect.shrink(2.0), ch, "Cambria Math", dark);
+        },
+    )
 }
 
 /// The picture source of one symbol on opaque white paper, as a literal run.
@@ -280,33 +323,33 @@ pub(crate) fn structure_panel(ui: &mut Ui, app: &mut WordApp, gallery_id: &str) 
     let Some(g) = STRUCTURES.iter().find(|g| g.id == gallery_id) else { return };
     let ink = Color32::BLACK;
     let ground = Color32::WHITE;
+    let k = crate::sedge::kit::ink(ui);
     for (name, templates) in g.sections {
         ui.label(egui::RichText::new(tl!(name)).size(11.5).color(ui.visuals().weak_text_color()));
         let wide = name.starts_with("Common") || templates.iter().all(|t| !t.linear.contains('⬚')) && templates.len() <= 3;
-        let avail = ui.available_width().max(120.0);
-        let card_token = craft::ui::runtime::env::Env::of(ui).tokens.size.thumb.card.max(1.0);
-        let (aspect_ratio, aspect, thumb) = if wide {
-            (79.0 / 30.0, craft::ui::list::ThumbAspect::new(79, 30), ((avail - 12.0) / 2.0).clamp(64.0, 140.0))
-        } else {
-            (1.0, craft::ui::list::ThumbAspect::new(1, 1), ((avail - 24.0) / 4.0).clamp(32.0, 64.0))
-        };
-        let zoom = (thumb / card_token).clamp(0.15, 2.0);
+        let (cols, gap) = if wide { (2, 6.0) } else { (4, 6.0) };
         let names: Vec<String> = templates.iter().map(|t| tl!(t.label).to_string()).collect();
-        let picked = show_grid(ui, panel_grid(name, aspect_ratio, zoom), templates.len(), |at| {
-            let t = templates.get(at);
-            let name = names.get(at).cloned().unwrap_or_default();
-            let (id, nodes) = (t.map_or("", |t| t.id), t.map(|t| t.nodes()));
-            Tile::new(name).thumb(aspect, move |cx, rect| {
-                cx.painter.rect_filled(rect, 4.0, ground);
-                let Some(nodes) = &nodes else { return };
-                let ctx = cx.painter.ctx();
+        let picked = panel_tile_grid(
+            ui,
+            cols,
+            gap,
+            |w| if wide { (w * 30.0 / 79.0).round().max(44.0) } else { w },
+            templates.len(),
+            |at| names.get(at).map_or("", String::as_str),
+            |painter, rect, at, hovered, focused| {
+                painter.rect_filled(rect, 4.0, ground);
+                let stroke = if hovered || focused { egui::Stroke::new(1.5, k.accent) } else { egui::Stroke::new(1.0, k.border) };
+                painter.rect_stroke(rect, 4.0, stroke, egui::StrokeKind::Inside);
+                let Some(t) = templates.get(at) else { return };
+                let art = rect.shrink(3.0);
+                let ctx = painter.ctx();
                 let ppp = ctx.pixels_per_point();
                 // The formula fills most of the tile's height, shrinking only if needed so wide or tall matrices never clip.
-                let pt = (rect.height() * if wide { 0.48 } else { 0.56 }).clamp(10.0, 32.0);
+                let pt = (art.height() * if wide { 0.50 } else { 0.56 }).clamp(10.0, 32.0);
                 let key =
-                    ("quill.structureTile", id, rect.width().round() as i32, rect.height().round() as i32, (ppp * 100.0) as i32, ink.to_array());
-                let (w, h) = (rect.width(), rect.height());
-                let nodes = nodes.clone();
+                    ("quill.structureTile", t.id, art.width().round() as i32, art.height().round() as i32, (ppp * 100.0) as i32, ink.to_array());
+                let (w, h) = (art.width(), art.height());
+                let nodes = t.nodes();
                 let tex = craft::ui::primitives::TextureCache::texture(ctx, key, move || match math_image_fitted(&nodes, true, pt, w, h, ppp) {
                     Some(mut img) => {
                         for p in &mut img.pixels {
@@ -316,14 +359,14 @@ pub(crate) fn structure_panel(ui: &mut Ui, app: &mut WordApp, gallery_id: &str) 
                     }
                     None => egui::ColorImage::filled([1, 1], Color32::TRANSPARENT),
                 });
-                cx.painter.image(tex, rect, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
-            })
-        });
+                painter.image(tex, art, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
+            },
+        );
         if let Some(tpl) = picked.and_then(|i| templates.get(i)) {
             let _ = app.run("equation.insertStructure", json!({"id": tpl.id}));
             app.canvas.focus_page(ui.ctx());
         }
-        ui.add_space(4.0);
+        ui.add_space(6.0);
     }
 }
 
@@ -531,5 +574,111 @@ mod placeholder_tests {
         let covered = |c: char| c.is_ascii() || matches!(c, '∞' | '→');
         assert_eq!(super::math_placeholder_with("lim┬(n→∞)", covered), "lim\\below(n→∞)");
         assert!(super::placeholder_linears().any(|linear| linear == "lim┬(n→∞)"));
+    }
+}
+
+#[cfg(test)]
+mod panel_layout_tests {
+    const RAIL_WIDTH: f32 = 44.0;
+    const LIBRARY_WIDTH: f32 = 268.0;
+    const SCROLLBAR_ROOM: f32 = 16.0;
+
+    fn collect_white_rects(shape: &egui::Shape, out: &mut Vec<egui::Rect>) {
+        match shape {
+            egui::Shape::Rect(r) if r.fill == egui::Color32::WHITE => out.push(r.rect),
+            egui::Shape::Vec(v) => v.iter().for_each(|s| collect_white_rects(s, out)),
+            _ => {}
+        }
+    }
+
+    #[test]
+    fn structure_and_symbol_panels_fit_inside_sedge_column() {
+        let ctx = crate::test_harness::context();
+        let mut app = crate::WordApp::new(quill_engine::Session::new(quill_doc::Document::new()), Default::default());
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 900.0));
+        for g in super::STRUCTURES {
+            let mut measured_right = 0.0f32;
+            let mut panel_right = 0.0f32;
+            let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ui| {
+                crate::sedge::column(ui, "library", LIBRARY_WIDTH, |ui| {
+                    panel_right = ui.max_rect().right();
+                    egui::ScrollArea::vertical().id_salt(("eq.test", g.id)).auto_shrink([false, false]).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.add_space(12.0);
+                            ui.vertical(|ui| {
+                                ui.set_width(LIBRARY_WIDTH - 12.0 - SCROLLBAR_ROOM);
+                                super::structure_panel(ui, &mut app, g.id);
+                                measured_right = ui.min_rect().right();
+                            });
+                        });
+                    });
+                });
+            });
+            out.textures_delta.clear();
+            assert!(
+                measured_right <= panel_right - SCROLLBAR_ROOM + 0.5,
+                "gallery `{}` overflowed side panel: measured_right={measured_right}, limit={}",
+                g.id,
+                panel_right - SCROLLBAR_ROOM
+            );
+        }
+
+        let (_, chars_str) = super::SYMBOL_SETS[0];
+        let chars: Vec<char> = chars_str.chars().collect();
+        let names: Vec<String> = chars.iter().map(|c| c.to_string()).collect();
+        let mut measured_right = 0.0f32;
+        let mut panel_right = 0.0f32;
+        let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ui| {
+            crate::sedge::column(ui, "library", LIBRARY_WIDTH, |ui| {
+                panel_right = ui.max_rect().right();
+                egui::ScrollArea::vertical().id_salt("eq.test.symbols").auto_shrink([false, false]).show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.add_space(12.0);
+                        ui.vertical(|ui| {
+                            ui.set_width(LIBRARY_WIDTH - 12.0 - SCROLLBAR_ROOM);
+                            let _ = super::small_symbol_grid(ui, "Symbols", 7, &chars, &names);
+                            measured_right = ui.min_rect().right();
+                        });
+                    });
+                });
+            });
+        });
+        out.textures_delta.clear();
+        assert!(
+            measured_right <= panel_right - SCROLLBAR_ROOM + 0.5,
+            "symbol grid overflowed side panel: measured_right={measured_right}, limit={}",
+            panel_right - SCROLLBAR_ROOM
+        );
+    }
+
+    #[test]
+    fn sedge_equation_panel_bracket_tiles_do_not_overflow_under_app_shell() {
+        let ctx = crate::test_harness::context();
+        let mut app = crate::WordApp::new(quill_engine::Session::new(quill_doc::Document::new()), Default::default());
+        app.ui.format_left = true;
+        let _ = app.run("insert.equation", serde_json::json!({}));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique("sedge.equation.openStructure"), "bracket"));
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 900.0));
+        let mut white_rects = Vec::new();
+        for step in 0..4 {
+            let input = egui::RawInput { screen_rect: Some(screen), time: Some(f64::from(step) * 0.1), ..Default::default() };
+            craft::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
+            let mut out = ctx.run_ui(input, |ui| {
+                app.logic(ui.ctx());
+                app.ui(ui);
+            });
+            white_rects.clear();
+            for s in &out.shapes {
+                collect_white_rects(&s.shape, &mut white_rects);
+            }
+            out.textures_delta.clear();
+        }
+        let max_tile_right = RAIL_WIDTH + LIBRARY_WIDTH - SCROLLBAR_ROOM;
+        let tile_rects: Vec<egui::Rect> =
+            white_rects.into_iter().filter(|r| r.min.x >= RAIL_WIDTH && r.min.x < RAIL_WIDTH + LIBRARY_WIDTH + 40.0 && r.width() <= 160.0).collect();
+        assert!(tile_rects.len() >= 10, "expected >= 10 bracket tiles to be drawn, got {}", tile_rects.len());
+        for rect in tile_rects {
+            assert!(rect.max.x <= max_tile_right + 0.5, "bracket tile {:?} extended past side panel content right edge {max_tile_right}", rect);
+        }
     }
 }
