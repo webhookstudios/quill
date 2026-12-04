@@ -57,8 +57,25 @@ pub(crate) fn balloons(app: &mut WordApp, ui: &mut Ui, out: &craft::pages::ui::P
     let scale = out.pages.first().map_or(1.0, |p| p.scale as f32);
     let (place, width) = if mw > 0.0 { (BalloonPlace::Column, mw * scale) } else { (BalloonPlace::Floating, FLOAT_WIDTH * scale) };
     let editable = crate::app::command_board::command_enabled(app, "review.editComment");
-    let shown =
-        CommentBalloons::new(tl!("Comments"), &out.pages, &items, &mut app.canvas.comments).place(place).width(width).read_only(!editable).show(ui);
+    let thick = Env::of(ui).tokens.size.handle.sm;
+    let rtl = ui.layout().main_dir() == egui::Direction::RightToLeft;
+    let mut clip = out.canvas.response.rect;
+    if rtl {
+        clip.min.x = (clip.min.x + thick).min(clip.max.x);
+    } else {
+        clip.max.x = (clip.max.x - thick).max(clip.min.x);
+    }
+    clip.max.y = (clip.max.y - thick).max(clip.min.y);
+    let shown = ui
+        .scope_builder(egui::UiBuilder::new().max_rect(clip), |ui| {
+            ui.set_clip_rect(ui.clip_rect().intersect(clip));
+            CommentBalloons::new(tl!("Comments"), &out.pages, &items, &mut app.canvas.comments)
+                .place(place)
+                .width(width)
+                .read_only(!editable)
+                .show(ui)
+        })
+        .inner;
     app.canvas.balloon_rects = shown.cards.iter().filter_map(|(t, r)| Some((app_id(*t)?, *r))).collect();
     for edit in shown.edits {
         apply(app, &cards, edit);

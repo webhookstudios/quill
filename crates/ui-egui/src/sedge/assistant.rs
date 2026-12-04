@@ -210,6 +210,142 @@ struct State {
     models: Vec<String>,
     models_of: Option<Service>,
     models_pending: Option<Receiver<Result<Vec<String>, String>>>,
+    /// Token usage and estimated USD cost for the current conversation and across the session.
+    conversation_usage: Usage,
+    session_usage: Usage,
+}
+
+/// Token counts and estimated USD spend accumulated across turns.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Usage {
+    input_tokens: u64,
+    output_tokens: u64,
+    cache_read_tokens: u64,
+    cache_write_tokens: u64,
+    estimated_usd: f64,
+    unpriced_tokens: u64,
+    requests: u32,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct TurnUsage {
+    input_tokens: u64,
+    output_tokens: u64,
+    cache_read_tokens: u64,
+    cache_write_tokens: u64,
+    reported_usd: Option<f64>,
+}
+
+impl Usage {
+    fn record(&mut self, service: &Service, model: &str, turn: TurnUsage) {
+        self.input_tokens = self.input_tokens.saturating_add(turn.input_tokens);
+        self.output_tokens = self.output_tokens.saturating_add(turn.output_tokens);
+        self.cache_read_tokens = self.cache_read_tokens.saturating_add(turn.cache_read_tokens);
+        self.cache_write_tokens = self.cache_write_tokens.saturating_add(turn.cache_write_tokens);
+        self.requests = self.requests.saturating_add(1);
+        match estimate_cost(service, model, &turn) {
+            Some(usd) => self.estimated_usd += usd,
+            None => {
+                self.unpriced_tokens =
+                    self.unpriced_tokens.saturating_add(turn.input_tokens.saturating_add(turn.output_tokens).saturating_add(turn.cache_read_tokens));
+            }
+        }
+    }
+
+    fn total_input(self) -> u64 {
+        self.input_tokens.saturating_add(self.cache_read_tokens).saturating_add(self.cache_write_tokens)
+    }
+}
+
+fn read_turn_usage(service: &Service, response: &Value) -> Option<TurnUsage> {
+    let usage = response.get("usage").filter(|u| u.is_object())?;
+    let u = |k: &str| usage.get(k).and_then(Value::as_u64).unwrap_or(0);
+    let reported_usd = usage.get("cost").or_else(|| usage.get("total_cost")).and_then(Value::as_f64).filter(|c| c.is_finite() && *c >= 0.0);
+    match service {
+        Service::Claude => Some(TurnUsage {
+            input_tokens: u("input_tokens"),
+            output_tokens: u("output_tokens"),
+            cache_read_tokens: u("cache_read_input_tokens"),
+            cache_write_tokens: u("cache_creation_input_tokens"),
+            reported_usd,
+        }),
+        Service::Other { .. } => {
+            let input_tokens = usage.get("prompt_tokens").or_else(|| usage.get("input_tokens")).and_then(Value::as_u64).unwrap_or(0);
+            let output_tokens = usage.get("completion_tokens").or_else(|| usage.get("output_tokens")).and_then(Value::as_u64).unwrap_or(0);
+            let cache_read_tokens = usage
+                .get("prompt_tokens_details")
+                .and_then(|d| d.get("cached_tokens"))
+                .or_else(|| usage.get("cached_tokens"))
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
+            Some(TurnUsage { input_tokens, output_tokens, cache_read_tokens, cache_write_tokens: 0, reported_usd })
+        }
+    }
+}
+
+/// Estimated USD cost of one API turn from list per-million-token rates (`(input, output, cache_read, cache_write)`),
+/// or `None` for custom unpriced models. Local models cost `$0.00`.
+fn estimate_cost(service: &Service, model: &str, u: &TurnUsage) -> Option<f64> {
+    if let Some(reported) = u.reported_usd {
+        return Some(reported);
+    }
+    if service.local() {
+        return Some(0.0);
+    }
+    let m = model.to_ascii_lowercase();
+    let rates: (f64, f64, f64, f64) = match service {
+        Service::Claude => {
+            if m.contains("opus") {
+                (15.0, 75.0, 1.5, 18.75)
+            } else if m.contains("haiku") {
+                (0.8, 4.0, 0.08, 1.0)
+            } else {
+                (3.0, 15.0, 0.3, 3.75)
+            }
+        }
+        Service::Other { provider: "openai", .. } => {
+            if m.contains("mini") || m.contains("nano") {
+                (0.15, 0.6, 0.075, 0.0)
+            } else {
+                (2.5, 10.0, 1.25, 0.0)
+            }
+        }
+        Service::Other { provider: "gemini", .. } => {
+            if m.contains("pro") {
+                (1.25, 5.0, 0.3125, 0.0)
+            } else {
+                (0.15, 0.6, 0.0375, 0.0)
+            }
+        }
+        Service::Other { provider: "kimi", .. } => (0.6, 2.5, 0.15, 0.0),
+        Service::Other { .. } => return None,
+    };
+    let usd = (u.input_tokens as f64 * rates.0
+        + u.output_tokens as f64 * rates.1
+        + u.cache_read_tokens as f64 * rates.2
+        + u.cache_write_tokens as f64 * rates.3)
+        / 1_000_000.0;
+    Some(usd)
+}
+
+fn format_usd(usd: f64) -> String {
+    if usd < 0.000_05 {
+        "$0.00".to_string()
+    } else if usd < 0.01 {
+        format!("${usd:.4}")
+    } else {
+        format!("${usd:.2}")
+    }
+}
+
+fn format_tokens(n: u64) -> String {
+    if n >= 1_000_000 {
+        format!("{:.1}M", n as f64 / 1_000_000.0)
+    } else if n >= 1_000 {
+        format!("{:.1}k", n as f64 / 1_000.0)
+    } else {
+        n.to_string()
+    }
 }
 
 fn shared(ctx: &egui::Context) -> Arc<Mutex<State>> {
@@ -559,9 +695,11 @@ struct Turn {
     texts: Vec<String>,
     calls: Vec<(String, String, Result<Value, String>)>,
     stop: Stop,
+    usage: Option<TurnUsage>,
 }
 
 fn read_turn(service: &Service, response: &Value) -> Turn {
+    let usage = read_turn_usage(service, response);
     match service {
         Service::Claude => {
             let content = response["content"].clone();
@@ -581,7 +719,7 @@ fn read_turn(service: &Service, response: &Value) -> Turn {
                 Some("tool_use") => Stop::Tools,
                 _ => Stop::Done,
             };
-            Turn { message: json!({"role": "assistant", "content": content}), texts, calls, stop }
+            Turn { message: json!({"role": "assistant", "content": content}), texts, calls, stop, usage }
         }
         Service::Other { .. } => {
             let choice = &response["choices"][0];
@@ -612,7 +750,7 @@ fn read_turn(service: &Service, response: &Value) -> Turn {
                 Some("content_filter") => Stop::Refusal,
                 _ => Stop::Done,
             };
-            Turn { message, texts, calls, stop }
+            Turn { message, texts, calls, stop, usage }
         }
     }
 }
@@ -631,6 +769,7 @@ pub(crate) fn ask(app: &WordApp, ctx: &egui::Context, text: String) {
     // Another service can't read this conversation's history: it starts afresh.
     if st.service != service {
         st.messages.clear();
+        st.conversation_usage = Usage::default();
         st.service = service.clone();
     }
     st.key = key(&service);
@@ -668,6 +807,15 @@ pub(crate) fn tick(app: &mut WordApp, ctx: &egui::Context) {
         }
     };
     let turn = read_turn(&st.service, &response);
+    if let Some(usage) = turn.usage {
+        let model = match &st.service {
+            Service::Claude => st.claude_model.clone(),
+            Service::Other { model, .. } => model.clone(),
+        };
+        let service = st.service.clone();
+        st.conversation_usage.record(&service, &model, usage);
+        st.session_usage.record(&service, &model, usage);
+    }
     st.messages.push(turn.message);
     for t in turn.texts.iter().filter(|t| !t.trim().is_empty()) {
         st.log.push(Entry::Reply(t.trim().to_string()));
@@ -1139,7 +1287,8 @@ pub(crate) fn panel(app: &mut WordApp, ui: &mut Ui) {
             && !st.log.is_empty()
             && craft::ui::buttons::Button::new(tl!("New conversation").to_string()).variant(craft::theme::Variant::GHOST).show(ui).response.clicked()
         {
-            *st = State::default();
+            let session_usage = st.session_usage;
+            *st = State { session_usage, ..State::default() };
         }
     });
     let ctx = ui.ctx().clone();
@@ -1185,6 +1334,57 @@ fn privacy(ui: &mut Ui, k: super::kit::Ink, service: &Service) {
         ),
     };
     ui.add(egui::Label::new(RichText::new(text).size(11.0).color(k.muted)).wrap());
+}
+
+/// Pinned footer at the bottom of the Assistant side panel showing session spend and token counts.
+pub(crate) fn spending_bar(app: &WordApp, ui: &mut Ui) {
+    let k = super::kit::ink(ui);
+    let service = Service::of(app);
+    let (conv, sess) = shared(ui.ctx()).lock().map_or((Usage::default(), Usage::default()), |st| (st.conversation_usage, st.session_usage));
+    let rect = ui.available_rect_before_wrap();
+    ui.painter().line_segment([egui::pos2(rect.left(), rect.top()), egui::pos2(rect.right(), rect.top())], egui::Stroke::new(1.0, k.border));
+    let amount = if sess.requests == 0 {
+        format_usd(0.0)
+    } else if service.local() && sess.estimated_usd == 0.0 && sess.unpriced_tokens == 0 {
+        format!("{} ({})", format_usd(0.0), tl!("local"))
+    } else if sess.unpriced_tokens > 0 && sess.estimated_usd == 0.0 {
+        "—".to_string()
+    } else if sess.unpriced_tokens > 0 {
+        format!("~{}+", format_usd(sess.estimated_usd))
+    } else {
+        format!("~{}", format_usd(sess.estimated_usd))
+    };
+    let tokens_line = if sess.requests == 0 {
+        tl!("No usage yet").to_string()
+    } else {
+        crate::i18n::fmt(
+            tl!("{in_tok} in · {out_tok} out"),
+            &[("in_tok", &format_tokens(sess.total_input())), ("out_tok", &format_tokens(sess.output_tokens))],
+        )
+    };
+    let tip = crate::i18n::fmt(
+        tl!(
+            "This chat: {chat_cost} ({chat_in} in · {chat_out} out)\nSession: {sess_cost} across {reqs} replies\nUSD figures are estimates based on list API rates."
+        ),
+        &[
+            ("chat_cost", &format_usd(conv.estimated_usd)),
+            ("chat_in", &format_tokens(conv.total_input())),
+            ("chat_out", &format_tokens(conv.output_tokens)),
+            ("sess_cost", &format_usd(sess.estimated_usd)),
+            ("reqs", &sess.requests.to_string()),
+        ],
+    );
+    let frame = egui::Frame::new().inner_margin(egui::Margin::symmetric(12, 6)).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(tl!("Estimated spend")).size(11.5).color(k.muted));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(RichText::new(amount).size(12.0).strong().color(k.text));
+            });
+        });
+        ui.label(RichText::new(tokens_line).size(10.5).color(k.muted));
+    });
+    frame.response.on_hover_text(tip);
 }
 
 #[cfg(test)]
@@ -1348,5 +1548,56 @@ mod tests {
         assert_eq!(approval.results.len(), 1);
         assert_eq!(approval.results[0].0, "t2");
         assert!(approval.results[0].1.is_err(), "second proposal returns a tool error instead of dropping t1");
+    }
+
+    #[test]
+    fn spending_tracks_claude_and_openai_usage_and_local_zero() {
+        let mut a = app_with(&["One"]);
+        let ctx = egui::Context::default();
+        let shared = shared(&ctx);
+        let reply = json!({
+            "stop_reason": "end_turn",
+            "content": [{"type": "text", "text": "Done"}],
+            "usage": {"input_tokens": 2000, "output_tokens": 500, "cache_read_input_tokens": 1000}
+        });
+        let (tx, rx) = channel();
+        tx.send(Ok(reply)).unwrap();
+        {
+            let mut st = shared.lock().unwrap();
+            st.claude_model = "claude-sonnet-5-5".into();
+            st.pending = Some(rx);
+        }
+        tick(&mut a, &ctx);
+        {
+            let st = shared.lock().unwrap();
+            assert_eq!(st.session_usage.requests, 1);
+            assert_eq!(st.session_usage.total_input(), 3000);
+            assert_eq!(st.session_usage.output_tokens, 500);
+            assert!(st.session_usage.estimated_usd > 0.01, "expected sonnet estimate > $0.01, got {}", st.session_usage.estimated_usd);
+            assert_eq!(st.conversation_usage, st.session_usage);
+        }
+
+        // OpenAI-compatible usage accumulates alongside session spend; localhost estimates $0.00.
+        let reply_oai = json!({
+            "choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": "Hi"}}],
+            "usage": {"prompt_tokens": 1500, "completion_tokens": 250}
+        });
+        let (tx2, rx2) = channel();
+        tx2.send(Ok(reply_oai)).unwrap();
+        {
+            let mut st = shared.lock().unwrap();
+            st.service = Service::Other { provider: "other", address: "http://localhost:11434/v1".into(), model: "llama".into() };
+            st.pending = Some(rx2);
+        }
+        let before_usd = shared.lock().unwrap().session_usage.estimated_usd;
+        tick(&mut a, &ctx);
+        let st = shared.lock().unwrap();
+        assert_eq!(st.session_usage.requests, 2);
+        assert_eq!(st.session_usage.total_input(), 4500);
+        assert_eq!(st.session_usage.output_tokens, 750);
+        assert!((st.session_usage.estimated_usd - before_usd).abs() < 1e-9, "local model adds $0.00");
+        assert_eq!(format_usd(0.0), "$0.00");
+        assert_eq!(format_usd(0.0042), "$0.0042");
+        assert_eq!(format_usd(1.246), "$1.25");
     }
 }

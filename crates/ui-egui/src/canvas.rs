@@ -710,7 +710,7 @@ fn follow_bar_drag(app: &mut WordApp, ui: &Ui, out: &craft::pages::ui::PageViewO
     if travel <= 0.0 {
         return;
     }
-    let offset = grab_offset + f64::from(at.y - grab_y) * (content - seen) / travel;
+    let offset = (grab_offset + f64::from(at.y - grab_y) * (content - seen) / travel).clamp(0.0, (content - seen).max(0.0));
     if (offset - state.offset.1).abs() > 1e-6 {
         state.offset.1 = offset;
         ui.ctx().request_repaint();
@@ -822,8 +822,9 @@ fn show_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: Rec
     let show_rulers = app.session.view.ruler
         && app.session.view.mode == quill_layout::ViewMode::Print
         && crate::chrome::Screen::of(&app.session.view) == crate::chrome::Screen::Normal;
-    let options =
-        LayoutOptions { markup: f64::from(markup_width(app)), min_columns: if app.session.view.multi_page { 2 } else { 1 }, ..LayoutOptions::WORD };
+    let reserve = geometry::balloon_margin(app);
+    let markup = if reserve > 0.0 { f64::from(reserve + 16.0) } else { 0.0 };
+    let options = LayoutOptions { markup, min_columns: if app.session.view.multi_page { 2 } else { 1 }, ..LayoutOptions::WORD };
     let paper = DataColor::new(paper_color(app));
     let source = source::WordPages::new(app, layout, dim_body, hidden);
     // The describer owns its snapshot, as the source does, so the page view can hold it while the body edits the app.
@@ -889,8 +890,8 @@ fn show_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: Rec
                             let top_left = placed.to_screen(Point::new(f64::from(c.x), f64::from(c.top)));
                             let r = Rect::from_min_size(top_left, vec2((c.width * s).max(2.0), c.height * s)).expand2(vec2(40.0, 60.0));
                             fix.delta = (
-                                overshoot((r.min.x, r.max.x), (body.rect.min.x, body.rect.max.x)),
-                                overshoot((r.min.y, r.max.y), (body.rect.min.y, body.rect.max.y)),
+                                overshoot((r.min.x, r.max.x), (body.view.rect.min.x, body.view.rect.max.x)),
+                                overshoot((r.min.y, r.max.y), (body.view.rect.min.y, body.view.rect.max.y)),
                             );
                         }
                         None => {

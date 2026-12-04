@@ -840,3 +840,36 @@ fn a_file_pages_title_is_productions_size() {
         assert!(title.size > section.size + 6.0, "the title stands above a section heading: {title:?} over {section:?}");
     }
 }
+
+#[test]
+#[cfg(not(target_arch = "wasm32"))]
+fn home_has_no_duplicate_new_open_and_add_template_installs_into_personal() {
+    let dir = personal_dir("add-template");
+    let source_dir = personal_dir("add-template-src");
+    let picked_template = source_dir.join("CustomMemo.dotx");
+    write_template(&picked_template, "Custom template body");
+    let files = Arc::new(ScriptedFiles::answering([Picked::Paths(vec![picked_template.clone()])]));
+    let mut a = app_with_files(&files);
+    a.services.templates_dir = Some(dir.clone());
+    a.ui.language = "en".into();
+    let mut h = file_page(a, "home");
+
+    // Only one New action button and one Open action button in the Home body (plus side menu items "New" / "Open").
+    assert_eq!(h.query_all_by_label("New document").count(), 1, "expected a single New document button on Home");
+    assert_eq!(h.query_all_by_label("Open…").count(), 1, "expected a single Open… button on Home");
+    assert_eq!(h.query_all_by_label("New").count(), 1, "no duplicate New button from StartScreen");
+    assert_eq!(h.query_all_by_label("Open").count(), 1, "no duplicate Open button from StartScreen");
+
+    // Clicking "Add a template" picks and copies the template into user_templates_dir.
+    h.get_by_label("Add a template").click();
+    h.run_steps(4);
+    assert!(dir.join("CustomMemo.dotx").is_file(), "template copied to user templates folder");
+
+    // Switching to File › New immediately lists the added template under Personal.
+    h.get_by_label("New").click();
+    h.run_steps(4);
+    assert!(h.query_by_label("CustomMemo").is_some(), "added template shows under Personal on File › New");
+    drop(h);
+    let _ = std::fs::remove_dir_all(&dir);
+    let _ = std::fs::remove_dir_all(&source_dir);
+}

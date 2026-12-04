@@ -106,6 +106,10 @@ modules:
       - cargo --offline build --release --locked -p quill -p quill-cli
       - install -Dm755 target/release/quill /app/bin/quill
       - install -Dm644 NOTICE /app/share/doc/quill/NOTICE
+      - install -Dm644 LICENSE-MIT /app/share/doc/quill/LICENSE-MIT
+      - install -Dm644 LICENSE-APACHE /app/share/doc/quill/LICENSE-APACHE
+      - install -Dm644 ATTRIBUTION.md /app/share/doc/quill/ATTRIBUTION.md
+      - install -Dm644 -t /app/share/doc/quill assets/fonts/OFL-*.txt
       - install -Dm755 target/release/quill-cli /app/bin/quill-cli
       - install -Dm644 packaging/linux/io.github.webhookstudios.Quill.desktop /app/share/applications/io.github.webhookstudios.Quill.desktop
       - install -Dm644 packaging/linux/io.github.webhookstudios.Quill.mime.xml /app/share/mime/packages/io.github.webhookstudios.Quill.xml

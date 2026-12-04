@@ -42,6 +42,11 @@ pub fn markup_width(app: &WordApp) -> f32 {
     if s.balloons_shown() && (comments || formats || moves || deletions) { 216.0 } else { 0.0 }
 }
 
+/// Page points of horizontal room reserved beside pages for comment/revision balloons, or 0.
+pub(super) fn balloon_margin(app: &WordApp) -> f32 {
+    markup_width(app).max(if floating_comments(app) { FLOAT_WIDTH } else { 0.0 })
+}
+
 /// While a fit mode (Page Width, One Page, Multiple Pages) sizes the page, keep the session's zoom
 /// equal to what is shown, as Word does. Zoom In/Out, the Zoom dialog and `view.state` then start
 /// from the visible zoom; before, they stepped from the stale manual zoom, so Zoom In from a 163%

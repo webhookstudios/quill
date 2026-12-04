@@ -424,11 +424,15 @@ fn table_frame(ctx: &mut Ctx, t: &Table, avail: f32, depth: usize, style: Option
         }
         total = tw;
     }
-    // A table with its own width keeps it, however far it runs past the margins (as in Word).
-    if target.is_none() && total > avail * 1.5 && !t.props.fixed {
-        let k = avail / total.max(1.0);
+    // Auto-fit tables wider than the page width proportionally to `avail`, preserving
+    // intentional full-bleed header/cover tables (`width_pct > 100` with negative indent or center alignment).
+    let intentional_bleed =
+        t.props.width_pct.is_some_and(|p| p > 100.0) && (t.props.indent.is_some_and(|i| i < 0.0) || t.props.align == Some(Align::Center));
+    let max_w = if intentional_bleed { avail * 1.35 } else { avail };
+    if avail > 0.0 && total > max_w {
+        let k = max_w / total.max(1.0);
         grid.iter_mut().for_each(|w| *w *= k);
-        total = avail;
+        total = max_w;
     }
     if !t.props.fixed {
         // Measuring lays paragraphs out once more; it mustn't count their equations twice.
@@ -437,11 +441,10 @@ fn table_frame(ctx: &mut Ctx, t: &Table, avail: f32, depth: usize, style: Option
         ctx.eq_count = eq_count;
         if let Some(content) = content {
             autofit(&mut grid, &content, t, avail);
-            // Never wider than the room it had, however long an unbreakable word.
+            // Never wider than the allowed page width, however long an unbreakable word.
             let fitted: f32 = grid.iter().sum();
-            let cap = avail.max(total);
-            if fitted > cap {
-                grid.iter_mut().for_each(|w| *w *= cap / fitted);
+            if avail > 0.0 && fitted > max_w {
+                grid.iter_mut().for_each(|w| *w *= max_w / fitted);
             }
             total = grid.iter().sum();
         }

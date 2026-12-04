@@ -9,7 +9,7 @@ use craft::ui::buttons::Button;
 use craft::ui::contract::{
     ActivateOn, Bind, Gap, Props as _, Remember as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing, clicked,
 };
-use craft::ui::layout_components::Stack;
+use craft::ui::layout_components::{Row, Stack};
 use craft::ui::list::ThumbAspect;
 use craft::ui::notices::Notice;
 use craft::ui::primitives::IconSpec;
@@ -108,9 +108,17 @@ pub(super) fn show(ui: &mut Ui, app: &mut WordApp) {
             return;
         }
         subheading(ui, "Personal");
-        if clicked(&Button::new(label("Refresh")).id_salt("personal-refresh").tooltip(folder.to_string_lossy().into_owned()).show(ui)) {
-            app.backstage_state.personal = Some(read_listing(app));
-        }
+        let _ = Row::new().gap(Gap::Tight).show(ui, |ui, _| {
+            if clicked(&Button::new(label("Add a template")).id_salt("personal-add").show(ui)) {
+                let _ = app.run("ui.addTemplate", json!({}));
+            }
+            if app.has_document() && clicked(&Button::new(label("Save as Word Template…")).id_salt("personal-save").show(ui)) {
+                let _ = app.run("ui.saveAsTemplate", json!({}));
+            }
+            if clicked(&Button::new(label("Refresh")).id_salt("personal-refresh").tooltip(folder.to_string_lossy().into_owned()).show(ui)) {
+                app.backstage_state.personal = Some(read_listing(app));
+            }
+        });
         if let Some(error) = app.backstage_state.personal_error.clone() {
             super::error_line(ui, &error);
         }

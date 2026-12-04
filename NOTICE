@@ -12,15 +12,17 @@ list (author, source, license) is in ATTRIBUTION.md.
 
 - Source Sans 3 and Source Serif 4 (assets/fonts/Source*) — SIL Open Font License 1.1. See assets/fonts/OFL-SourceSans3.txt, OFL-SourceSerif4.txt.
 - Inter (assets/fonts/Inter-*.ttf) — SIL Open Font License 1.1. See assets/fonts/OFL-Inter.txt.
+- Public Sans (assets/fonts/PublicSans-*.ttf) — SIL Open Font License 1.1. See assets/fonts/OFL-PublicSans.txt.
+- Young Serif (assets/fonts/YoungSerif-Regular.ttf) — SIL Open Font License 1.1. See assets/fonts/OFL-YoungSerif.txt.
 - JetBrains Mono (assets/fonts/JetBrainsMono-*.ttf) — SIL Open Font License 1.1. See assets/fonts/OFL-JetBrainsMono.txt.
 - Japanese fonts (craft-fonts): builds made with craft-fonts (CRAFT_FONTS_DIR; all official
   releases) embed the fonts listed in
-  https://github.com/storytold/craft-fonts/blob/main/ATTRIBUTION.md (BIZ UDPGothic, BIZ UDMincho,
+  https://github.com/webhookstudios/craft-fonts/blob/main/ATTRIBUTION.md (BIZ UDPGothic, BIZ UDMincho,
   Shippori Mincho), under the SIL Open Font License 1.1. Their licence texts ship with the
   packages as OFL-<family>.txt. Builds without CRAFT_FONTS_DIR do not include them.
 - Language data (craft-i18n): the word lists, dictionaries and hyphenation patterns below are embedded at build
-  time from https://github.com/storytold/craft-i18n (language-data/, CRAFT_I18N_DIR at the commit
-  in craft-i18n.rev; all official releases) by craft-proof (storytold/craft-libs). Builds without
+  time from https://github.com/webhookstudios/craft-i18n (language-data/, CRAFT_I18N_DIR at the commit
+  in craft-i18n.rev; all official releases) by craft-proof (webhookstudios/craft-libs). Builds without
   CRAFT_I18N_DIR do not include them.
 - English word list (craft-i18n language-data/en-us/en-us.dic) — derived from the Moby Hyphenator II list by
   Grady Ward, public domain (Project Gutenberg eBook #3204). The hyphenation patterns
@@ -162,11 +164,11 @@ list (author, source, license) is in ATTRIBUTION.md.
 
 Rust dependencies (egui, eframe, vello_cpu, skrifa, harfrust, krilla, quick-xml, zip, image, …)
 are permissively licensed (MIT/Apache-2.0/BSD/ISC/Zlib) and fetched through crates.io or pinned Git sources.
-The craft-pdf writer and Krilla 0.8.2 backend are pinned to storytold/craft-libs revision
-b926b5c03e256c86ca10934f58d03f628810b5b7. The backend retains its MIT OR Apache-2.0 licensing
+The craft-pdf writer and Krilla 0.8.2 backend are pinned in Cargo.toml to webhookstudios/craft-libs
+(branched from storytold/craft-libs revision b926b5c03e256c86ca10934f58d03f628810b5b7). The backend retains its MIT OR Apache-2.0 licensing
 and upstream bundled material; see that revision's licenses/pdf-writer/ and ATTRIBUTION.md.
 The backend patch prevents finalization during an unwind and rejects a writer after failed
-cleanup. WordCraft enables only writing; PDF import and its image decoders are not enabled.
+cleanup. Quill enables only writing; PDF import and its image decoders are not enabled.
 
 No Microsoft, Adobe, Avid or Autodesk icons, images, templates or artwork are included.
 

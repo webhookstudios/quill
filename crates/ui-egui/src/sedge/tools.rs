@@ -716,19 +716,8 @@ pub(crate) fn diagram(app: &mut WordApp, ui: &mut Ui) {
     row(ui, "plus", tl!("Add an item"), "smartArt.addShape", json!({}));
     icon_strip(app, ui, &[("promote", "Promote", "smartArt.promote", json!({})), ("demote", "Demote", "smartArt.demote", json!({}))]);
     caption(ui, tl!("Layout"));
-    let layouts: Vec<(&str, &str, Value, bool)> = [
-        ("List", "basicList"),
-        ("Process", "process"),
-        ("Cycle", "cycle"),
-        ("Hierarchy", "hierarchy"),
-        ("Pyramid", "pyramid"),
-        ("Radial", "radial"),
-        ("Matrix", "matrix"),
-        ("Venn", "venn"),
-    ]
-    .iter()
-    .map(|(l, v)| (*l, "smartArt.layout", json!({"layout": v}), false))
-    .collect();
+    let layouts: Vec<(&str, &str, Value, bool)> =
+        quill_doc::smart_art::SmartArtLayout::ALL.iter().map(|l| (tl!(l.label()), "smartArt.layout", json!({"layout": l.id()}), false)).collect();
     menu(ui, "smartArt", tl!("Change layout"), &layouts);
     let colors: Vec<(&str, &str, Value, bool)> = [
         ("Colorful", "colorful"),

@@ -99,6 +99,9 @@ Copy-Item (Join-Path $Bin 'quill.exe'), (Join-Path $Bin 'quill-cli.exe') $Stage
 $AppNotices = Join-Path $Stage 'app-notices'
 New-Item -ItemType Directory -Force -Path $AppNotices | Out-Null
 Copy-Item -LiteralPath (Join-Path $Root 'NOTICE'), (Join-Path $Root 'ATTRIBUTION.md') -Destination $AppNotices
+foreach ($ofl in Get-ChildItem -Path (Join-Path $Root 'assets\fonts\OFL-*.txt') -File -ErrorAction SilentlyContinue) {
+  Copy-Item -LiteralPath $ofl.FullName -Destination $AppNotices
+}
 
 # ---- font notices for the MSI ------------------------------------------------------------------
 # The portable ZIP already carries these notices; stage the complete files before MSI creation too.
@@ -172,6 +175,9 @@ Copy-Item (Join-Path $Stage '*.exe') $Portable
 foreach ($f in 'README.md', 'LICENSE', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUTION.md') {
   $p = Join-Path $Root $f
   if (Test-Path $p) { Copy-Item $p $Portable }
+}
+foreach ($ofl in Get-ChildItem -Path (Join-Path $Root 'assets\fonts\OFL-*.txt') -File -ErrorAction SilentlyContinue) {
+  Copy-Item -LiteralPath $ofl.FullName -Destination $Portable
 }
 # Builds made with craft-fonts (CRAFT_FONTS_DIR) embed its fonts: ship their licences.
 if ($env:CRAFT_FONTS_DIR) {

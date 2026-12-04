@@ -107,7 +107,7 @@ pub(crate) struct BackstageState {
     pub(crate) personal_error: Option<String>,
     /// The personal templates as last read (when New was shown, the folder setting changed, or
     /// Refresh); `None` reads them on the next pass of New.
-    personal: Option<PersonalListing>,
+    pub(crate) personal: Option<PersonalListing>,
     /// The New page's search text.
     pub(crate) query: String,
 }

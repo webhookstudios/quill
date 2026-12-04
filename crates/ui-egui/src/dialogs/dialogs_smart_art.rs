@@ -161,6 +161,12 @@ fn paint_preview(d: &Draw<'_>, r: Rect, layout: SmartArtLayout, colors: SmartArt
                 block(x, y, x + 0.3, y + 0.27, k, 0.0);
             }
         }
+        SmartArtLayout::VerticalList => {
+            for k in 0..4 {
+                let y = 0.08 + k as f32 * 0.22;
+                block(0.08, y, 0.92, y + 0.16, k, 3.0);
+            }
+        }
         SmartArtLayout::Process => {
             for k in 0..3 {
                 let x = k as f32 * 0.37;
@@ -171,11 +177,46 @@ fn paint_preview(d: &Draw<'_>, r: Rect, layout: SmartArtLayout, colors: SmartArt
                 }
             }
         }
+        SmartArtLayout::ChevronProcess => {
+            for k in 0..3 {
+                let x0 = k as f32 * 0.33;
+                let x1 = x0 + 0.29;
+                let tip = x1 + 0.06;
+                let pts = if k == 0 {
+                    vec![at(x0, 0.32), at(x1, 0.32), at(tip, 0.5), at(x1, 0.68), at(x0, 0.68)]
+                } else {
+                    vec![at(x0, 0.32), at(x1, 0.32), at(tip, 0.5), at(x1, 0.68), at(x0, 0.68), at(x0 + 0.06, 0.5)]
+                };
+                d.data_fill(&PaintShape::Polygon(pts), col(k));
+            }
+        }
+        SmartArtLayout::Timeline => {
+            segment(at(0.05, 0.5), at(0.95, 0.5));
+            for k in 0..3 {
+                let x = 0.2 + k as f32 * 0.3;
+                let up = k % 2 == 0;
+                segment(at(x, 0.5), at(x, if up { 0.33 } else { 0.67 }));
+                d.data_fill(&PaintShape::Circle(at(x, 0.5), s * 0.05), col(k));
+                if up {
+                    block(x - 0.12, 0.12, x + 0.12, 0.33, k, 2.0);
+                } else {
+                    block(x - 0.12, 0.67, x + 0.12, 0.88, k, 2.0);
+                }
+            }
+        }
         SmartArtLayout::Cycle => {
             d.stroke(&PaintShape::Circle(c, s * 0.34), thin, DataColor::new(line));
             for k in 0..5 {
                 let a = (-90.0 + 72.0 * k as f32).to_radians();
                 d.data_fill(&PaintShape::Circle(c + vec2(a.cos(), a.sin()) * s * 0.34, s * 0.12), col(k));
+            }
+        }
+        SmartArtLayout::BlockCycle => {
+            d.stroke(&PaintShape::Circle(c, s * 0.34), thin, DataColor::new(line));
+            for k in 0..4 {
+                let a = (-90.0 + 90.0 * k as f32).to_radians();
+                let q = (a.cos() * 0.32 + 0.5, a.sin() * 0.32 + 0.5);
+                block(q.0 - 0.14, q.1 - 0.1, q.0 + 0.14, q.1 + 0.1, k, 3.0);
             }
         }
         SmartArtLayout::Hierarchy => {
@@ -189,12 +230,36 @@ fn paint_preview(d: &Draw<'_>, r: Rect, layout: SmartArtLayout, colors: SmartArt
                 block(x, 0.6, x + 0.3, 0.82, k + 1, 3.0);
             }
         }
+        SmartArtLayout::HorizontalHierarchy => {
+            segment(at(0.32, 0.5), at(0.48, 0.5));
+            segment(at(0.48, 0.2), at(0.48, 0.8));
+            for y in [0.2, 0.5, 0.8] {
+                segment(at(0.48, y), at(0.62, y));
+            }
+            block(0.06, 0.36, 0.32, 0.64, 0, 3.0);
+            for (k, y) in [0.08, 0.38, 0.68].into_iter().enumerate() {
+                block(0.62, y, 0.94, y + 0.24, k + 1, 3.0);
+            }
+        }
         SmartArtLayout::Pyramid => {
             // Half the pyramid's width at height `y` (apex at 0.05, base at 0.95).
             let hw = |y: f32| 0.45 * (y - 0.05) / 0.9;
             for (k, (y0, y1)) in [(0.05, 0.37), (0.37, 0.66), (0.66, 0.95)].into_iter().enumerate() {
                 let pts = if k == 0 {
                     vec![at(0.5, y0), at(0.5 + hw(y1), y1), at(0.5 - hw(y1), y1)]
+                } else {
+                    vec![at(0.5 - hw(y0), y0), at(0.5 + hw(y0), y0), at(0.5 + hw(y1), y1), at(0.5 - hw(y1), y1)]
+                };
+                let shape = PaintShape::Polygon(pts);
+                d.data_fill(&shape, col(k));
+                d.stroke(&shape, thin, DataColor::new(line));
+            }
+        }
+        SmartArtLayout::InvertedPyramid => {
+            let hw = |y: f32| 0.45 * (0.95 - y) / 0.9;
+            for (k, (y0, y1)) in [(0.05, 0.34), (0.34, 0.63), (0.63, 0.95)].into_iter().enumerate() {
+                let pts = if k == 2 {
+                    vec![at(0.5 - hw(y0), y0), at(0.5 + hw(y0), y0), at(0.5, y1)]
                 } else {
                     vec![at(0.5 - hw(y0), y0), at(0.5 + hw(y0), y0), at(0.5 + hw(y1), y1), at(0.5 - hw(y1), y1)]
                 };
@@ -218,11 +283,30 @@ fn paint_preview(d: &Draw<'_>, r: Rect, layout: SmartArtLayout, colors: SmartArt
                 d.data_fill(&PaintShape::Circle(q, s * 0.12), col(k + 1));
             }
         }
+        SmartArtLayout::Target => {
+            let tc = at(0.32, 0.5);
+            for (k, rad) in [(2, 0.28), (1, 0.19), (0, 0.10)] {
+                d.data_fill(&PaintShape::Circle(tc, s * rad), col(k));
+                d.stroke(&PaintShape::Circle(tc, s * rad), thin, DataColor::new(line));
+            }
+            for k in 0..3 {
+                let y = 0.22 + k as f32 * 0.26;
+                segment(at(0.32 + k as f32 * 0.08, y + 0.08), at(0.64, y + 0.08));
+                block(0.64, y, 0.95, y + 0.18, k, 2.0);
+            }
+        }
         SmartArtLayout::Matrix => {
             for k in 0..4 {
                 let (x, y) = ((k % 2) as f32 * 0.5 + 0.03, (k / 2) as f32 * 0.5 + 0.03);
                 block(x, y, x + 0.44, y + 0.44, k, 3.0);
             }
+        }
+        SmartArtLayout::TitledMatrix => {
+            for k in 0..4 {
+                let (x, y) = ((k % 2) as f32 * 0.5 + 0.03, (k / 2) as f32 * 0.5 + 0.03);
+                block(x, y, x + 0.44, y + 0.44, k + 1, 3.0);
+            }
+            block(0.31, 0.34, 0.69, 0.66, 0, 3.0);
         }
         SmartArtLayout::Venn => {
             for k in 0..3 {
