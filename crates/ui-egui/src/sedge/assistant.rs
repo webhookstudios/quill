@@ -165,7 +165,7 @@ Most important: when the user asks you to write, add, make, create, draft, fix o
 
 To add text, the steps are: caret.set to where it goes (or quill.selectParagraph to replace a paragraph), then for each paragraph text.insert {\"text\": ...} followed by text.newParagraph, and para.style {\"style\": \"Heading1\"} (or Heading2, Normal) before a heading's text. Example of one change that adds a heading and a line under it: steps [{\"command\": \"text.newParagraph\"}, {\"command\": \"para.style\", \"params\": {\"style\": \"Heading1\"}}, {\"command\": \"text.insert\", \"params\": {\"text\": \"Course title\"}}, {\"command\": \"text.newParagraph\"}, {\"command\": \"para.style\", \"params\": {\"style\": \"Normal\"}}, {\"command\": \"text.insert\", \"params\": {\"text\": \"Write the title here.\"}}].
 
-Call tools through the tool interface; never write a tool call out as text. Keep replies short, read the document once, and propose at most five changes at a time.";
+Call tools through the tool interface; never write a tool call out as text. Keep replies short, read the document once, and work in small parts: propose one part at a time with a few steps, and after it is applied carry straight on with the next part without asking. When the whole request is done, sum up what you did in one or two sentences.";
 
 /// What the Assistant is told about Quill and how to work. Kept stable, so it is cached between requests.
 const SYSTEM: &str = "You are the Assistant inside Quill, a word processor. You help the user draft, review and change the document that is open.
