@@ -14,6 +14,7 @@ mod help;
 mod inspector;
 pub(crate) mod kit;
 mod library;
+pub(crate) mod local_models;
 mod rail;
 mod references;
 mod setup;
@@ -300,6 +301,7 @@ pub(crate) fn paint_window(app: &mut WordApp, ui: &mut egui::Ui) -> ShellRegions
     setup::show(app, ui);
     help::show(ui);
     sheet_picker::show(app, ui);
+    local_models::show(app, ui);
     templates_modal::show(app, ui);
     if stale(app) {
         return ShellRegions::new(egui::Rect::NOTHING);

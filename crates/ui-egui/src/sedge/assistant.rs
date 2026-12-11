@@ -27,7 +27,7 @@ const MAX_STEPS: usize = 30;
 /// own, named in [`PRESETS`].
 const KEY_FILE: &str = "assistant-key";
 /// The address a model running on this computer usually answers at.
-const LOCAL_ADDRESS: &str = "http://localhost:11434/v1";
+pub(crate) const LOCAL_ADDRESS: &str = "http://localhost:11434/v1";
 
 /// A service that offers the common chat-completions API: its id in the settings, its name, its address (empty for
 /// one the user gives), the model it starts with and the file its key is kept in.
@@ -52,8 +52,9 @@ const CLAUDE_MODELS: [(&str, &str, [f64; 4]); 4] = [
     ("claude-fable-5-2", "Claude Fable 5.2", [8.0, 40.0, 0.20, 10.0]),
 ];
 
-/// The services the Assistant knows, after Claude; the last is any other, at an address the user gives.
-const PRESETS: [Preset; 4] = [
+/// The services the Assistant knows, after Claude: Other is any service at an address the user gives, and Local model
+/// is a model on this computer, run by Ollama (see [`super::local_models`]).
+const PRESETS: [Preset; 5] = [
     Preset {
         id: "openai",
         name: "ChatGPT",
@@ -82,6 +83,7 @@ const PRESETS: [Preset; 4] = [
         models: &[("kimi-k3", "Kimi K3"), ("kimi-k2.7-code", "Kimi K2.7 Code")],
     },
     Preset { id: "other", name: "Other", address: "", model: "", key_file: "assistant-key-other", company: "", models: &[] },
+    Preset { id: "local", name: "Local model", address: LOCAL_ADDRESS, model: "", key_file: "assistant-key-local", company: "", models: &[] },
 ];
 
 fn preset(id: &str) -> Option<&'static Preset> {
@@ -128,6 +130,7 @@ impl Service {
         match self {
             Service::Claude => tl!("Claude").to_string(),
             Service::Other { provider: "other", .. } => tl!("the AI service").to_string(),
+            Service::Other { provider: "local", .. } => tl!("the model on this computer").to_string(),
             Service::Other { provider, .. } => preset(provider).map_or("", |p| p.name).to_string(),
         }
     }
@@ -135,6 +138,11 @@ impl Service {
     /// Whether the user gives the address (the Other choice).
     fn custom(&self) -> bool {
         matches!(self, Service::Other { provider: "other", .. })
+    }
+
+    /// Whether this is the Local model choice: a model on this computer, picked from the runner's own list.
+    fn local_model(&self) -> bool {
+        matches!(self, Service::Other { provider: "local", .. })
     }
 
     /// Whether the address is on this computer: nothing leaves it, and plain HTTP is allowed.
@@ -646,7 +654,13 @@ fn request(service: &Service, key: Option<&str>, body: &Value) -> Result<Value, 
             req.send(body.to_string())
         }
     };
-    let mut response = sent.map_err(|e| crate::i18n::fmt(tl!("Couldn't reach {name}: {error}"), &[("name", &name), ("error", &e.to_string())]))?;
+    let mut response = sent.map_err(|e| {
+        if service.local_model() {
+            tl!("Quill couldn't reach the model on this computer. Make sure Ollama is running, then try again.").to_string()
+        } else {
+            crate::i18n::fmt(tl!("Couldn't reach {name}: {error}"), &[("name", &name), ("error", &e.to_string())])
+        }
+    })?;
     let status = response.status().as_u16();
     let text = response.body_mut().with_config().limit(32 * 1024 * 1024).read_to_string().map_err(|e| e.to_string())?;
     let value: Value = serde_json::from_str(&text).map_err(|_| {
@@ -655,6 +669,7 @@ fn request(service: &Service, key: Option<&str>, body: &Value) -> Result<Value, 
     match status {
         200 => Ok(value),
         401 | 403 => Err(tl!("The API key wasn't accepted. Check it, or remove it below and paste a new one.").to_string()),
+        404 if service.local_model() => Err(tl!("That model isn't on this computer any more. Choose another under AI service and key.").to_string()),
         404 => Err(tl!("The service didn't recognize the address or the model. Check both below.").to_string()),
         429 => Err(tl!("Too many requests right now. Wait a moment and try again.").to_string()),
         500..=599 => Err(crate::i18n::fmt(tl!("{name} is busy or unavailable. Try again in a moment."), &[("name", &name)])),
@@ -1037,7 +1052,16 @@ fn settings(app: &mut WordApp, ui: &mut Ui, st: &mut State) {
     // Fields ask for a width that fits the narrow column.
     // The list shows the services' names, and each name maps back to its id.
     let names: Vec<(&str, String)> = std::iter::once(("claude", "Claude".to_string()))
-        .chain(PRESETS.iter().map(|p| (p.id, if p.id == "other" { tl!("Other").to_string() } else { p.name.to_string() })))
+        .chain(PRESETS.iter().map(|p| {
+            (
+                p.id,
+                match p.id {
+                    "other" => tl!("Other").to_string(),
+                    "local" => tl!("Local model").to_string(),
+                    _ => p.name.to_string(),
+                },
+            )
+        }))
         .collect();
     let entries: Vec<Choice<String>> = names.iter().map(|(_, n)| Choice::new(n.clone(), n.clone())).collect();
     let current = if preset(&app.ui.assistant_provider).is_some() { app.ui.assistant_provider.as_str() } else { "claude" };
@@ -1069,6 +1093,13 @@ fn settings(app: &mut WordApp, ui: &mut Ui, st: &mut State) {
         if super::kit::row_plain(ui, "fullScreen", tl!("Use a model on this computer")).clicked() {
             app.ui.assistant_address = LOCAL_ADDRESS.to_string();
         }
+    }
+    if service.local_model() {
+        // No address, key or price: the models on this computer, and a way to download more.
+        super::local_models::picker(app, ui);
+        ui.add_space(8.0);
+        privacy(ui, k, &service);
+        return;
     }
     let has_key = key(&service).is_some();
     model_picker(app, ui, st, &service, w);
@@ -1157,7 +1188,12 @@ pub(crate) fn panel(app: &mut WordApp, ui: &mut Ui) {
         s if s.custom() => tl!("Another AI service").to_string(),
         s => crate::i18n::fmt(tl!("Works with {name}"), &[("name", &s.name())]),
     };
-    ui.label(RichText::new(byline).size(11.5).color(k.muted));
+    if service.local_model() && !app.ui.assistant_model.trim().is_empty() {
+        let name = super::local_models::display_name(&app.ui.assistant_model);
+        super::local_models::marked_label(ui, &crate::i18n::fmt(tl!("Using {model} on this computer"), &[("model", &name)]), 11.5, k.muted);
+    } else {
+        ui.label(RichText::new(byline).size(11.5).color(k.muted));
+    }
     ui.add_space(6.0);
     let shared = shared(ui.ctx());
     let Ok(mut st) = shared.lock() else { return };
