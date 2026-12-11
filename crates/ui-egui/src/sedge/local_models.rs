@@ -66,6 +66,9 @@ pub(crate) fn display_name(id: &str) -> String {
 struct Installed {
     id: String,
     size: u64,
+    /// Whether it can call tools. The Assistant reads and changes the document through tools, so a model that
+    /// can't is left out of the list.
+    tools: bool,
 }
 
 /// A download in progress: bytes so far and in all (over every part the runner fetches), the runner's last word,
@@ -161,10 +164,182 @@ fn list() -> Result<Vec<Installed>, String> {
         .as_array()
         .into_iter()
         .flatten()
-        .filter_map(|m| Some(Installed { id: m["name"].as_str()?.to_string(), size: m["size"].as_u64().unwrap_or(0) }))
+        .filter_map(|m| {
+            let id = m["name"].as_str()?.to_string();
+            let tools = capabilities(&id).iter().any(|c| c == "tools");
+            Some(Installed { id, size: m["size"].as_u64().unwrap_or(0), tools })
+        })
         .collect();
-    models.sort_by_key(|m| display_name(&m.id));
+    models.sort_by_key(|m| display_name(&m.id).to_lowercase());
     Ok(models)
+}
+
+/// What a model can do, as the runner reports it: `tools`, `thinking`, `vision`… Empty when it can't be asked.
+#[cfg(not(target_arch = "wasm32"))]
+fn capabilities(id: &str) -> Vec<String> {
+    let body = serde_json::json!({"model": id}).to_string();
+    let Ok(mut response) = agent(Some(10)).post(format!("{RUNNER}/api/show")).header("content-type", "application/json").send(body) else {
+        return Vec::new();
+    };
+    let Ok(text) = response.body_mut().with_config().limit(16 * 1024 * 1024).read_to_string() else { return Vec::new() };
+    serde_json::from_str::<serde_json::Value>(&text)
+        .ok()
+        .and_then(|v| v["capabilities"].as_array().map(|a| a.iter().filter_map(|c| c.as_str().map(str::to_string)).collect()))
+        .unwrap_or_default()
+}
+
+/// How much text the model holds at once (prompt and reply together). The runner's own default is small, and the
+/// Assistant's instructions, tools and a document fill it before the model can answer, so it asks for more.
+const ROOM: u32 = 16_384;
+
+/// The longest reply a model on this computer may write. A small model can otherwise repeat itself until the room
+/// is full, which takes minutes; this is plenty for a short answer or a batch of proposed changes.
+const MOST: u32 = 2_048;
+
+/// One Assistant request to a model on this computer, through the runner's own chat (which, unlike its
+/// chat-completions address, takes the room to use and can turn off thinking out loud). `body` is a chat-completions
+/// request; the answer comes back in the chat-completions shape, so the Assistant reads it like any other service's.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn chat(body: &serde_json::Value) -> Result<serde_json::Value, String> {
+    use serde_json::{Value, json};
+    let model = body["model"].as_str().unwrap_or_default();
+    // The runner wants a tool call's arguments as an object, where chat-completions keeps them as text.
+    let messages: Vec<Value> = body["messages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|m| {
+            let mut m = m.clone();
+            if let Some(calls) = m.get_mut("tool_calls").and_then(Value::as_array_mut) {
+                for c in calls {
+                    if let Some(text) = c["function"]["arguments"].as_str() {
+                        c["function"]["arguments"] = serde_json::from_str(text).unwrap_or_else(|_| json!({}));
+                    }
+                }
+            }
+            m
+        })
+        .collect();
+    let mut native =
+        json!({"model": model, "messages": messages, "tools": body["tools"], "stream": false, "options": {"num_ctx": ROOM, "num_predict": MOST}});
+    // Thinking out loud uses up the room before the answer; models that can, skip it.
+    if capabilities(model).iter().any(|c| c == "thinking") {
+        native["think"] = json!(false);
+    }
+    let sent = agent(Some(600)).post(format!("{RUNNER}/api/chat")).header("content-type", "application/json").send(native.to_string());
+    let mut response =
+        sent.map_err(|_| tl!("Quill couldn't reach the model on this computer. Make sure Ollama is running, then try again.").to_string())?;
+    let status = response.status().as_u16();
+    let text = response.body_mut().with_config().limit(32 * 1024 * 1024).read_to_string().map_err(|e| e.to_string())?;
+    let v: Value = serde_json::from_str(&text).map_err(|_| tl!("The model on this computer sent an answer Quill couldn't read.").to_string())?;
+    if status != 200 {
+        let e = v["error"].as_str().unwrap_or_default();
+        return Err(if status == 404 {
+            tl!("That model isn't on this computer any more. Choose another under AI service and key.").to_string()
+        } else if e.contains("does not support tools") {
+            tl!("This model can't read or change documents. Choose another under AI service and key.").to_string()
+        } else {
+            crate::i18n::fmt(tl!("The model on this computer couldn't answer: {error}"), &[("error", e)])
+        });
+    }
+    let mut content = v["message"]["content"].as_str().unwrap_or_default().to_string();
+    let mut native_calls: Vec<Value> = v["message"]["tool_calls"].as_array().cloned().unwrap_or_default();
+    // A small model sometimes writes its tool call out as text: when the reply is nothing but a call to one of the
+    // Assistant's tools, it is read as that call.
+    if native_calls.is_empty() {
+        let names: Vec<&str> = body["tools"].as_array().into_iter().flatten().filter_map(|t| t["function"]["name"].as_str()).collect();
+        if let Some(found) = written_calls(&content, &names) {
+            native_calls = found;
+            content.clear();
+        }
+    }
+    let calls: Vec<Value> = native_calls
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            let args = &unstring(c["function"]["arguments"].clone());
+            json!({
+                "id": format!("call_{i}"),
+                "type": "function",
+                "function": {"name": c["function"]["name"], "arguments": if args.is_string() { args.clone() } else { json!(args.to_string()) }},
+            })
+        })
+        .collect();
+    let finish = if !calls.is_empty() {
+        "tool_calls"
+    } else if v["done_reason"] == "length" {
+        "length"
+    } else {
+        "stop"
+    };
+    let mut message = json!({"role": "assistant", "content": content});
+    if !calls.is_empty() {
+        message["tool_calls"] = json!(calls);
+    }
+    Ok(json!({
+        "choices": [{"index": 0, "message": message, "finish_reason": finish}],
+        "usage": {"prompt_tokens": v["prompt_eval_count"], "completion_tokens": v["eval_count"]},
+    }))
+}
+
+/// A tool call's arguments with the parts that should be lists or objects (`changes`, `steps`, `params`) read from
+/// text when a small model wrote them as text, as Llama 3.2 does. Other text, such as the words to insert, is kept.
+fn unstring(v: serde_json::Value) -> serde_json::Value {
+    use serde_json::Value;
+    match v {
+        Value::Object(map) => Value::Object(
+            map.into_iter()
+                .map(|(k, val)| {
+                    let val = match val {
+                        Value::String(text) if matches!(k.as_str(), "changes" | "steps" | "params") => {
+                            serde_json::from_str::<Value>(text.trim()).ok().filter(|p| p.is_array() || p.is_object()).unwrap_or(Value::String(text))
+                        }
+                        other => other,
+                    };
+                    (k, unstring(val))
+                })
+                .collect(),
+        ),
+        Value::Array(items) => Value::Array(items.into_iter().map(unstring).collect()),
+        other => other,
+    }
+}
+
+/// Tool calls written out as text, as `{"name": …, "arguments"|"parameters": {…}}` (alone, in a list, or in a code
+/// fence), when every one names one of `names`; `None` when the text is anything else.
+fn written_calls(text: &str, names: &[&str]) -> Option<Vec<serde_json::Value>> {
+    use serde_json::{Value, json};
+    let t = text.trim();
+    let t = t.strip_prefix("```json").or_else(|| t.strip_prefix("```")).map_or(t, |r| r.trim_end().trim_end_matches("```")).trim();
+    let v: Value = serde_json::from_str(t).ok()?;
+    let items = match v {
+        Value::Array(a) => a,
+        o @ Value::Object(_) => vec![o],
+        _ => return None,
+    };
+    let calls: Vec<Value> = items
+        .iter()
+        .map(|i| {
+            let f = if i.get("function").is_some_and(Value::is_object) { &i["function"] } else { i };
+            let name = f["name"].as_str().filter(|n| names.contains(n))?;
+            let args = f.get("arguments").or_else(|| f.get("parameters")).cloned().unwrap_or_else(|| json!({}));
+            let args = match args {
+                Value::String(s) => serde_json::from_str(&s).unwrap_or_else(|_| json!({})),
+                a => a,
+            };
+            // A tool's own definition (its parameters schema) echoed back is not a call.
+            if args.get("type") == Some(&json!("object")) && args.get("properties").is_some() {
+                return None;
+            }
+            Some(json!({"function": {"name": name, "arguments": args}}))
+        })
+        .collect::<Option<Vec<_>>>()?;
+    (!calls.is_empty()).then_some(calls)
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn chat(_body: &serde_json::Value) -> Result<serde_json::Value, String> {
+    Err(tl!("The Assistant is only available in the desktop app.").to_string())
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -347,7 +522,8 @@ pub(crate) fn picker(app: &mut WordApp, ui: &mut Ui) {
             }
             return;
         }
-        Some(Ok(models)) => {
+        Some(Ok(all)) => {
+            let models: Vec<Installed> = all.into_iter().filter(|m| m.tools).collect();
             if models.is_empty() {
                 ui.add(egui::Label::new(RichText::new(tl!("No models yet. Download one to start.")).size(12.0).color(k.muted)).wrap());
             } else if app.ui.assistant_model.trim().is_empty() || !models.iter().any(|m| full(&m.id) == full(&app.ui.assistant_model)) {
@@ -556,6 +732,32 @@ fn pill(ui: &mut Ui, text: &str, marker: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_tool_call_written_as_text_is_read_as_a_call() {
+        let names = ["read_document", "propose_changes"];
+        assert!(written_calls(r#"{"name": "read_document", "parameters": {}}"#, &names).is_some());
+        assert!(written_calls("```json\n[{\"name\": \"read_document\", \"arguments\": {}}]\n```", &names).is_some());
+        // Prose, an unknown tool, and an echoed tool definition are not calls.
+        assert!(written_calls("Here is a template for you.", &names).is_none());
+        assert!(written_calls(r#"{"name": "delete_everything", "parameters": {}}"#, &names).is_none());
+        assert!(
+            written_calls(
+                r#"[{"type": "function", "function": {"name": "read_document", "parameters": {"type": "object", "properties": {}}}}]"#,
+                &names
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn changes_written_as_text_are_read_as_a_list() {
+        let args = serde_json::json!({"summary": "s", "changes": "[{\"explanation\": \"e\", \"steps\": [{\"command\": \"text.insert\", \"params\": {\"text\": \"[1]\"}}]}]"});
+        let fixed = unstring(args);
+        assert!(fixed["changes"].is_array());
+        // The words to insert stay text, even when they look like a list.
+        assert!(fixed["changes"][0]["steps"][0]["params"]["text"].is_string());
+    }
 
     #[test]
     fn a_tagless_name_is_the_latest_tag() {

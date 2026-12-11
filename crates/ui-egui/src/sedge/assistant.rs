@@ -157,6 +157,16 @@ impl Service {
     }
 }
 
+/// What a model on this computer is told as well: it has far less room than a hosted one, so a long reply or a big
+/// batch of changes would be cut off before the user gets anything.
+const LOCAL_NOTE: &str = "You run on the user's own computer with limited room for each reply.
+
+Most important: when the user asks you to write, add, make, create, draft, fix or change anything, put it IN THE DOCUMENT with propose_changes. Never write the new text in your reply instead. Your reply only says in one sentence what you proposed.
+
+To add text, the steps are: caret.set to where it goes (or quill.selectParagraph to replace a paragraph), then for each paragraph text.insert {\"text\": ...} followed by text.newParagraph, and para.style {\"style\": \"Heading1\"} (or Heading2, Normal) before a heading's text. Example of one change that adds a heading and a line under it: steps [{\"command\": \"text.newParagraph\"}, {\"command\": \"para.style\", \"params\": {\"style\": \"Heading1\"}}, {\"command\": \"text.insert\", \"params\": {\"text\": \"Course title\"}}, {\"command\": \"text.newParagraph\"}, {\"command\": \"para.style\", \"params\": {\"style\": \"Normal\"}}, {\"command\": \"text.insert\", \"params\": {\"text\": \"Write the title here.\"}}].
+
+Call tools through the tool interface; never write a tool call out as text. Keep replies short, read the document once, and propose at most five changes at a time.";
+
 /// What the Assistant is told about Quill and how to work. Kept stable, so it is cached between requests.
 const SYSTEM: &str = "You are the Assistant inside Quill, a word processor. You help the user draft, review and change the document that is open.
 
@@ -547,6 +557,36 @@ fn apply(app: &mut WordApp, input: &Value) -> Value {
     if done.is_empty() { json!({"applied": true}) } else { json!({"applied": true, "problems": done}) }
 }
 
+/// The steps that put a reply into the document at the cursor, a paragraph per line: `#` lines become headings,
+/// list lines keep a bullet, table rows keep their cells apart, and Markdown's emphasis marks are dropped.
+fn reply_steps(text: &str) -> Vec<Value> {
+    let mut steps = vec![json!({"command": "text.newParagraph"})];
+    for raw in text.lines() {
+        let line = raw.trim();
+        if line.is_empty() || line.chars().all(|c| matches!(c, '|' | '-' | ':' | ' ')) {
+            continue;
+        }
+        let hashes = line.chars().take_while(|c| *c == '#').count();
+        let (style, body) = match hashes {
+            1 => ("Heading1", line[1..].trim()),
+            2 => ("Heading2", line[2..].trim()),
+            3..=6 => ("Heading3", line[hashes..].trim()),
+            _ => ("Normal", line),
+        };
+        let mut body = body.replace("**", "").replace("__", "").replace('`', "");
+        if let Some(rest) = body.strip_prefix("- ").or_else(|| body.strip_prefix("* ")) {
+            body = format!("• {rest}");
+        }
+        if body.starts_with('|') {
+            body = body.trim_matches('|').split('|').map(str::trim).collect::<Vec<_>>().join("\t");
+        }
+        steps.push(json!({"command": "para.style", "params": {"style": style}}));
+        steps.push(json!({"command": "text.insert", "params": {"text": body}}));
+        steps.push(json!({"command": "text.newParagraph"}));
+    }
+    steps
+}
+
 /// `quill.selectParagraph`: selects body paragraphs `index` to `to` whole.
 fn select_paragraphs(app: &mut WordApp, p: &Value) -> Result<Value, String> {
     let from = p["index"].as_u64().ok_or("`index` is required")? as usize;
@@ -611,7 +651,9 @@ fn request_body(st: &State) -> Value {
                 .flatten()
                 .map(|t| json!({"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["input_schema"]}}))
                 .collect();
-            let mut messages = vec![json!({"role": "system", "content": SYSTEM})];
+            // A model on this computer has little room: it is asked for short replies and small batches of changes.
+            let system = if st.service.local_model() { format!("{SYSTEM}\n\n{LOCAL_NOTE}") } else { SYSTEM.to_string() };
+            let mut messages = vec![json!({"role": "system", "content": system})];
             messages.extend(st.messages.iter().cloned());
             json!({"model": model, "messages": messages, "tools": functions})
         }
@@ -634,6 +676,9 @@ fn request(service: &Service, key: Option<&str>, body: &Value) -> Result<Value, 
         .build()
         .new_agent();
     let name = service.name();
+    if service.local_model() {
+        return super::local_models::chat(body);
+    }
     let sent = match service {
         Service::Claude => {
             let mut req = agent
@@ -831,7 +876,14 @@ pub(crate) fn tick(app: &mut WordApp, ctx: &egui::Context) {
             return;
         }
         Stop::TooLong => {
-            st.log.push(Entry::Note(tl!("The answer was too long and was cut off.").to_string()));
+            let note = if st.service.local_model() {
+                tl!(
+                    "The answer was too long for this model and was cut off. Ask for less at a time, for example one section, or choose a bigger model."
+                )
+            } else {
+                tl!("The answer was too long and was cut off.")
+            };
+            st.log.push(Entry::Note(note.to_string()));
             return;
         }
         Stop::Pause => {
@@ -1217,6 +1269,8 @@ pub(crate) fn panel(app: &mut WordApp, ui: &mut Ui) {
         );
     }
     let mut decision = None;
+    let mut add_reply: Option<String> = None;
+    let offer_add = service.local_model();
     for (i, entry) in st.log.iter().enumerate() {
         ui.add_space(6.0);
         match entry {
@@ -1228,6 +1282,17 @@ pub(crate) fn panel(app: &mut WordApp, ui: &mut Ui) {
             }
             Entry::Reply(t) => {
                 ui.add(egui::Label::new(RichText::new(t).size(12.5).color(k.text)).wrap());
+                // A small model sometimes writes what belongs in the document into the chat: one click puts it there.
+                if offer_add
+                    && (t.contains('\n') || t.chars().count() > 160)
+                    && craft::ui::buttons::Button::new(tl!("Add to document").to_string())
+                        .variant(craft::theme::Variant::GHOST)
+                        .show(ui)
+                        .response
+                        .clicked()
+                {
+                    add_reply = Some(t.clone());
+                }
             }
             Entry::Note(t) => {
                 ui.add(egui::Label::new(RichText::new(t).size(12.0).color(k.muted).italics()).wrap());
@@ -1257,6 +1322,7 @@ pub(crate) fn panel(app: &mut WordApp, ui: &mut Ui) {
                                     {
                                         decision = Some((i, true));
                                     }
+                                    ui.add_space(8.0);
                                     if craft::ui::buttons::Button::new(tl!("Reject").to_string()).show(ui).response.clicked() {
                                         decision = Some((i, false));
                                     }
@@ -1276,11 +1342,20 @@ pub(crate) fn panel(app: &mut WordApp, ui: &mut Ui) {
     if let Some((_, yes)) = decision {
         decide(app, &mut st, yes);
     }
+    if let Some(text) = add_reply {
+        let result = apply(app, &json!({"changes": [{"steps": reply_steps(&text)}]}));
+        st.log.push(Entry::Note(if result.get("problems").is_some() {
+            tl!("Added to the document, with some problems. Undo takes it back in one step.").to_string()
+        } else {
+            tl!("Added to the document at the cursor. Undo takes it back in one step.").to_string()
+        }));
+    }
     let busy = st.pending.is_some();
     if busy {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             ui.add(egui::Spinner::new().size(14.0).color(k.accent));
+            ui.add_space(6.0);
             ui.label(RichText::new(tl!("Working…")).size(12.0).color(k.muted));
         });
     }
@@ -1288,10 +1363,17 @@ pub(crate) fn panel(app: &mut WordApp, ui: &mut Ui) {
     let waiting = st.approval.is_some();
     let w = ui.available_width();
     let mut draft = std::mem::take(&mut st.draft);
+    // The box grows with what is typed, from 3 lines to 12, then scrolls: the field's own growth stays at its first
+    // height in this narrow column, so its height is worked out here from the text wrapped to the box's width.
+    let shown_lines = {
+        let wrap = (w - 20.0).max(40.0);
+        let galley = ui.fonts_mut(|f| f.layout(draft.clone(), egui::FontId::proportional(14.0), egui::Color32::WHITE, wrap));
+        (galley.rows.len() + 1).clamp(3, 12)
+    };
     super::capped(ui, w, |ui| {
         craft::ui::text::TextField::new(tl!("Ask the Assistant").to_string(), Bind::bound(&mut draft))
-            .lines(2)
-            .max_lines(6)
+            .lines(shown_lines)
+            .max_lines(12)
             .placeholder(tl!("Ask the Assistant…").to_string())
             .enabled(!busy && !waiting)
             .show(ui)
