@@ -3,7 +3,7 @@
 #
 #   $DIST/quill-<version>-linux-<arch>.AppImage  any distro with glibc >= the build host's
 #   $DIST/quill-<version>-linux-<arch>.AppImage.zsync  delta updates (needs zsyncmake)
-#   $DIST/quill-<version>-linux-<arch>.deb       Debian, Ubuntu, Mint, Pop!_OS, ...
+#   $DIST/quill_<version>_<debarch>.deb        Debian, Ubuntu, Mint, Pop!_OS, ...
 #   $DIST/quill-<version>-linux-<arch>.rpm       Fedora, openSUSE, RHEL, ...
 #   $DIST/quill-<version>-linux-<arch>.tar.gz    plain FHS-style tree (bin/, share/)
 #
@@ -92,9 +92,9 @@ if has deb || has rpm; then
   export NFPM_ARCH="$DEB_ARCH"
   # nfpm expands env vars in fields like `version` and `arch`, but not in `contents[].src`.
   sed "s|\${STAGE}|$STAGE|g" "$HERE/nfpm.yaml" >"$WORK/nfpm.yaml"
-  for fmt in deb rpm; do
-    if has "$fmt"; then (cd "$ROOT" && nfpm package -f "$WORK/nfpm.yaml" -p "$fmt" -t "$DIST/$BASENAME.$fmt"); fi
-  done
+  # The .deb uses Debian's own name (<package>_<version>_<arch>.deb), which the app library expects.
+  if has deb; then (cd "$ROOT" && nfpm package -f "$WORK/nfpm.yaml" -p deb -t "$DIST/quill_${VERSION}_${DEB_ARCH}.deb"); fi
+  if has rpm; then (cd "$ROOT" && nfpm package -f "$WORK/nfpm.yaml" -p rpm -t "$DIST/$BASENAME.rpm"); fi
 fi
 
 # ---- AppImage -----------------------------------------------------------------------------------
