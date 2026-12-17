@@ -1201,3 +1201,18 @@ fn typing_with_smart_art_selected_types_into_an_item() {
     let g = quill_engine::cmd::smart_art::selected_smart_art(&h.state().session).expect("still there");
     assert_eq!(g.items[0].text, "Ada", "one undo step for the typing");
 }
+
+/// Tab in the page types a tab and keeps the focus there: it used to go to egui's focus traversal,
+/// which moved the focus to the ruler's margin handle and typed nothing.
+#[test]
+fn tab_in_the_page_types_a_tab() {
+    let mut h = alt_frame_app();
+    run(&mut h, "text.insert", json!({"text": "ab"}));
+    caret(&mut h, 1);
+    alt_frame(&mut h, vec![key_event(Key::Tab, true, Modifiers::NONE)]);
+    alt_frame(&mut h, vec![key_event(Key::Tab, false, Modifiers::NONE)]);
+    crate::test_harness::frame(&mut h);
+    assert_eq!(body(h.state()), "a\tb");
+    let ctx = h.ctx.clone();
+    assert!(h.state().canvas.focused(&ctx), "the page keeps the focus");
+}

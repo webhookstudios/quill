@@ -250,6 +250,7 @@ pub(crate) fn paint_window(app: &mut WordApp, ui: &mut egui::Ui) -> ShellRegions
     // The side bar (the rail and its open panel) is on the side the user chose; comments open on the other side.
     let side_left = app.ui.format_left;
     let comments = app.session.view.comments_pane;
+    crate::backstage::note_document_shown(app);
     let shell = AppShell::new(key)
         .mode_set(ScreenModeSet::Document)
         .screen_mode(Bind::given(mode))

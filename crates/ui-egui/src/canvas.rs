@@ -846,7 +846,10 @@ fn show_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: Rec
         // Hide White Space cuts each page to its text area: without the bodies the pages show whole.
         .bodies(&bodies)
         .navigation(navigation_options())
-        .editor(craft::ui::primitives::EditorPurpose::Text)
+        // The page keeps Tab (a tab character, a table's next cell, a list level) instead of handing it to egui's
+        // focus traversal, which moved focus to the ruler's margin handle: `Code` is the purpose whose editor keeps
+        // Tab, and it changes nothing else about a text editor.
+        .editor(craft::ui::primitives::EditorPurpose::Code)
         .rulers(show_rulers)
         .snap(crate::objects::snap(app, layout))
         .tool_regions(regions)

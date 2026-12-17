@@ -8,20 +8,12 @@ mod thumbs;
 
 use std::cell::{Cell, RefCell};
 
-use craft::behavior::IconId;
-use craft::theme::Variant;
 use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::buttons::ControlPlace;
-use craft::ui::buttons::IconButton;
-use craft::ui::contract::{
-    BodyCx, CollectionEvent, Commands as _, Gap, LeastWidth, Pad, Props as _, Scroll, Show as _, ShowContainer as _, Sizing, clicked,
-};
+use craft::ui::contract::{BodyCx, CollectionEvent, Commands as _, Gap, LeastWidth, Pad, Props as _, Scroll, Show as _, ShowContainer as _, Sizing};
 use craft::ui::display::Text;
 use craft::ui::layout_components::{Row, Stack};
 use craft::ui::notices::Notice;
-use craft::ui::primitives::{HAlign, IconSpec};
-use craft::ui::runtime::env::{Label, with_env};
+use craft::ui::runtime::env::Label;
 use craft::ui::runtime::inspect;
 use craft::ui::style::{SurfaceKind, TypeRole};
 use egui::Ui;
@@ -110,6 +102,21 @@ pub(crate) struct BackstageState {
     pub(crate) personal: Option<PersonalListing>,
     /// The New page's search text.
     pub(crate) query: String,
+    /// Whether a document has been on screen in this window: File then offers Back (to it). On the start screen
+    /// shown at launch there is nothing to go back to, so it doesn't.
+    pub(crate) seen_document: bool,
+}
+
+/// Notes, each pass, that the document (not File) is on screen.
+pub(crate) fn note_document_shown(app: &mut WordApp) {
+    if !app.ui.backstage && app.has_document() {
+        app.backstage_state.seen_document = true;
+    }
+}
+
+/// Whether File was opened from a document that is still open, so Back has somewhere to go.
+pub(crate) fn came_from_document(app: &WordApp) -> bool {
+    app.has_document() && app.backstage_state.seen_document
 }
 
 impl BackstageState {
@@ -160,7 +167,9 @@ fn activated<K, E>(events: Vec<CollectionEvent<K, E>>) -> Vec<K> {
 #[derive(Default)]
 struct MenuChoice {
     page: RefCell<Option<&'static str>>,
+    new_document: RefCell<bool>,
     about: Cell<bool>,
+    back: Cell<bool>,
     discord: Cell<bool>,
 }
 
@@ -170,6 +179,7 @@ pub(crate) fn show(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     let ctx = ui.ctx().clone();
     // No document open (#1129): only the pages that open or create one, and Options.
     let has_document = app.has_document();
+    let can_go_back = came_from_document(app);
     if !has_document && !works_without_document(&app.ui.backstage_page) {
         app.ui.backstage_page = "home".into();
     }
@@ -194,7 +204,7 @@ pub(crate) fn show(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     let show_discord = app.ui.show_discord;
     // The row starts at the reading start, so the side menu is at the right in a mirrored interface.
     let _ = Row::new().fill().show(ui, |ui, _| {
-        side_menu(ui, band, &current, has_document, show_discord, &choice);
+        side_menu(ui, band, &current, has_document, can_go_back, show_discord, &choice);
         let print = current == "print";
         // Stacked rows' spacing between a page's controls, as production's (Browse… over Browse in Quill…).
         // The page stands on the window's background (production's `t.ribbon`, #f9f9f9 light), not the white panel,
@@ -211,6 +221,15 @@ pub(crate) fn show(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     });
     if let Some(id) = choice.page.take() {
         go_to_page(app, id, &ctx);
+    }
+    if choice.back.get() {
+        let _ = app.run("ui.backstage", json!({"value": false}));
+        app.canvas.focus_page(&ctx);
+    }
+    if choice.new_document.take() {
+        let _ = app.run("file.new", json!({"template": "blank"}));
+        app.ui.backstage = false;
+        app.canvas.focus_page(&ctx);
     }
     if choice.about.get() {
         let _ = crate::dialogs::open(app, "about", &json!({}));
@@ -243,82 +262,69 @@ fn page_body(ui: &mut Ui, app: &mut WordApp, page: &str) {
 /// The side menu: Back, one button per page (the page buttons are one inspected region, from which
 /// the keytips take their rects), then About and the community link unless the user turned the
 /// community button off, as the title bar's pill does.
-fn side_menu(ui: &mut Ui, band: f32, current: &str, has_document: bool, show_discord: bool, choice: &MenuChoice) {
+fn side_menu(ui: &mut Ui, band: f32, current: &str, has_document: bool, can_go_back: bool, show_discord: bool, choice: &MenuChoice) {
     // At least the side menu's width and as tall as the window, About at its foot (production's 200 pt full-height
     // rail); its rows are the side menu place's (production's 38 pt rows of 14 pt names).
+    // The suite's side bar (as Fireside's and Fleece's): the window's chrome, not a band of the brand colour, with the
+    // app's mark and name, a New document button, then the pages as rounded rows in the theme's own ink.
     let _ = Stack::new()
         .sizing(Sizing::FillHeight)
         .least_width(LeastWidth::SideMenu)
-        .surface(SurfaceKind::Brand)
+        .surface(SurfaceKind::Chrome)
         .label(label("File"))
         .gap(Gap::None)
         .scroll(Scroll::vertical())
         .header(move |ui, _| {
-            ui.add_space(band);
-            let _ = IconButton::command(IconSpec::svg(IconId::new("chevronLeft")), BackstagePageCommand::Back).show(ui);
-        })
-        // The community link above About, both at the reading start, as production's bottom links: rows of the side
-        // menu place too, so they read in the rail's white ink over the brand colour, not a panel button's dark ink.
-        .footer(move |ui, _| {
-            with_env(
-                ui,
-                |overrides| {
-                    overrides.values.set(ControlPlace::SideMenu);
-                },
-                |ui| footer_links(ui, show_discord, choice),
+            // The side bar's hairline edge toward the page, as Plot's.
+            let edge = ui.max_rect();
+            let line = crate::sedge::kit::ink(ui).border;
+            ui.painter().with_clip_rect(ui.ctx().content_rect()).line_segment(
+                [egui::pos2(edge.right() + 0.5, ui.ctx().content_rect().top()), egui::pos2(edge.right() + 0.5, ui.ctx().content_rect().bottom())],
+                egui::Stroke::new(1.0, line),
             );
+            ui.add_space(band);
+            // Back only when File was opened from a document: the start screen at launch has nowhere to go back to.
+            if can_go_back && crate::sedge::start::side_row(ui, "chevronLeft", tl!("Back"), false, true).on_hover_text(tl!("Back (Escape)")).clicked()
+            {
+                choice.back.set(true);
+            } else if !can_go_back {
+                ui.add_space(10.0);
+            }
+            crate::sedge::start::brand(ui);
+            if crate::sedge::start::side_new(ui, tl!("New document")).clicked() {
+                *choice.new_document.borrow_mut() = true;
+            }
+            ui.add_space(12.0);
         })
+        .footer(move |ui, _| footer_links(ui, show_discord, choice))
         .show(ui, |ui, _| {
-            let _ = inspect::record(ui, egui::Id::unique("wordcraft-backstage-pages"), |ui| {
-                // The rows are the side menu place's: production's 38 pt rows of 14 pt names.
-                with_env(
-                    ui,
-                    |overrides| {
-                        overrides.values.set(ControlPlace::SideMenu);
-                    },
-                    |ui| page_rows(ui, current, has_document, choice),
-                );
-            });
+            let _ = inspect::record(ui, egui::Id::unique("wordcraft-backstage-pages"), |ui| page_rows(ui, current, has_document, choice));
         });
 }
 
 /// The side menu's foot: the community link (unless the user turned it off) above About.
 fn footer_links(ui: &mut Ui, show_discord: bool, choice: &MenuChoice) {
-    if show_discord
-        && clicked(
-            &Button::new(label("Discord community"))
-                .id_salt("backstage-discord")
-                .variant(Variant::GHOST)
-                .sizing(Sizing::FillWidth)
-                .align(HAlign::Start)
-                .show(ui),
-        )
-    {
+    ui.spacing_mut().item_spacing.y = 0.0;
+    if show_discord && crate::sedge::start::side_row(ui, "discord", tl!("Discord community"), false, true).clicked() {
         choice.discord.set(true);
     }
-    if clicked(
-        &Button::new(label("About")).id_salt("backstage-about").variant(Variant::GHOST).sizing(Sizing::FillWidth).align(HAlign::Start).show(ui),
-    ) {
+    if crate::sedge::start::side_row(ui, "info", tl!("About"), false, true).clicked() {
         choice.about.set(true);
     }
+    ui.add_space(6.0);
 }
 
 /// The side menu's page rows, one full-width button per page.
 fn page_rows(ui: &mut Ui, current: &str, has_document: bool, choice: &MenuChoice) {
+    ui.spacing_mut().item_spacing.y = 0.0;
     for (id, name, icon) in PAGES {
         // No document open (#1129): Info, Save, Save As, Print and Export are greyed out.
         let on = has_document || works_without_document(id);
-        let row = Button::new(label(name))
-            .id_salt(("backstage-page", id))
-            .icon(crate::icons::id(icon))
-            .variant(Variant::GHOST)
-            .sizing(Sizing::FillWidth)
-            // Icon and name at the reading start of the full-width row, as production's menu.
-            .align(HAlign::Start)
-            .selected(current == id)
-            .enabled(on)
-            .show(ui);
-        if clicked(&row) {
+        if id == "info" {
+            crate::sedge::start::side_caption(ui, tl!("This document"));
+        }
+        let row = crate::sedge::start::side_row(ui, icon, tl!(name), current == id, on);
+        if row.clicked() {
             *choice.page.borrow_mut() = Some(id);
         }
     }

@@ -873,3 +873,18 @@ fn home_has_no_duplicate_new_open_and_add_template_installs_into_personal() {
     let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::remove_dir_all(&source_dir);
 }
+
+/// File shown before any document has been on screen (the start screen at launch, or recovery) has nowhere to go
+/// back to, so it offers no Back; once the document has been shown, File opened from it does.
+#[test]
+fn back_shows_only_when_file_was_opened_from_a_document() {
+    let mut h = file_page(new_app(), "home");
+    assert!(h.query_by_label("Back to the document").is_none(), "no way back before a document was shown");
+    assert!(h.query_by_label("Back").is_none(), "nor the side bar's Back row");
+    h.state_mut().run("ui.backstage", json!({"value": false})).unwrap();
+    h.run_steps(3);
+    h.state_mut().run("ui.backstage", json!({"value": true, "page": "home"})).unwrap();
+    h.run_steps(4);
+    assert!(h.query_by_label("Back to the document").is_some(), "File opened from the document leads back to it");
+    assert!(h.query_by_label("Back").is_some());
+}

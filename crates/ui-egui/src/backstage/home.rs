@@ -7,8 +7,12 @@ use craft::ui::shell::{RecentFile, RecentList, RecentSort, RecentView, StartActi
 use egui::Ui;
 use serde_json::json;
 
+use craft::ui::primitives::{Priority, TextureState, ThumbRequest};
+use craft::ui::shell::ThumbKey;
+
 use super::{HOME_TEMPLATES, TEMPLATES, TemplateThumbs, error_line, heading, label, open_recent, thumbs};
 use crate::WordApp;
+use crate::sedge::start;
 
 /// The recent documents as the framework lists them: the app's paths, each named by its file name.
 fn recent_files(app: &WordApp) -> Vec<RecentFile> {
@@ -29,7 +33,7 @@ pub(super) fn template_cards(list: &[(&str, &str)]) -> Vec<Template> {
 
 /// Runs what the user did on a start screen or recent list. A failed open stays on the page as its
 /// error (`BackstageState::open_error`); a later success clears it.
-fn run_actions(app: &mut WordApp, ctx: &egui::Context, actions: Vec<StartAction>) {
+pub(crate) fn run_actions(app: &mut WordApp, ctx: &egui::Context, actions: Vec<StartAction>) {
     for action in actions {
         match action {
             StartAction::New | StartAction::MoreTemplates => app.ui.backstage_page = "new".into(),
@@ -122,25 +126,51 @@ pub(super) fn open(ui: &mut Ui, app: &mut WordApp) {
     run_actions(app, &ctx, out.actions);
 }
 
-/// Quill's start screen body: the templates (with page previews) and the recent documents, without the greeting;
-/// the Sedge start page draws its own title above it (`crate::sedge::start`).
+/// Quill's start screen body, in Plot's look: a row of template cards (each a rounded card with the top of the
+/// template's first page) under `title` with a link to all of them on New, then the recent documents in a rounded
+/// box. The Sedge start page draws its own greeting above it (`crate::sedge::start`).
 pub(crate) fn start_body(ui: &mut Ui, app: &mut WordApp, title: &str) {
     let ctx = ui.ctx().clone();
     if let Some(error) = app.backstage_state.open_error.clone() {
         error_line(ui, &error);
     }
-    let recent = recent_files(app);
-    let cards = template_cards(&TEMPLATES);
+    if start::section(ui, title, Some(tl!("All templates"))) {
+        app.ui.backstage_page = "new".into();
+    }
     let store = thumbs::store(&ctx);
     let source = TemplateThumbs { region: app.session.region() };
-    let (mut view, mut sort) = (RecentView::List, RecentSort::Opened);
-    let out = StartScreen::new(Bind::bound(&mut view), Bind::bound(&mut sort), &recent)
-        .layout(StartLayout::Greeting)
-        .title(label(title))
-        .templates(&cards)
-        .max_recent(app.ui.recent_shown())
-        .thumbnails(&store, &source)
-        .show_actions(false)
-        .show(ui);
-    run_actions(app, &ctx, out.actions);
+    let (cols, _) = start::card_fit(ui.available_width(), 160.0, 220.0);
+    // The cards share the row's width when there are fewer templates than room for them.
+    let cols = cols.min(TEMPLATES.len()).max(1);
+    let w = ((ui.available_width() - 4.0 - start::CARD_GAP * (cols as f32 - 1.0)) / cols as f32).clamp(1.0, 240.0);
+    let mut chosen = None;
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = egui::vec2(start::CARD_GAP, 18.0);
+        for (i, (name, id)) in TEMPLATES.iter().take(cols).enumerate() {
+            let caption = if i == 0 { tl!("Start from nothing") } else { tl!("Template") };
+            let key = ThumbKey::Template((*id).to_string());
+            let shown = crate::i18n::tc("template", name).to_string();
+            let response = start::card(ui, &shown, caption, w, |painter, rect| {
+                let request = ThumbRequest::for_cell(rect.width().max(rect.height()), ctx.pixels_per_point());
+                match store.state(&ctx, &source, &key, &request, Priority::VISIBLE) {
+                    TextureState::Ready(tex) | TextureState::Loading { stand_in: Some(tex), .. } => {
+                        painter.image(tex.id, rect, tex.uv(), egui::Color32::WHITE);
+                    }
+                    _ => {
+                        painter.rect_filled(rect, 0.0, egui::Color32::WHITE);
+                    }
+                }
+            });
+            if response.clicked() {
+                chosen = Some(*id);
+            }
+        }
+    });
+    if let Some(id) = chosen {
+        run_actions(app, &ctx, vec![StartAction::UseTemplate(id.into())]);
+    }
+    ui.add_space(30.0);
+    let _ = start::section(ui, tl!("Recent"), None);
+    let actions = start::recent_box(ui, &app.ui.recent, app.ui.recent_shown());
+    run_actions(app, &ctx, actions);
 }
