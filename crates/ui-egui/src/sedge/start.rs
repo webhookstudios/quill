@@ -317,6 +317,19 @@ pub(crate) fn side_caption(ui: &mut Ui, text: &str) {
 /// The response of `rect` under `id`. The framework lays some regions out twice in a frame (a measuring run, then the
 /// shown one) with the same ids; only the shown run senses clicks, so the two never clash.
 fn interact(ui: &mut Ui, rect: Rect, id: egui::Id, sense: Sense) -> egui::Response {
-    let measuring = ui.is_sizing_pass() || !ui.is_visible();
-    ui.interact(rect, id, if measuring { Sense::hover() } else { sense })
+    let measuring = ui.is_sizing_pass() || !ui.is_visible() || craft::ui::runtime::measure::active(ui.ctx());
+    let mut resp = ui.interact(rect, id, if measuring { Sense::hover() } else { sense });
+    // The side bar's container keeps egui's click from its rows (the press goes to the container), so a primary click
+    // released over the row, with no window, menu or dialog above it there, counts as the row's click too.
+    if !measuring && sense.senses_click() && ui.is_enabled() && !resp.clicked() {
+        let clip = ui.clip_rect().intersect(rect);
+        let released = ui.input(|i| i.pointer.primary_clicked().then(|| i.pointer.interact_pos()).flatten());
+        if let Some(pos) = released
+            && clip.contains(pos)
+            && ui.ctx().layer_id_at(pos) == Some(ui.layer_id())
+        {
+            resp.flags |= egui::response::Flags::CLICKED;
+        }
+    }
+    resp
 }
