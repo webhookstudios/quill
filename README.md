@@ -17,6 +17,7 @@
 
 <p align="center">
   <a href="#the-sedge-interface">Interface</a> ·
+  <a href="#what-quill-adds">What Quill adds</a> ·
   <a href="#why-quill">Why Quill</a> ·
   <a href="#what-works-today">Capabilities</a> ·
   <a href="#quick-start">Quick start</a> ·
@@ -26,14 +27,40 @@
   <a href="#license-and-credits">License and credits</a>
 </p>
 
+<p align="center">
+  <img src="docs/images/editor.png" width="860" alt="Quill editing a handbook: the title bar, the one-row format bar, the icon rail on the left and the page with its ruler">
+</p>
+
 ## The Sedge interface
 
-Quill uses the **Sedge** workspace — a calm, typography-led interface built around the page:
+Quill uses **Sedge**, the shared look of the Webhook Studios apps, built around the page:
 
-- **Start screen.** Pick up recent documents, open a file, start from templates, or adjust preferences from the opening view.
-- **Quiet single-row top bar.** Keeps essential document actions, search, export, and layout/review controls out of the page's way.
-- **Collapsible right side panel.** Houses the **Inspector**, **Review**, **Library**, and **Assistant** tools, folded away until you need them.
-- **Light and dark themes.** Full dark and light interface and paper options, plus configurable UI sizing and system-language support.
+- **Title bar.** Undo and Redo, the document's name with its save state, Find, Comments, Export and the main menu.
+- **Format bar.** One row for the paragraph style, font, size, bold, italic, colors, alignment, lists and indents, links, tables, pictures and comments.
+- **Icon rail and side panels.** Assistant, Templates, Format, Blocks, Styles, Insert, Design, Decorative text, References, Book layout, Draw, Review, Mailings, View and Accessibility each open a panel of cards, rows and switches beside the page. A table, picture, shape, chart, diagram, equation or header adds its own panel while it is selected. The page keeps the whole window until you open one.
+- **Start screen.** Recent documents, templates and quick actions, in the same look as the other Webhook Studios apps.
+- **Twelve themes**, each light and dark, previewed as you hover them, and shared with the other Webhook Studios apps if you like.
+
+<p align="center">
+  <img src="docs/images/design-panel.png" width="860" alt="The Design panel beside the page, with whole-document looks shown as cards with their fonts and colors">
+</p>
+
+## What Quill adds
+
+Quill started from WordCraft's document engine (its layout, file formats and commands) and is its own app on top. What you see and touch is new:
+
+- **A new interface.** The Sedge title bar, format bar and side panels replace the ribbon; every old ribbon tab lives on as a panel.
+- **Assistant.** Ask about the open document or have it make changes, with your own Claude key, another service or a model on your own computer. Every change is shown first and undoes in one step.
+- **Design panel.** Whole-document looks with heading and body fonts and color palettes, plus your own.
+- **Blocks.** Ready-made sections with live previews: click to add one at the cursor, or drag it onto the page.
+- **Styles you can see.** Each quick style is shown in its own font, size and color.
+- **Book layout.** One panel sets a manuscript up for print the way self-published books are usually sent in: trim size, mirrored margins, chapters that open on a right-hand page, running heads and page numbers.
+- **Decorative text.** Sixteen headline looks, with the cursor following curved and arched text as you edit.
+- **Your templates.** Add several at once, turn documents into templates, give each an icon, and remove the ones you no longer use.
+- **Charts from your spreadsheets.** Pick cells from a workbook to fill a chart.
+- **Setup and Help.** A short welcome on first run, and searchable guides on the rail.
+- **Shared themes.** Pick a theme in Quill and every Webhook Studios app that follows it changes too.
+- **Its own icons, app icon and installers** for Windows, Mac and Linux.
 
 ## Why Quill
 
