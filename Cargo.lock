@@ -6139,7 +6139,7 @@ dependencies = [
 
 [[package]]
 name = "quill"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "craft",
  "craft-proof",
@@ -6162,7 +6162,7 @@ dependencies = [
 
 [[package]]
 name = "quill-cli"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "craft-zip",
  "image",
@@ -6179,11 +6179,11 @@ dependencies = [
 
 [[package]]
 name = "quill-control-key"
-version = "1.0.1"
+version = "1.0.2"
 
 [[package]]
 name = "quill-doc"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "base64 0.23.1",
  "craft-codepage",
@@ -6199,7 +6199,7 @@ dependencies = [
 
 [[package]]
 name = "quill-docbin"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "cfb",
  "craft-doc-binary",
@@ -6211,7 +6211,7 @@ dependencies = [
 
 [[package]]
 name = "quill-docx"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "base64 0.23.1",
  "cfb",
@@ -6230,7 +6230,7 @@ dependencies = [
 
 [[package]]
 name = "quill-engine"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "cfb",
  "chrono",
@@ -6268,7 +6268,7 @@ dependencies = [
 
 [[package]]
 name = "quill-fonts"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "brotli-decompressor 5.0.3",
  "harfrust 0.13.3",
@@ -6283,7 +6283,7 @@ dependencies = [
 
 [[package]]
 name = "quill-formats"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "chardetng",
  "chrono",
@@ -6313,7 +6313,7 @@ dependencies = [
 
 [[package]]
 name = "quill-geom"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "craft-image-codecs",
  "craft-tiff",
@@ -6323,7 +6323,7 @@ dependencies = [
 
 [[package]]
 name = "quill-layout"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "craft-metafile",
  "craft-proof",
@@ -6343,7 +6343,7 @@ dependencies = [
 
 [[package]]
 name = "quill-mcp"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "craft",
  "craft-mcp-server",
@@ -6357,7 +6357,7 @@ dependencies = [
 
 [[package]]
 name = "quill-pdf"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "chrono",
  "craft-metafile",
@@ -6378,7 +6378,7 @@ dependencies = [
 
 [[package]]
 name = "quill-render"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "craft-metafile",
  "image",
@@ -6392,7 +6392,7 @@ dependencies = [
 
 [[package]]
 name = "quill-ui-egui"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "cfb",
  "chrono",
@@ -6426,7 +6426,7 @@ dependencies = [
 
 [[package]]
 name = "quill-web"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "craft",
  "eframe",
@@ -6446,7 +6446,7 @@ dependencies = [
 
 [[package]]
 name = "quill-zotero"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "log",
  "proptest",
@@ -9559,7 +9559,7 @@ checksum = "9440ea3e5aeabb0ac63af70daf835274065238cdd0cec83418f417eae38bacee"
 
 [[package]]
 name = "xtask"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "serde_json",
 ]
