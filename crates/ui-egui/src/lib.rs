@@ -389,6 +389,8 @@ pub struct WordApp {
     pub(crate) settings: Option<craft::settings::SharedSettings<prefs::Prefs>>,
     /// What the settings store reported at load and at each save, for the status line and the notices.
     pub(crate) settings_notices: craft::ui::notices::SettingsNoticeState,
+    /// The shared theme across the Sedge apps (`sedge::theme_follow`).
+    pub(crate) theme_follow: crate::sedge::theme_follow::ThemeFollow,
     /// The app's commands as the keymap knows them, and the registry they were built from
     /// ([`WordApp::catalog`]).
     pub(crate) command_catalog: Option<(std::sync::Arc<quill_engine::Registry>, craft::ui::runtime::commands::AppCatalog)>,

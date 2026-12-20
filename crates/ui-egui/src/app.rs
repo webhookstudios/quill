@@ -159,6 +159,7 @@ impl WordApp {
             host: std::sync::Arc::new(craft::host::Host::builder(super::APP).i18n(i18n::catalogs()).lang(craft::i18n::Lang::EN).build()),
             settings: None,
             settings_notices: Default::default(),
+            theme_follow: Default::default(),
             command_catalog: None,
             command_catalog_mac: cfg!(target_os = "macos"),
             command_catalog_lang: "",
@@ -439,6 +440,7 @@ impl WordApp {
             ctx.request_repaint_after(wait);
         }
         self.report_dirty();
+        self.shared_theme_step(ctx);
         self.save_prefs_step(ctx);
     }
 

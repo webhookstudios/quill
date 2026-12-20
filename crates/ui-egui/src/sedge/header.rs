@@ -98,6 +98,7 @@ fn trailing(app: &mut WordApp, ui: &mut Ui) {
     let opener = IconButton::new(IconId::new("more")).label(tl!("Main menu").to_string()).tooltip(tl!("Main menu").to_string()).show(ui);
     let palette = app.ui.palette.clone();
     let appearance = app.ui.theme.code();
+    let follow = app.follow_state();
     Menu::new(tl!("Main menu").to_string()).opened_by(&opener.response, Trigger::Click).show(ui, |ui, _| {
         Menu::submenu_row(ui, tl!("Theme").to_string(), |ui, _| {
             let dark = ui.visuals().dark_mode;
@@ -109,6 +110,21 @@ fn trailing(app: &mut WordApp, ui: &mut Ui) {
                 // The highlighted theme shows beside the menu as a small picture of the app.
                 if out.active {
                     super::theme_preview::show(ui.ctx(), id, label, dark, out.response.rect);
+                }
+            }
+            if let Some((on, following, grove)) = follow {
+                Divider::horizontal().show(ui);
+                let count = match following {
+                    0 | 1 => tl!("Only Quill so far").to_string(),
+                    n => crate::i18n::fmt(tl!("{count} apps follow it"), &[("count", &n.to_string())]),
+                };
+                MenuItem::command(CommandRef::with_params("ui.followShared", json!({"value": !on})))
+                    .label(tl!("Apply to all apps").to_string())
+                    .check(on)
+                    .detail(if on { count } else { tl!("Quill keeps its own look").to_string() })
+                    .show(ui);
+                if grove {
+                    MenuItem::command(CommandRef::new("ui.openGrove")).label(tl!("Manage in Grove…").to_string()).show(ui);
                 }
             }
         });

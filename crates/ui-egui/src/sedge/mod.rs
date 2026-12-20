@@ -18,9 +18,12 @@ pub(crate) mod local_models;
 mod rail;
 mod references;
 mod setup;
+/// The shared theme (copied from sedge-design/rust/shared.rs).
+pub(crate) mod shared;
 mod sheet_picker;
 pub(crate) mod start;
 mod templates_modal;
+pub(crate) mod theme_follow;
 mod theme_preview;
 mod tools;
 

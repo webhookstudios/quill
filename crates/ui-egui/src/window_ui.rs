@@ -141,6 +141,7 @@ impl WordApp {
             host: _,
             settings: _,
             settings_notices: _,
+            theme_follow: _,
             command_catalog: _,
             command_catalog_mac: _,
             command_catalog_lang: _,

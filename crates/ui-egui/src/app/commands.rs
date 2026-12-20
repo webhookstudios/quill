@@ -1031,6 +1031,23 @@ impl WordApp {
                 }
                 Ok(json!({"open": self.ui.setup_open, "done": self.ui.setup_done}))
             }
+            "ui.followShared" => {
+                // "Apply to all apps": `value` true makes Quill follow the theme shared by the Sedge apps (and
+                // makes Quill's look the shared one), false keeps Quill's look its own; no value reads it.
+                match p.get("value") {
+                    None => {}
+                    Some(Value::Bool(on)) => self.set_follow_shared(*on),
+                    Some(_) => return Some(Err("`value` must be true or false".into())),
+                }
+                match self.follow_state() {
+                    Some((on, following, _)) => Ok(json!({"follow": on, "following": following})),
+                    None => Err("the shared theme starts with the saved settings; this window has none".into()),
+                }
+            }
+            "ui.openGrove" => {
+                // Opens Grove on its Appearance page, where every app's theme is set.
+                if crate::sedge::shared::open_grove() { Ok(json!({"opened": true})) } else { Err("Grove isn't installed".into()) }
+            }
             "ui.formatSide" => {
                 // Which edge the side bar sits on: `value` "left" or "right"; no value reads it.
                 match p.get("value").map(|v| v.as_str()) {
@@ -1388,6 +1405,8 @@ pub(crate) fn works_without_document(id: &str) -> bool {
             | "ui.dark"
             | "ui.theme"
             | "ui.palette"
+            | "ui.followShared"
+            | "ui.openGrove"
             | "ui.interfaceSize"
             | "ui.resetInterfaceSize"
             | "ui.animations"
