@@ -343,11 +343,10 @@ fn the_asian_box_names_the_face_cjk_text_gets_even_for_a_font_latin_text_uses() 
     assert_eq!(a.east_asian_font_box_warning(gone, "JetBrains Mono"), want);
 }
 
-/// The whole app at `width` × 700 with the interface at `percent`, Discord shown, a selection over a document with
+/// The whole app at `width` × 700 with the interface at `percent`, a selection over a document with
 /// Track Changes on, past the frames the fonts need.
 fn narrow_harness(width: f32, percent: u16) -> egui_kittest::Harness<'static, WordApp> {
     let mut a = WordApp::new(quill_engine::Session::new(quill_doc::Document::from_text("Several words here")), crate::Services::default());
-    a.ui.show_discord = true;
     a.run("ui.interfaceSize", json!({"percent": percent})).unwrap();
     a.run("review.trackChanges", json!({"value": true})).unwrap();
     a.run("select.all", json!({})).unwrap();

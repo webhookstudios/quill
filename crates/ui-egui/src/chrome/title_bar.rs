@@ -1,4 +1,4 @@
-//! The title bar: AutoSave, the Quick Access Toolbar, the document title, search, community and account.
+//! The title bar: AutoSave, the Quick Access Toolbar, the document title, search and account.
 
 use std::cell::RefCell;
 
@@ -232,26 +232,10 @@ fn qat_menu(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
     out.response.rect
 }
 
-/// Search, the community button and the account, at the end of the bar; returns the rect they took. In a narrow
-/// window they give way by `step` (#5886, as the old bar's fit): at 1 the Discord button drops its label, at 2 the
-/// search shows its magnifier alone as well.
+/// Search and the account, at the end of the bar; returns the rect they took. In a narrow window
+/// search gives way by `step` (#5886, as the old bar's fit): at 2 it shows its magnifier alone.
 fn trailing(app: &mut WordApp, ui: &mut Ui, step: usize) -> Option<egui::Rect> {
     let mut rects = vec![super::search::show(app, ui, step >= 2)];
-    if app.ui.show_discord {
-        let tip = TooltipSpec::new(tl!("Join the ArtCraft community on Discord").to_string());
-        let clicked = if step >= 1 {
-            let out = IconButton::new(IconId::new("discord")).label(tl!("Discord").to_string()).tooltip(tip).show(ui);
-            rects.push(out.response.rect);
-            out.response.clicked()
-        } else {
-            let out = Button::new(tl!("Discord").to_string()).icon(IconId::new("discord")).tooltip(tip).show(ui);
-            rects.push(out.response.rect);
-            out.clicked()
-        };
-        if clicked {
-            let _ = app.run("ui.discord", json!({}));
-        }
-    }
     let initials: String = app.session.user_initials().chars().take(2).collect();
     let out = Avatar::new(app.session.author.clone())
         .initials(initials)

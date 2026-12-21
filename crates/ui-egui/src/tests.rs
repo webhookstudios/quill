@@ -2011,7 +2011,7 @@ fn the_default_app_button_shows_only_with_the_hosts_hook() {
             a,
         );
         h.run_steps(4);
-        assert!(h.query_by_label("Show the community button in the title bar").is_some(), "hook {hook}: the Options page rendered");
+        assert!(h.query_by_label("Show the mini toolbar when text is selected").is_some(), "hook {hook}: the Options page rendered");
         // The framework's button and the row that holds it can both carry the label.
         assert_eq!(h.query_all_by_label(LABEL).next().is_some(), hook, "hook {hook}: the button");
         if hook {

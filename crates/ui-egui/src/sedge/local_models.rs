@@ -15,6 +15,7 @@ use egui::{Color32, RichText, Sense, Ui};
 use crate::WordApp;
 
 /// Where the model runner answers on this computer.
+#[cfg(not(target_arch = "wasm32"))]
 const RUNNER: &str = "http://localhost:11434";
 
 /// A model offered in the download window: its name in the runner, the name shown, what it is good for, about how big
@@ -151,6 +152,7 @@ fn agent(timeout: Option<u64>) -> ureq::Agent {
 }
 
 /// Why the runner couldn't be reached, in words the user can act on.
+#[cfg(not(target_arch = "wasm32"))]
 fn unreachable() -> String {
     tl!("Local models need Ollama, the free app that runs them. Install it or start it, then choose Check again.").to_string()
 }
@@ -190,10 +192,12 @@ fn capabilities(id: &str) -> Vec<String> {
 
 /// How much text the model holds at once (prompt and reply together). The runner's own default is small, and the
 /// Assistant's instructions, tools and a document fill it before the model can answer, so it asks for more.
+#[cfg(not(target_arch = "wasm32"))]
 const ROOM: u32 = 20_480;
 
 /// The longest reply a model on this computer may write. A small model can otherwise repeat itself until the room
 /// is full, which takes minutes; this is plenty for a short answer or a batch of proposed changes.
+#[cfg(not(target_arch = "wasm32"))]
 const MOST: u32 = 6_144;
 
 /// One Assistant request to a model on this computer, through the runner's own chat (which, unlike its
@@ -351,19 +355,29 @@ pub(crate) fn chat(body: &serde_json::Value) -> Result<serde_json::Value, String
 }
 
 /// Most steps on one question before the model is asked to stop and sum up.
+#[cfg(not(target_arch = "wasm32"))]
 const MOST_TURNS: usize = 24;
 /// Most failed changes on one question before the model is stopped.
+#[cfg(not(target_arch = "wasm32"))]
 const MOST_FAILURES: usize = 10;
 /// Most parts the model is told to carry on through by itself; after that it may ask the user.
+#[cfg(not(target_arch = "wasm32"))]
 const MOST_PARTS: usize = 8;
+#[cfg(not(target_arch = "wasm32"))]
 const CARRY_ON: &str = "If anything I asked for is still missing, carry on with it now, the same way, with propose_changes, without asking me. If everything I asked for is done, don't add extras: just sum up what you did in one or two sentences.";
+#[cfg(not(target_arch = "wasm32"))]
 const DO_IT: &str = "Go ahead and do it now with propose_changes, one small part at a time.";
+#[cfg(not(target_arch = "wasm32"))]
 const SMALLER: &str = "Try again with a smaller change: just the next part, with a few steps, using only the commands named in your instructions.";
+#[cfg(not(target_arch = "wasm32"))]
 const NO_ANSWER: &str =
     "You didn't answer. Carry on: do the next part with propose_changes, or if everything is done, sum up in one or two sentences.";
+#[cfg(not(target_arch = "wasm32"))]
 const NO_STEPS: &str = "Error: that proposal had no steps, so it would change nothing. Propose the next part again with its steps listed.";
+#[cfg(not(target_arch = "wasm32"))]
 const ALREADY_DONE: &str =
     "That change is already in place; don't make it again. Go on with the next part, or if everything is done, sum up in one or two sentences.";
+#[cfg(not(target_arch = "wasm32"))]
 const WRAP_UP: &str = "Stop here. In one or two sentences, say what you did and what is left to do.";
 
 /// One request to the runner's chat; the answer as the runner gives it, or an error in words the user can act on.
@@ -404,6 +418,7 @@ fn ask_runner(model: &str, messages: &[serde_json::Value], tools: &serde_json::V
 }
 
 /// Whether a reply offers to do more ("Would you like me to continue?") instead of doing it.
+#[cfg(not(target_arch = "wasm32"))]
 fn offers_more(text: &str) -> bool {
     let l = text.to_lowercase();
     [
@@ -426,6 +441,7 @@ fn offers_more(text: &str) -> bool {
 }
 
 /// Whether a reply only says what the model is about to do ("I'll create…", "Let me…") without doing it.
+#[cfg(not(target_arch = "wasm32"))]
 fn announces(text: &str) -> bool {
     let l = text.to_lowercase();
     !l.contains('?') && ["i'll ", "i will ", "let me ", "let's ", "i'm going to ", "i am going to "].iter().any(|p| l.contains(p))
@@ -433,6 +449,7 @@ fn announces(text: &str) -> bool {
 
 /// `text` read as a JSON list or object, also when a small model wrote it the Python way (single quotes,
 /// `True`/`False`/`None`); `None` when it is neither.
+#[cfg(not(target_arch = "wasm32"))]
 fn loose_json(text: &str) -> Option<serde_json::Value> {
     let t = text.trim();
     let strict = serde_json::from_str::<serde_json::Value>(t).ok();
@@ -445,6 +462,7 @@ fn loose_json(text: &str) -> Option<serde_json::Value> {
 
 /// propose_changes' arguments in the shape the Assistant reads: a change that is a bare step (an action or command
 /// with no steps of its own, as small models sometimes send) is gathered with the other bare steps into one change.
+#[cfg(not(target_arch = "wasm32"))]
 fn tidy_changes(mut args: serde_json::Value) -> serde_json::Value {
     use serde_json::{Map, Value, json};
     // The flat shape: a summary and the steps, as one change.
@@ -511,6 +529,7 @@ fn tidy_changes(mut args: serde_json::Value) -> serde_json::Value {
 /// The tools with propose_changes made flatter for a small model: a summary and one list of steps, instead of
 /// changes that each hold their own steps. Small models often lose a bracket in the deeper shape, which makes the whole
 /// proposal unreadable. `tidy_changes` turns the flat shape back into the one the app reads.
+#[cfg(not(target_arch = "wasm32"))]
 fn flat_tools(tools: &serde_json::Value) -> serde_json::Value {
     use serde_json::{Value, json};
     let list: Vec<Value> = tools
@@ -538,12 +557,14 @@ fn flat_tools(tools: &serde_json::Value) -> serde_json::Value {
 }
 
 /// What makes two proposals the same: their summary (ignoring case and spacing) or their steps.
+#[cfg(not(target_arch = "wasm32"))]
 fn proposal_key(flat: &serde_json::Value) -> String {
     let summary = flat["summary"].as_str().unwrap_or_default().split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
     if summary.is_empty() { flat["steps"].to_string() } else { summary }
 }
 
 /// A proposal in the flat shape: its summary and all its steps in one list.
+#[cfg(not(target_arch = "wasm32"))]
 fn flatten(args: serde_json::Value) -> serde_json::Value {
     use serde_json::{Value, json};
     let Some(changes) = args.get("changes").and_then(Value::as_array) else { return args };
@@ -553,6 +574,7 @@ fn flatten(args: serde_json::Value) -> serde_json::Value {
 
 /// Where the model stands on the user's latest question: its steps since, the parts applied, its failed changes, and
 /// whether the last result failed or was a rejection.
+#[cfg(not(target_arch = "wasm32"))]
 #[derive(Debug, Default)]
 struct Tally {
     turns: usize,
@@ -563,6 +585,7 @@ struct Tally {
     last_error: String,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Tally {
     fn of(messages: &[serde_json::Value]) -> Self {
         // Newest first, back to the user's latest message.
@@ -584,6 +607,7 @@ impl Tally {
 }
 
 /// Whether a reply is the model's own tool list echoed back (a list of function definitions) rather than an answer.
+#[cfg(not(target_arch = "wasm32"))]
 fn echoes_tools(text: &str) -> bool {
     let t = text.trim();
     let t = t.strip_prefix("```json").or_else(|| t.strip_prefix("```")).map_or(t, |r| r.trim_end().trim_end_matches("```")).trim();
@@ -597,6 +621,7 @@ fn echoes_tools(text: &str) -> bool {
 }
 
 /// A reply without Markdown's emphasis and heading marks, which the Assistant shows as plain text.
+#[cfg(not(target_arch = "wasm32"))]
 fn plain(text: &str) -> String {
     text.lines()
         .map(|l| {
@@ -610,6 +635,7 @@ fn plain(text: &str) -> String {
 
 /// A tool call's arguments with the parts that should be lists or objects (`changes`, `steps`, `params`) read from
 /// text when a small model wrote them as text, as Llama 3.2 does. Other text, such as the words to insert, is kept.
+#[cfg(not(target_arch = "wasm32"))]
 fn unstring(v: serde_json::Value) -> serde_json::Value {
     use serde_json::Value;
     match v {
@@ -633,6 +659,7 @@ fn unstring(v: serde_json::Value) -> serde_json::Value {
 
 /// Tool calls written out as text, as `{"name": …, "arguments"|"parameters": {…}}` (alone, in a list, or in a code
 /// fence), when every one names one of `names`; `None` when the text is anything else.
+#[cfg(not(target_arch = "wasm32"))]
 fn written_calls(text: &str, names: &[&str]) -> Option<Vec<serde_json::Value>> {
     use serde_json::{Value, json};
     let t = text.trim();
@@ -661,11 +688,6 @@ fn written_calls(text: &str, names: &[&str]) -> Option<Vec<serde_json::Value>> {
         })
         .collect::<Option<Vec<_>>>()?;
     (!calls.is_empty()).then_some(calls)
-}
-
-#[cfg(target_arch = "wasm32")]
-pub(crate) fn chat(_body: &serde_json::Value) -> Result<serde_json::Value, String> {
-    Err(tl!("The Assistant is only available in the desktop app.").to_string())
 }
 
 #[cfg(target_arch = "wasm32")]

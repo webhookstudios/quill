@@ -216,8 +216,7 @@ pub(super) fn developer(row: &mut RibbonRow<'_>, app: &mut WordApp) {
 }
 
 /// The Help tab.
-pub(super) fn help(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    let show_discord = app.ui.show_discord;
+pub(super) fn help(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
     row.group(RibbonGroup::new("help.help", tl!("Help").to_string(), IconId::new("help").into()), |ui| {
         Button::command(CommandRef::with_params("ui.dialog", json!({"name": "about"})))
             .label(tl!("Help").to_string())
@@ -229,13 +228,6 @@ pub(super) fn help(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .icon(IconId::new("checkForUpdates"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
-        if show_discord {
-            Button::command(CommandRef::new("ui.discord"))
-                .label(tl!("Community\nDiscord").to_string())
-                .icon(IconId::new("discord"))
-                .arrangement(Arrangement::Stacked)
-                .show(ui);
-        }
     });
     row.group(RibbonGroup::new("help.agents", tl!("Agents").to_string(), IconId::new("macros").into()), |ui| {
         Button::command(CommandRef::with_params("ui.dialog", json!({"name": "commands"})))

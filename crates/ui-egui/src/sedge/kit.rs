@@ -116,11 +116,22 @@ pub(crate) fn icon_at(ui: &mut Ui, id: IconId, center: egui::Pos2, side: f32) {
     Icon::new(id.into()).show(&mut child);
 }
 
+/// True during `craft`'s measuring / sizing pass, where raw `egui` widgets must sense only hover
+/// so the measuring pass and painted pass do not clash widget IDs.
+pub(crate) fn measuring(ui: &Ui) -> bool {
+    ui.is_sizing_pass() || !ui.is_visible() || craft::ui::runtime::measure::active(ui.ctx())
+}
+
+fn click_sense(ui: &Ui) -> Sense {
+    if measuring(ui) { Sense::hover() } else { Sense::click() }
+}
+
 /// A tile: a bordered card with an icon over its label. `on` marks the chosen one.
 fn tile(ui: &mut Ui, rect: Rect, icon: &'static str, label: &str, tip: &str, on: bool) -> Response {
     let k = ink(ui);
-    let response = ui.allocate_rect(rect, Sense::click());
-    let response = if tip.is_empty() { response } else { response.on_hover_text(tip) };
+    let measuring = measuring(ui);
+    let response = ui.allocate_rect(rect, click_sense(ui));
+    let response = if measuring || tip.is_empty() { response } else { response.on_hover_text(tip) };
     let fill = if on {
         k.soft
     } else if response.hovered() {
@@ -140,7 +151,9 @@ fn tile(ui: &mut Ui, rect: Rect, icon: &'static str, label: &str, tip: &str, on:
     job.wrap.overflow_character = Some('…');
     let galley = ui.painter().layout_job(job);
     ui.painter().galley(egui::pos2(rect.center().x, rect.top() + 32.0), galley, k.text);
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    if !measuring {
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    }
     response
 }
 
@@ -186,7 +199,8 @@ pub(crate) fn choice_cards(
     let mut picked = None;
     for (i, label) in labels.iter().enumerate() {
         let rect = Rect::from_min_size(egui::pos2(line.left() + i as f32 * (w + gap), line.top()), egui::vec2(w, h));
-        let response = ui.allocate_rect(rect, Sense::click());
+        let measuring = measuring(ui);
+        let response = ui.allocate_rect(rect, click_sense(ui));
         let on = chosen == Some(i);
         let fill = if on {
             k.soft
@@ -207,7 +221,9 @@ pub(crate) fn choice_cards(
             egui::FontId::proportional(11.5),
             k.text,
         );
-        response.widget_info(|| egui::WidgetInfo::selected(egui::Role::RadioButton, true, on, *label));
+        if !measuring {
+            response.widget_info(|| egui::WidgetInfo::selected(egui::Role::RadioButton, true, on, *label));
+        }
         if response.clicked() {
             picked = Some(i);
         }
@@ -219,16 +235,19 @@ pub(crate) fn choice_cards(
 pub(crate) fn info_row(ui: &mut Ui, icon: &'static str, text: &str, sense: bool) -> Response {
     let k = ink(ui);
     let h = 28.0;
-    let (rect, response) = ui.allocate_exact_size(egui::vec2(ui.available_width(), h), if sense { Sense::click() } else { Sense::hover() });
+    let measuring = measuring(ui);
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(ui.available_width(), h), if sense { click_sense(ui) } else { Sense::hover() });
     if sense && response.hovered() {
         ui.painter().rect_filled(rect, k.radius, k.hover);
     }
     icon_at(ui, crate::icons::id(icon), egui::pos2(rect.left() + 16.0, rect.center().y), 16.0);
     ui.painter().text(egui::pos2(rect.left() + 32.0, rect.center().y), egui::Align2::LEFT_CENTER, text, egui::FontId::proportional(12.5), k.text);
-    if sense {
-        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, text));
-    } else {
-        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, text));
+    if !measuring {
+        if sense {
+            response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, text));
+        } else {
+            response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, text));
+        }
     }
     response
 }
@@ -307,8 +326,9 @@ impl Component for SizedIcon {
 /// while `on`. Returns its response (a click toggles).
 pub(crate) fn rail_button(ui: &mut Ui, icon: &'static str, name: &str, on: bool) -> Response {
     let k = ink(ui);
-    let (rect, response) = ui.allocate_exact_size(egui::vec2(36.0, 34.0), Sense::click());
-    let response = response.on_hover_text(name);
+    let measuring = measuring(ui);
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(36.0, 34.0), click_sense(ui));
+    let response = if measuring { response } else { response.on_hover_text(name) };
     let fill = if on {
         Some(k.soft)
     } else if response.hovered() {
@@ -324,6 +344,8 @@ pub(crate) fn rail_button(ui: &mut Ui, icon: &'static str, name: &str, on: bool)
     }
     let icon_rect = Rect::from_center_size(rect.center(), egui::vec2(22.0, 22.0));
     SizedIcon { common: Common::new(), id: crate::icons::id(icon) }.show_at(ui, icon_rect);
-    response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, name));
+    if !measuring {
+        response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, name));
+    }
     response
 }

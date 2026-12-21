@@ -41,11 +41,11 @@ fn context_now(app: &WordApp) -> Option<Panel> {
 }
 
 /// Opens the context panel when the selection enters a table or picks a picture, and puts the earlier panel back
-/// when it leaves.
-fn follow_context(app: &WordApp, st: &mut super::ShellState) {
+/// when it leaves. Returns whether `st` changed.
+fn follow_context(app: &WordApp, st: &mut super::ShellState) -> bool {
     let now = context_now(app);
     if now == st.context {
-        return;
+        return false;
     }
     match now {
         Some(p) => {
@@ -61,6 +61,16 @@ fn follow_context(app: &WordApp, st: &mut super::ShellState) {
         }
     }
     st.context = now;
+    true
+}
+
+/// Keeps the open context panel in sync with the selection before either the measure pass or the paint pass
+/// lays out the side bar, so both passes agree on the side bar's width.
+pub(crate) fn sync_context(app: &WordApp, ctx: &egui::Context) {
+    let mut st = super::state(ctx, app);
+    if follow_context(app, &mut st) {
+        super::set_state(ctx, app, st);
+    }
 }
 
 /// `left`: the side bar is at the window's left edge (the panel opens to the rail's right), else at its right.
@@ -70,7 +80,6 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, left: bool) {
         ui.vertical_centered(|ui| {
             ui.add_space(6.0);
             let mut st = super::state(ui.ctx(), app);
-            follow_context(app, &mut st);
             // The user's order, without the buttons they hid.
             let mut panels: Vec<Panel> =
                 super::rail_panels(&app.ui).into_iter().filter(|p| !app.ui.rail_hidden.iter().any(|k| k == p.key())).collect();

@@ -88,7 +88,6 @@ static QUILL_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("demote", include_bytes!("../icons/demote.svg")),
     ("designMode", include_bytes!("../icons/designMode.svg")),
     ("dictate", include_bytes!("../icons/dictate.svg")),
-    ("discord", include_bytes!("../icons/discord.svg")),
     ("distributeCols", include_bytes!("../icons/distributeCols.svg")),
     ("distributeRows", include_bytes!("../icons/distributeRows.svg")),
     ("docPrefs", include_bytes!("../icons/docPrefs.svg")),

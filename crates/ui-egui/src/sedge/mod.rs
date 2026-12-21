@@ -318,6 +318,7 @@ pub(crate) fn paint_window(app: &mut WordApp, ui: &mut egui::Ui) -> ShellRegions
 
 /// The side bar: the rail at the window's edge and the open panel beside it, on the left or the right.
 fn side_bar(app: &mut WordApp, ui: &mut egui::Ui, left: bool) {
+    rail::sync_context(app, ui.ctx());
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
         if left {
@@ -337,6 +338,18 @@ fn side_bar(app: &mut WordApp, ui: &mut egui::Ui, left: bool) {
 /// A fixed-width column for a side slot. Its content is clipped to the column and the column always takes exactly
 /// `width`, so the `Content` slot it sits in measures the same every frame and never lays the window out again.
 pub(crate) fn column(ui: &mut egui::Ui, salt: &str, width: f32, add: impl FnOnce(&mut egui::Ui)) {
+    if craft::ui::runtime::measure::active(ui.ctx()) {
+        // Fixed-width columns always claim `width`; skipping their inner widgets during craft's multi-sweep
+        // measuring pass avoids duplicate ScrollArea / widget ID clashes without changing the measured extent.
+        let h = ui.available_height().max(1.0);
+        if ui.layout().main_dir() == egui::Direction::RightToLeft || !ui.cursor().min.x.is_finite() {
+            ui.allocate_space(egui::vec2(width, h));
+        } else {
+            let rect = egui::Rect::from_min_size(ui.cursor().min, egui::vec2(width, h));
+            ui.advance_cursor_after_rect(rect);
+        }
+        return;
+    }
     // A row laid out right to left (a mirrored interface) has no left edge to place the column from: the layout puts it.
     if ui.layout().main_dir() == egui::Direction::RightToLeft || !ui.cursor().min.x.is_finite() {
         let h = ui.available_height().max(1.0);

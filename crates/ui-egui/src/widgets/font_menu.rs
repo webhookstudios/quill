@@ -66,7 +66,9 @@ fn name_picture(ui: &Ui, family: &str, shown: &str, w: f32) -> Option<egui::Text
 /// runs `font.add`.
 pub(crate) fn font_menu(ui: &mut Ui, app: &mut WordApp, label: &str, family: &mut String, width: f32) -> Option<String> {
     let k = crate::sedge::kit::ink(ui);
-    let (rect, response) = ui.allocate_exact_size(vec2(width, 26.0), Sense::click());
+    let measuring = crate::sedge::kit::measuring(ui);
+    let (rect, _) = ui.allocate_exact_size(vec2(width, 26.0), Sense::hover());
+    let response = ui.interact(rect, ui.make_persistent_id(("quill-font-menu", label)), if measuring { Sense::hover() } else { Sense::click() });
     let field_id = response.id;
     let mut st = ui.ctx().data(|d| d.get_temp::<Open>(open_id())).unwrap_or_default();
     let open = st.field == Some(field_id);
@@ -83,6 +85,9 @@ pub(crate) fn font_menu(ui: &mut Ui, app: &mut WordApp, label: &str, family: &mu
         k.muted,
         Stroke::NONE,
     ));
+    if measuring {
+        return None;
+    }
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, format!("{label}: {family}")));
     if response.clicked() {
         st = if open { Open::default() } else { Open { field: Some(field_id), query: String::new(), anchor: Some(rect), width: width.max(240.0) } };

@@ -866,10 +866,6 @@ impl WordApp {
                     "making Quill the default app needs a click in File › Options › General; scripts and agents can't change system defaults".into(),
                 ));
             }
-            "ui.discord" => {
-                self.canvas.open_url = Some("https://github.com/webhookstudios/quill".into());
-                json!({})
-            }
             "ui.caretAnimation" => {
                 // File › Options › Advanced › Animation: `value` true or false turns the caret's
                 // glide and fading blink on or off; no value reads it.
@@ -1417,7 +1413,6 @@ pub(crate) fn works_without_document(id: &str) -> bool {
             | "ui.printCancel"
             | "ui.fileBrowser"
             | "ui.makeDefaultApp"
-            | "ui.discord"
             | "ui.caretAnimation"
             | "ui.startScreen"
             | "ui.setup"
