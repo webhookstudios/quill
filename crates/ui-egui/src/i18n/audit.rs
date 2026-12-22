@@ -689,7 +689,8 @@ fn frame_at(ctx: &egui::Context, app: &mut WordApp, width: f32) -> Vec<(String, 
 
 /// The Arabic interface is mirrored: reading starts at the right. And nothing in it can panic:
 /// every tab (wide, and narrow enough to scroll), File page, dialog, pane, context menu and
-/// ribbon control is laid out right to left.
+/// ribbon control is laid out right to left. This is the upstream ribbon (`QUILL_CLASSIC_UI=1`);
+/// `the_arabic_sedge_shell_is_mirrored` covers the Sedge shell.
 #[test]
 fn the_arabic_interface_is_mirrored_and_never_panics() {
     // Arabic comes from the craft-i18n catalogs: a build without them (English only) has nothing to mirror.
@@ -697,6 +698,7 @@ fn the_arabic_interface_is_mirrored_and_never_panics() {
         eprintln!("skipped: built without the craft-i18n Arabic catalog (set CRAFT_I18N_DIR to a checkout)");
         return;
     };
+    crate::sedge::CLASSIC_FOR_TEST.set(true);
     let start = |ctx: &egui::Context| {
         let mut app = fresh_app(ctx);
         app.ui.language = "ar".into();
@@ -898,5 +900,58 @@ fn the_arabic_interface_is_mirrored_and_never_panics() {
             }
         }
     }
+    super::apply_language(super::Lang::EN);
+}
+
+/// The Sedge shell in Arabic is mirrored too: the top bar's Export button and the status bar's zoom
+/// sit at the left, the side bar and its panel at the right. And no side panel panics at any width.
+#[test]
+fn the_arabic_sedge_shell_is_mirrored() {
+    let Some(ar) = super::Lang::from_code("ar") else {
+        eprintln!("skipped: built without the craft-i18n Arabic catalog (set CRAFT_I18N_DIR to a checkout)");
+        return;
+    };
+    let open_panel = |ctx: &egui::Context, app: &WordApp, panel: Option<crate::sedge::Panel>| {
+        let mut st = crate::sedge::state(ctx, app);
+        st.panel = panel;
+        crate::sedge::set_state(ctx, app, st);
+    };
+    let x_in = |drawn: &[(String, f32)], label: &str| {
+        drawn.iter().find(|(t, _)| t == label).map(|(_, x)| *x).unwrap_or_else(|| panic!("{label} is not drawn"))
+    };
+    // English first: Export and the zoom at the right, the Styles panel at the left.
+    {
+        let ctx = crate::test_harness::context();
+        let mut app = fresh_app(&ctx);
+        assert_eq!(app.root_env().direction, craft::i18n::Direction::Ltr);
+        let drawn = frame_at(&ctx, &mut app, 1600.0);
+        assert!(x_in(&drawn, "Export") > 1300.0 && x_in(&drawn, "100%") > 1300.0);
+        open_panel(&ctx, &app, Some(crate::sedge::Panel::Styles));
+        let drawn = frame_at(&ctx, &mut app, 1600.0);
+        assert!(x_in(&drawn, "Styles") < 400.0, "English Styles panel at {}", x_in(&drawn, "Styles"));
+    }
+    let ctx = crate::test_harness::context();
+    super::embedded_host(&ctx);
+    super::apply_language(ar);
+    let mut app = fresh_app(&ctx);
+    app.ui.language = "ar".into();
+    frame(&ctx, &mut app);
+    assert_eq!(app.root_env().direction, craft::i18n::Direction::Rtl);
+    let drawn = frame_at(&ctx, &mut app, 1600.0);
+    let export = x_in(&drawn, super::tr(ar, "Export"));
+    let zoom = x_in(&drawn, "100%");
+    assert!(export < 300.0 && zoom < 300.0, "Export at {export}, zoom at {zoom}");
+    open_panel(&ctx, &app, Some(crate::sedge::Panel::Styles));
+    let drawn = frame_at(&ctx, &mut app, 1600.0);
+    let styles = x_in(&drawn, super::tr(ar, "Styles"));
+    assert!(styles > 1200.0, "Arabic Styles panel at {styles}");
+    // Every side panel, wide and narrow.
+    for panel in crate::sedge::Panel::ALL {
+        open_panel(&ctx, &app, Some(panel));
+        for width in [2560.0, 1100.0, 420.0] {
+            frame_at(&ctx, &mut app, width);
+        }
+    }
+    open_panel(&ctx, &app, None);
     super::apply_language(super::Lang::EN);
 }

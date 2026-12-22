@@ -231,8 +231,18 @@ pub(crate) fn set_state(ctx: &egui::Context, app: &WordApp, s: ShellState) {
     ctx.data_mut(|d| d.insert_temp(state_id(app), s));
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Tests of the upstream ribbon turn the Sedge shell off for their own thread.
+    pub(crate) static CLASSIC_FOR_TEST: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// The Sedge shell is on unless `QUILL_CLASSIC_UI=1` asks for the upstream ribbon (kept for comparing behaviour).
 pub(crate) fn enabled() -> bool {
+    #[cfg(test)]
+    if CLASSIC_FOR_TEST.get() {
+        return false;
+    }
     !matches!(std::env::var("QUILL_CLASSIC_UI").as_deref(), Ok("1"))
 }
 
@@ -337,19 +347,9 @@ fn side_bar(app: &mut WordApp, ui: &mut egui::Ui, left: bool) {
 
 /// A fixed-width column for a side slot. Its content is clipped to the column and the column always takes exactly
 /// `width`, so the `Content` slot it sits in measures the same every frame and never lays the window out again.
+/// Its content runs in craft's measuring sweeps too: craft keeps what a sweep laid out and checks the painted run
+/// against it, so content skipped while measuring reads as changed and lays the window out again every other frame.
 pub(crate) fn column(ui: &mut egui::Ui, salt: &str, width: f32, add: impl FnOnce(&mut egui::Ui)) {
-    if craft::ui::runtime::measure::active(ui.ctx()) {
-        // Fixed-width columns always claim `width`; skipping their inner widgets during craft's multi-sweep
-        // measuring pass avoids duplicate ScrollArea / widget ID clashes without changing the measured extent.
-        let h = ui.available_height().max(1.0);
-        if ui.layout().main_dir() == egui::Direction::RightToLeft || !ui.cursor().min.x.is_finite() {
-            ui.allocate_space(egui::vec2(width, h));
-        } else {
-            let rect = egui::Rect::from_min_size(ui.cursor().min, egui::vec2(width, h));
-            ui.advance_cursor_after_rect(rect);
-        }
-        return;
-    }
     // A row laid out right to left (a mirrored interface) has no left edge to place the column from: the layout puts it.
     if ui.layout().main_dir() == egui::Direction::RightToLeft || !ui.cursor().min.x.is_finite() {
         let h = ui.available_height().max(1.0);
